@@ -129,6 +129,48 @@
         }
 
         /**
+         * Smartly insert '(' or ')' based on active slot parenthesis balance & trailing token.
+         * Inserts '(' when empty, after an opening '(' or operator, or when no unclosed '(' exists.
+         * Inserts ')' when there is at least one unclosed '(' following a valid operand.
+         */
+        function insertSmartParen() {
+            const slot = getActiveSlot();
+            let balance = 0;
+            let lastNonEmpty = null;
+
+            for (const item of slot.items) {
+                if (typeof item === 'string') {
+                    for (let i = 0; i < item.length; i++) {
+                        if (item[i] === '(') balance++;
+                        else if (item[i] === ')' && balance > 0) balance--;
+                    }
+                    if (item.trim().length > 0) {
+                        lastNonEmpty = item.trimEnd();
+                    }
+                } else if (typeof item === 'object' && item !== null) {
+                    lastNonEmpty = item;
+                }
+            }
+
+            let shouldClose = false;
+            if (balance > 0 && lastNonEmpty !== null) {
+                if (typeof lastNonEmpty === 'object') {
+                    shouldClose = true;
+                } else {
+                    const lastChar = lastNonEmpty.slice(-1);
+                    const openerOrOp = ['(', '+', '-', '*', '/', '^', '×', '÷', '−', ','];
+                    if (!openerOrOp.includes(lastChar)) {
+                        shouldClose = true;
+                    }
+                }
+            }
+
+            const token = shouldClose ? ')' : '(';
+            insertToken(token);
+            return token;
+        }
+
+        /**
          * Insert string token into current active slot
          */
         function insertToken(token) {
@@ -668,6 +710,7 @@
         return {
             init,
             insertToken,
+            insertSmartParen,
             insertParsed,
             setExpression,
             toggleSign,
@@ -697,6 +740,7 @@
         default: defaultInstance,
         init: defaultInstance.init,
         insertToken: defaultInstance.insertToken,
+        insertSmartParen: defaultInstance.insertSmartParen,
         insertParsed: defaultInstance.insertParsed,
         setExpression: defaultInstance.setExpression,
         toggleSign: defaultInstance.toggleSign,

@@ -3,6 +3,44 @@
 Bütün önəmli dəyişikliklər və yeniliklər bu sənəddə qeyd olunur.
 Format [Keep a Changelog](https://keepachangelog.com/az/1.0.0/) standartına və [Semantik Versiyalaşdırma](https://semver.org/lang/az/) qaydalarına uyğundur.
 
+> **Qeyd (Mobile Transition):** `v3.6.0`-dan sonra veb-only yeniləmələr dayandırılıb və layihə müstəqil **Android Tətbiqinə (`Mobile v1.0.0`)** keçid edib.
+
+---
+
+## [Mobile v1.0.0] - 2026-11-27 — "Standalone Android Application (Capacitor), Mobile Keypad & Graphing Hub"
+
+### 📱 Platforma Keçidi & Versiya Sıfırlanması (`Mobile v1.0.0`)
+- **Capacitor Android Tətbiqi (`com.sabirliugur.mathengineaz`)**:
+  - `package.json`, `capacitor.config.json` (`appId: "com.sabirliugur.mathengineaz"`, `appName: "Math Engine AZ"`, `webDir: "www"`) və təmiz `scripts/build-www.js` yığım skripti əlavə edildi.
+  - Veb-only yeniləmələr dayandırıldı, tətbiq versiyası **`Mobile v1.0.0`** olaraq sıfırlandı.
+  - `Parametrlər → Sistem Məlumatı` daxilinə onlayn olduqda GitHub Releases üzərindən yeni `.apk` versiyalarını yoxlayan yüngül **Android Yeniləmə Yoxlayıcısı** əlavə edildi.
+
+### ⌨️ Yenilənmiş Mobil Klaviatura və Ekran Təmizliyi (`Bəsit` & `Elmi`)
+- **Ekran Başlığı Təmizlənməsi**: Kalkulyator displeyinin yuxarı zolağından `←`, `→`, `□/□` və `□ □/□` düymələri çıxarıldı; yalnız `DEG/RAD` və Kopyala saxlanıldı.
+- **Standartlaşdırılmış `C` və Vektor `⌫`**: `AC` → **`C`**, `DEL` → kəskin SVG backspace (`⌫`) ikonu ilə əvəzləndi.
+- **Ağıllı Mötərizə `( )` və Uzun Basış Popoverləri (~350ms)**:
+  - `( )` düyməsinə qısa toxunuş ifadənin strukturuna görə avtomatik `(` və ya `)` əlavə edir (bağlayıcı mötərizə daxil edə bilməmə xətası aradan qaldırıldı).
+  - `( )` düyməsini basılı saxladıqda açıq `(` və ya `)` seçimi üçün üzən popover açılır.
+  - `□/□` düyməsinə qısa toxunuş sadə kəsr əlavə edir; basılı saxladıqda `□/□` (Sadə kəsr) və `□ □/□` (Qarışıq kəsr) seçimi açılır.
+- **6-Sətirli `Bəsit` Düzülüşü & `Elmi` Uyğunlaşdırması**:
+  - `Ans` `Bəsit` rejimdən çıxarıldı (yalnız `Elmi` rejimdə qaldı).
+  - `Bəsit` 4-sütunlu tor: `[C, ⌫, (), ÷]`, `[%, ←|→, □/□, ×]`, `[7, 8, 9, −]`, `[4, 5, 6, +]`, `[1, 2, 3, = (2 sətir hündürlük)]`, `[., 0, ±]`.
+  - `Elmi` rejimdə `sin, cos, tan, cot, ln, log, √, x², xⁿ, π, e, Ans` saxlanılmaqla `C`, `⌫`, smart `( )`, `□/□` və bölünmüş `← | →` xanası tətbiq edildi.
+
+### 📈 Müstəqil `Qrafik` (`Graphing`) Bölməsi (Windows Calculator Üslubu)
+- **Naviqasiya Yenidən Təşkili**:
+  - `Analiz` və `Statistika` arasında yeni əsas **`Qrafik`** (`Graphing`) bölməsi yaradıldı.
+  - `Koordinatlar Metodu` və `Müstəvi Vektorları` `Həndəsə`-dən, `Qrafik` isə `Analiz`-dən çıxarılaraq `Qrafik` bölməsinin 3 alt-vərəqinə (`Funksiyalar`, `Koordinatlar Metodu`, `Müstəvi Vektorları`) köçürüldü.
+- **Çoxfunksiyalı Qrafik Mühərriki (`Funksiyalar`)**:
+  - `"+ İfadə daxil edin"` düyməsi ilə dinamik $f_1(x), f_2(x), f_3(x), \dots$ sətirləri (rəng nişanı, görünüşü gizlət/göstər və silmə düymələri ilə).
+  - Mobil klaviaturada (`inputmode="text"`) `x, y, k` dəyişənlərini rahat yazmaq imkanı.
+  - `y = k*x` kimi ifadələrdə sərbəst parametrləri avtomatik aşkarlayıb canlı `k = 1` **parametr slayderi** yaratma.
+  - **`Qrafik seçənəkləri / Graph Options`** paneli: `X min/max`, `Y min/max`, `Avtomatik Y`, `Radyan/Dərəcə` və `Xətt qalınlığı`.
+
+### 🧪 `Labs` Bölməsi, Keçid Animasiyaları & Mobil Safe-Area
+- **İnteraktiv Bələdçi `Labs`-a Köçürüldü**: Üzən Bələdçi düyməsi ilkin olaraq gizlədildi; `Parametrlər` bölməsində **`Təkmilləşmiş Xüsusiyyətlər (Labs)`** kartı və **`İnteraktiv Bələdçi`** açarı (ilkin dəyər: `Deaktiv`) əlavə edildi.
+- **Səlis Keçidlər & Android Safe-Area**: Bölmə/alt-vərəq keçidləri üçün `fade + translateY` animasiyaları, `viewport-fit=cover`, `env(safe-area-inset-top/bottom)` və mobil alt naviqasiya zolağı əlavə edildi.
+
 ---
 
 ## [3.6.0] - 2026-11-25 — "Statistical Distribution Bar Chart & Offline Interactive Guide Assistant"

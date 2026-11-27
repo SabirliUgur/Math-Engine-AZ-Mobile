@@ -2,9 +2,9 @@
 <html lang="az">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <meta name="theme-color" content="#4F46E5">
-    <meta name="description" content="Math Engine AZ — Müasir, yüksək dəqiqlikli və ikitərəfli elmi riyazi mühərrik">
+    <meta name="description" content="Math Engine AZ — Müasir, yüksək dəqiqlikli və ikitərəfli elmi riyazi mühərrik (Mobile v1.0.0)">
     <title>Math Engine AZ</title>
     
     <link rel="icon" type="image/png" href="icon-192.png">
@@ -18,7 +18,7 @@
     <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200" rel="stylesheet">
 
     <!-- Core Stylesheet -->
-    <link rel="stylesheet" href="style.css?v=3.6.0">
+    <link rel="stylesheet" href="style.css?v=1.0.0">
 </head>
 <body>
 
@@ -67,6 +67,10 @@
                             <span class="material-symbols-outlined text-[20px]">show_chart</span>
                             <span data-i18n="tabAnalysis">Analiz</span>
                         </button>
+                        <button class="tab-btn" data-tab="graphing" type="button">
+                            <span class="material-symbols-outlined text-[20px]">timeline</span>
+                            <span data-i18n="tabGraphing">Qrafik</span>
+                        </button>
                         <button class="tab-btn" data-tab="statistics" type="button">
                             <span class="material-symbols-outlined text-[20px]">bar_chart</span>
                             <span data-i18n="tabStatistics">Statistika</span>
@@ -105,11 +109,13 @@
 
         <!-- ==================== MAIN WORKSPACE ==================== -->
         <div class="main-workspace">
-            <!-- Top Bar: Mobile Menu Button (Clean top bar with removed floating theme toggle) -->
+            <!-- Top Bar: Mobile Menu Button + Active Module Label -->
             <header class="workspace-top-bar">
                 <button id="sidebarToggle" class="mobile-sidebar-toggle" title="Menyu" data-i18n-title="menuTitle" type="button">
                     <span class="material-symbols-outlined text-[22px]">menu</span>
                 </button>
+                <span class="mobile-top-brand" data-i18n="brandTitle">Math Engine AZ</span>
+                <span class="mobile-top-version">Mobile v1.0.0</span>
             </header>
 
             <!-- Split Workspace 12-Column Grid -->
@@ -131,20 +137,6 @@
                             <!-- Display Screen -->
                             <div class="calc-display-chassis">
                                 <div class="calc-display-controls">
-                                    <div class="slot-nav-toolbar">
-                                        <button id="slotNavLeft" class="slot-nav-btn" title="Sol yuva (←)" data-i18n-title="navLeft" type="button">
-                                            <span class="material-symbols-outlined text-[18px]">arrow_back</span>
-                                        </button>
-                                        <button id="slotNavRight" class="slot-nav-btn" title="Sağ yuva (→)" data-i18n-title="navRight" type="button">
-                                            <span class="material-symbols-outlined text-[18px]">arrow_forward</span>
-                                        </button>
-                                        <button class="slot-nav-btn slot-template-btn" data-action="fraction" title="Kəsr (□/□)" data-i18n-title="btnFrac" type="button">
-                                            <span class="calc-frac-symbol">□/□</span>
-                                        </button>
-                                        <button class="slot-nav-btn slot-template-btn" data-action="mixedFraction" title="Qarışıq kəsr (□ □/□)" data-i18n-title="btnMixedFrac" type="button">
-                                            <span class="calc-frac-symbol">□ □/□</span>
-                                        </button>
-                                    </div>
                                     <div class="calc-display-actions">
                                         <button id="angleModeBtn" class="angle-badge-btn" title="Bucaq vahidi: DEG / RAD" data-i18n-title="angleModeTitle" type="button">
                                             DEG
@@ -160,67 +152,88 @@
                                 </div>
                             </div>
 
-                            <!-- Keypad Area (Contains both Bəsit and Elmi layouts) -->
-                            <div id="calcButtons">
-                                <!-- 1. BƏSİT (Basic) 4-Column Keypad -->
-                                <div id="keypad-besit" class="calc-keypad-grid is-besit hidden">
-                                    <!-- Row 1: AC, DEL, (, ) -->
-                                    <button class="calc-key key-del" data-action="allClear" type="button">AC</button>
-                                    <button class="calc-key key-del" data-action="backspace" type="button">DEL</button>
-                                    <button class="calc-key key-sci" data-action="openParen" type="button">(</button>
-                                    <button class="calc-key key-sci" data-action="closeParen" type="button">)</button>
+                            <!-- Keypad Area (Contains both Bəsit and Elmi layouts + Long-press Popover) -->
+                            <div id="calcButtons" class="calc-buttons-wrap">
+                                <!-- Long-Press Floating Popover for ( ) and □/□ -->
+                                <div id="calcKeyPopover" class="calc-key-popover hidden" role="menu"></div>
 
-                                    <!-- Row 2: %, ±, Ans, ÷ -->
-                                    <button class="calc-key key-sci" data-action="percent" type="button">%</button>
-                                    <button class="calc-key key-sci" data-action="negate" type="button">±</button>
-                                    <button class="calc-key key-sci" data-action="ans" type="button">Ans</button>
+                                <!-- 1. BƏSİT (Basic) 4-Column, 6-Row Keypad -->
+                                <div id="keypad-besit" class="calc-keypad-grid is-besit hidden">
+                                    <!-- Row 1: C, ⌫, ( ), ÷ -->
+                                    <button class="calc-key key-del" data-action="allClear" title="Təmizlə (C)" data-i18n-title="btnClearKey" type="button">C</button>
+                                    <button class="calc-key key-del key-backspace" data-action="backspace" title="Sil (⌫)" data-i18n-title="btnBackspaceKey" aria-label="Backspace" type="button">
+                                        <svg class="backspace-svg" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                            <path d="M21 4H8l-7 8 7 8h13a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2z"></path>
+                                            <line x1="18" y1="9" x2="12" y2="15"></line>
+                                            <line x1="12" y1="9" x2="18" y2="15"></line>
+                                        </svg>
+                                    </button>
+                                    <button class="calc-key key-sci has-longpress" data-action="parens" data-longpress="parens" title="Mötərizə ( ) — saxla: ( və ya )" data-i18n-title="btnParens" type="button">( )</button>
                                     <button class="calc-key key-op" data-action="op" data-value="/" type="button">÷</button>
 
-                                    <!-- Row 3: 7, 8, 9, × -->
+                                    <!-- Row 2: %, [← | →], □/□, × -->
+                                    <button class="calc-key key-sci" data-action="percent" type="button">%</button>
+                                    <div class="calc-key-split" role="group" aria-label="Yuva naviqasiyası">
+                                        <button class="calc-key key-sci key-split-half" data-action="navLeft" title="Sol yuva (←)" data-i18n-title="navLeft" type="button">←</button>
+                                        <button class="calc-key key-sci key-split-half" data-action="navRight" title="Sağ yuva (→)" data-i18n-title="navRight" type="button">→</button>
+                                    </div>
+                                    <button class="calc-key key-sci has-longpress" data-action="fraction" data-longpress="fraction" title="Kəsr (□/□)" data-i18n-title="btnFrac" type="button">□/□</button>
+                                    <button class="calc-key key-op" data-action="op" data-value="*" type="button">×</button>
+
+                                    <!-- Row 3: 7, 8, 9, − -->
                                     <button class="calc-key key-num" data-action="num" data-value="7" type="button">7</button>
                                     <button class="calc-key key-num" data-action="num" data-value="8" type="button">8</button>
                                     <button class="calc-key key-num" data-action="num" data-value="9" type="button">9</button>
-                                    <button class="calc-key key-op" data-action="op" data-value="*" type="button">×</button>
+                                    <button class="calc-key key-op" data-action="op" data-value="-" type="button">−</button>
 
-                                    <!-- Row 4: 4, 5, 6, − -->
+                                    <!-- Row 4: 4, 5, 6, + -->
                                     <button class="calc-key key-num" data-action="num" data-value="4" type="button">4</button>
                                     <button class="calc-key key-num" data-action="num" data-value="5" type="button">5</button>
                                     <button class="calc-key key-num" data-action="num" data-value="6" type="button">6</button>
-                                    <button class="calc-key key-op" data-action="op" data-value="-" type="button">−</button>
+                                    <button class="calc-key key-op" data-action="op" data-value="+" type="button">+</button>
 
-                                    <!-- Row 5: 1, 2, 3, + -->
+                                    <!-- Row 5: 1, 2, 3, = (spans Row 5 & Row 6 vertically) -->
                                     <button class="calc-key key-num" data-action="num" data-value="1" type="button">1</button>
                                     <button class="calc-key key-num" data-action="num" data-value="2" type="button">2</button>
                                     <button class="calc-key key-num" data-action="num" data-value="3" type="button">3</button>
-                                    <button class="calc-key key-op" data-action="op" data-value="+" type="button">+</button>
+                                    <button class="calc-key key-eq key-row-2" data-action="equals" type="button">=</button>
 
-                                    <!-- Row 6: 0 (1 col), . (1 col), = (span 2) -->
-                                    <button class="calc-key key-num" data-action="num" data-value="0" type="button">0</button>
+                                    <!-- Row 6: ., 0, ± (col 4 occupied by tall =) -->
                                     <button class="calc-key key-num" data-action="decimal" type="button">.</button>
-                                    <button class="calc-key key-eq key-col-2" data-action="equals" type="button">=</button>
+                                    <button class="calc-key key-num" data-action="num" data-value="0" type="button">0</button>
+                                    <button class="calc-key key-sci" data-action="negate" type="button">±</button>
                                 </div>
 
-                                <!-- 2. ELMİ (Scientific) 5-Column Keypad -->
+                                <!-- 2. ELMİ (Scientific) 5-Column, 7-Row Keypad -->
                                 <div id="keypad-elmi" class="calc-keypad-grid is-elmi">
-                                    <!-- Row 1: Scientific functions + DEL -->
+                                    <!-- Row 1: sin, cos, tan, cot, ⌫ -->
                                     <button class="calc-key key-sci" data-action="sin" type="button">sin</button>
                                     <button class="calc-key key-sci" data-action="cos" type="button">cos</button>
                                     <button class="calc-key key-sci" data-action="tan" type="button">tan</button>
                                     <button class="calc-key key-sci" data-action="cot" type="button">cot</button>
-                                    <button class="calc-key key-del" data-action="backspace" type="button">DEL</button>
+                                    <button class="calc-key key-del key-backspace" data-action="backspace" title="Sil (⌫)" data-i18n-title="btnBackspaceKey" aria-label="Backspace" type="button">
+                                        <svg class="backspace-svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                            <path d="M21 4H8l-7 8 7 8h13a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2z"></path>
+                                            <line x1="18" y1="9" x2="12" y2="15"></line>
+                                            <line x1="12" y1="9" x2="18" y2="15"></line>
+                                        </svg>
+                                    </button>
 
-                                    <!-- Row 2: ln, log, sqrt, x², AC -->
+                                    <!-- Row 2: ln, log, √, x², C -->
                                     <button class="calc-key key-sci" data-action="ln" type="button">ln</button>
                                     <button class="calc-key key-sci" data-action="log" type="button">log</button>
                                     <button class="calc-key key-sci" data-action="sqrt" type="button">√</button>
                                     <button class="calc-key key-sci" data-action="square" type="button">x²</button>
-                                    <button class="calc-key key-del" data-action="allClear" type="button">AC</button>
+                                    <button class="calc-key key-del" data-action="allClear" title="Təmizlə (C)" data-i18n-title="btnClearKey" type="button">C</button>
 
-                                    <!-- Row 3: xⁿ, □/□, □ □/□, ( ), ÷ -->
+                                    <!-- Row 3: xⁿ, □/□ (popover), [← | →], ( ) (popover), ÷ -->
                                     <button class="calc-key key-sci" data-action="pow" type="button" title="Qüvvət (xⁿ)" data-i18n-title="btnPower">xⁿ</button>
-                                    <button class="calc-key key-sci" data-action="fraction" type="button" title="Kəsr (□/□)" data-i18n-title="btnFrac">□/□</button>
-                                    <button class="calc-key key-sci" data-action="mixedFraction" type="button" title="Qarışıq kəsr (□ □/□)" data-i18n-title="btnMixedFrac">□ □/□</button>
-                                    <button class="calc-key key-sci" data-action="parens" type="button" title="Mötərizə ( )" data-i18n-title="btnParens">( )</button>
+                                    <button class="calc-key key-sci has-longpress" data-action="fraction" data-longpress="fraction" type="button" title="Kəsr (□/□)" data-i18n-title="btnFrac">□/□</button>
+                                    <div class="calc-key-split" role="group" aria-label="Yuva naviqasiyası">
+                                        <button class="calc-key key-sci key-split-half" data-action="navLeft" title="Sol yuva (←)" data-i18n-title="navLeft" type="button">←</button>
+                                        <button class="calc-key key-sci key-split-half" data-action="navRight" title="Sağ yuva (→)" data-i18n-title="navRight" type="button">→</button>
+                                    </div>
+                                    <button class="calc-key key-sci has-longpress" data-action="parens" data-longpress="parens" type="button" title="Mötərizə ( ) — saxla: ( və ya )" data-i18n-title="btnParens">( )</button>
                                     <button class="calc-key key-op" data-action="op" data-value="/" type="button">÷</button>
 
                                     <!-- Row 4: π, 7, 8, 9, × -->
@@ -270,8 +283,6 @@
                                         <option value="triangle" data-i18n="geoTriangle">Üçbucaq</option>
                                         <option value="trapezoid" data-i18n="geoTrapezoid">Trapesiya</option>
                                         <option value="polygon" data-i18n="geoPolygon">Düzgün Çoxbucaqlılar</option>
-                                        <option value="coordinate" data-i18n="geoCoordinate">Koordinatlar Metodu</option>
-                                        <option value="vector" data-i18n="geoVector">Müstəvi Vektorları</option>
                                     </optgroup>
                                     <optgroup label="3D Fəza Fiqurları" data-i18n-label="geoSolidShapes">
                                         <option value="cube" data-i18n="geoCube">Kub</option>
@@ -464,7 +475,6 @@
                                 <button class="sub-tab active" data-subtab="derivative" type="button" data-i18n="subTabDerivative">Törəmə</button>
                                 <button class="sub-tab" data-subtab="integral" type="button" data-i18n="subTabIntegral">İnteqral</button>
                                 <button class="sub-tab" data-subtab="limit" type="button" data-i18n="subTabLimit">Limit</button>
-                                <button class="sub-tab" data-subtab="graph" type="button" data-i18n="subTabGraph">Qrafik</button>
                             </div>
 
                             <!-- Derivative -->
@@ -516,29 +526,161 @@
                                 <p class="text-xs text-text-muted mt-2" data-i18n="calcLimitHint">Ədəd (0, 2), ifadə (pi/2) və ya sonsuzluq (inf, +inf, -inf, ∞) daxil edin.</p>
                                 <div id="limitResult" class="result-box"></div>
                             </div>
+                        </div>
+                    </section>
 
-                            <!-- Graph Inputs -->
-                            <div id="sub-graph" class="sub-content">
-                                <h3 class="mb-2 text-sm font-semibold text-text-sec" data-i18n="calcGraphTitle">Funksiya Qrafiki Parametrləri</h3>
-                                <div class="input-row">
-                                    <div class="input-group full-width">
-                                        <label data-i18n="calcGraphFunc1Label">f(x) =</label>
-                                        <input type="text" id="graphFunc" placeholder="Məsələn: x^2 - 4" data-i18n-placeholder="calcGraphPlaceholder" value="x^2 - 4">
+                    <!-- TAB 4B: DEDICATED GRAPHING HUB (QRAFİK) -->
+                    <section id="sec-graphing" class="tab-section">
+                        <div class="workspace-card">
+                            <div class="graph-hub-header">
+                                <h2 class="section-heading-title mb-0"><span class="material-symbols-outlined text-[20px] text-accent mr-2 inline-flex align-middle">timeline</span><span data-i18n="secGraphingTitle">Qrafik Mühərriki</span></h2>
+                            </div>
+                            <div class="sub-tabs" id="graphingSubTabs">
+                                <button class="sub-tab active" data-subtab="functions" type="button" data-i18n="subTabFunctions">Funksiyalar</button>
+                                <button class="sub-tab" data-subtab="coordinate" type="button" data-i18n="geoCoordinate">Koordinatlar Metodu</button>
+                                <button class="sub-tab" data-subtab="vector" type="button" data-i18n="geoVector">Müstəvi Vektorları</button>
+                            </div>
+
+                            <!-- Sub-tab 1: Multi-Function Graphing Engine (Windows Calculator Style) -->
+                            <div id="sub-functions" class="sub-content active">
+                                <div class="graph-toolbar-row">
+                                    <h3 class="text-sm font-semibold text-text-sec" data-i18n="calcGraphTitle">Funksiya Qrafiki Parametrləri</h3>
+                                    <div class="graph-options-wrap">
+                                        <button id="graphOptionsToggleBtn" class="graph-options-btn" type="button" aria-expanded="false">
+                                            <span class="material-symbols-outlined text-[16px]">tune</span>
+                                            <span data-i18n="graphOptionsBtn">Qrafik seçənəkləri</span>
+                                        </button>
+                                        <div id="graphOptionsPopover" class="graph-options-popover hidden" role="dialog" aria-labelledby="graphOptionsTitle">
+                                            <div class="graph-options-popover-head">
+                                                <span id="graphOptionsTitle" class="graph-options-popover-title" data-i18n="graphOptionsTitle">Qrafik Seçənəkləri</span>
+                                                <button id="graphOptionsResetBtn" class="graph-options-reset" type="button" data-i18n="graphResetBounds">Sıfırla</button>
+                                            </div>
+                                            <div class="graph-options-grid">
+                                                <div class="input-group">
+                                                    <label for="graphXMin" data-i18n="graphXMin">X min</label>
+                                                    <input type="number" id="graphXMin" value="-10" step="any">
+                                                </div>
+                                                <div class="input-group">
+                                                    <label for="graphXMax" data-i18n="graphXMax">X max</label>
+                                                    <input type="number" id="graphXMax" value="10" step="any">
+                                                </div>
+                                                <div class="input-group">
+                                                    <label for="graphYMin" data-i18n="graphYMin">Y min</label>
+                                                    <input type="number" id="graphYMin" value="-10" step="any">
+                                                </div>
+                                                <div class="input-group">
+                                                    <label for="graphYMax" data-i18n="graphYMax">Y max</label>
+                                                    <input type="number" id="graphYMax" value="10" step="any">
+                                                </div>
+                                            </div>
+                                            <label class="graph-auto-y-row">
+                                                <input type="checkbox" id="graphAutoY" checked>
+                                                <span data-i18n="graphAutoY">Avtomatik Y miqyası</span>
+                                            </label>
+                                            <div class="graph-option-block">
+                                                <span class="graph-option-label" data-i18n="graphAngleUnit">Bucaq vahidi</span>
+                                                <div class="segmented-control graph-angle-seg" id="graphAngleSegmented">
+                                                    <button class="seg-btn active" data-graph-angle="RAD" type="button" data-i18n="graphAngleRad">Radyan</button>
+                                                    <button class="seg-btn" data-graph-angle="DEG" type="button" data-i18n="graphAngleDeg">Dərəcə</button>
+                                                </div>
+                                            </div>
+                                            <div class="graph-option-block">
+                                                <div class="graph-option-slider-head">
+                                                    <span class="graph-option-label" data-i18n="graphLineWidth">Xətt qalınlığı</span>
+                                                    <span id="graphLineWidthVal" class="graph-option-val">2.5 px</span>
+                                                </div>
+                                                <input type="range" id="graphLineWidthInput" class="graph-range-slider" min="1.5" max="5" step="0.5" value="2.5">
+                                            </div>
+                                        </div>
                                     </div>
                                 </div>
-                                <div class="input-row">
-                                    <div class="input-group full-width">
-                                        <label data-i18n="calcGraphFunc2Label">g(x) (istəyə bağlı) =</label>
-                                        <input type="text" id="graphFunc2" placeholder="Məsələn: x + 2 (ikinci funksiya)" data-i18n-placeholder="calcGraphFunc2Placeholder" value="">
-                                    </div>
+
+                                <!-- Dynamic Function Expression Rows -->
+                                <div id="graphFunctionsList" class="graph-fn-list"></div>
+
+                                <div class="graph-fn-actions">
+                                    <button id="addGraphExprBtn" class="graph-add-fn-btn" type="button">
+                                        <span data-i18n="graphAddExpr">+ İfadə daxil edin</span>
+                                    </button>
+                                    <button class="primary-btn" onclick="plotFunction()" type="button" data-i18n="btnPlot">Qrafiki çək</button>
                                 </div>
-                                <div class="input-row">
-                                    <div class="input-group"><label>x min =</label><input type="number" id="graphXMin" value="-10" step="any"></div>
-                                    <div class="input-group"><label>x max =</label><input type="number" id="graphXMax" value="10" step="any"></div>
+
+                                <!-- Dynamic Parameter Sliders (auto-detected like y = k*x) -->
+                                <div id="graphParametersPanel" class="graph-params-panel hidden">
+                                    <div class="graph-params-title" data-i18n="graphParamsTitle">Dinamik Parametrlər</div>
+                                    <div id="graphParametersList" class="graph-params-list"></div>
                                 </div>
-                                <button class="primary-btn" onclick="plotFunction()" type="button" data-i18n="btnPlot">Qrafiki çək</button>
+
                                 <p class="text-xs text-text-muted mt-2" data-i18n="calcGraphNote">Qrafik sağ paneldə interaktiv olaraq nümayiş etdirilir.</p>
                                 <div id="graphAnalysisSummary" class="result-box"></div>
+                            </div>
+
+                            <!-- Sub-tab 2: Coordinate Method (Moved out of Həndəsə) -->
+                            <div id="sub-coordinate" class="sub-content">
+                                <h3 class="mb-2 text-sm font-semibold text-text-sec" data-i18n="geoCoordinate">Koordinatlar Metodu</h3>
+                                <div class="geo-symbol-bar">
+                                    <span class="geo-symbol-label" data-i18n="geoSymbols">Simvollar:</span>
+                                    <button type="button" class="geo-sym-btn" onclick="insertGraphingSymbol('sub-coordinate', '√')">√</button>
+                                    <button type="button" class="geo-sym-btn" onclick="insertGraphingSymbol('sub-coordinate', 'π')">π</button>
+                                    <button type="button" class="geo-sym-btn" onclick="insertGraphingSymbol('sub-coordinate', '/')">/</button>
+                                    <button type="button" class="geo-sym-btn" onclick="insertGraphingSymbol('sub-coordinate', '^')">^</button>
+                                    <button type="button" class="geo-sym-btn" onclick="insertGraphingSymbol('sub-coordinate', '(')">(</button>
+                                    <button type="button" class="geo-sym-btn" onclick="insertGraphingSymbol('sub-coordinate', ')')">)</button>
+                                </div>
+                                <div class="input-row">
+                                    <div class="input-group">
+                                        <label>x₁ (A)</label>
+                                        <input type="text" inputmode="text" autocomplete="off" id="coordX1" value="-2" placeholder="-2">
+                                    </div>
+                                    <div class="input-group">
+                                        <label>y₁ (A)</label>
+                                        <input type="text" inputmode="text" autocomplete="off" id="coordY1" value="-1" placeholder="-1">
+                                    </div>
+                                    <div class="input-group">
+                                        <label>x₂ (B)</label>
+                                        <input type="text" inputmode="text" autocomplete="off" id="coordX2" value="4" placeholder="4">
+                                    </div>
+                                    <div class="input-group">
+                                        <label>y₂ (B)</label>
+                                        <input type="text" inputmode="text" autocomplete="off" id="coordY2" value="3" placeholder="3">
+                                    </div>
+                                </div>
+                                <button class="primary-btn" onclick="calcCoordinateMethod()" type="button" data-i18n="btnCalculate">Hesabla</button>
+                                <div id="coordResult" class="result-box"></div>
+                            </div>
+
+                            <!-- Sub-tab 3: 2D Plane Vectors (Moved out of Həndəsə) -->
+                            <div id="sub-vector" class="sub-content">
+                                <h3 class="mb-2 text-sm font-semibold text-text-sec" data-i18n="geoVector">Müstəvi Vektorları</h3>
+                                <div class="geo-symbol-bar">
+                                    <span class="geo-symbol-label" data-i18n="geoSymbols">Simvollar:</span>
+                                    <button type="button" class="geo-sym-btn" onclick="insertGraphingSymbol('sub-vector', '√')">√</button>
+                                    <button type="button" class="geo-sym-btn" onclick="insertGraphingSymbol('sub-vector', 'π')">π</button>
+                                    <button type="button" class="geo-sym-btn" onclick="insertGraphingSymbol('sub-vector', '/')">/</button>
+                                    <button type="button" class="geo-sym-btn" onclick="insertGraphingSymbol('sub-vector', '^')">^</button>
+                                    <button type="button" class="geo-sym-btn" onclick="insertGraphingSymbol('sub-vector', '(')">(</button>
+                                    <button type="button" class="geo-sym-btn" onclick="insertGraphingSymbol('sub-vector', ')')">)</button>
+                                </div>
+                                <div class="input-row">
+                                    <div class="input-group">
+                                        <label>x₁ (u)</label>
+                                        <input type="text" inputmode="text" autocomplete="off" id="vecX1" value="3" placeholder="3">
+                                    </div>
+                                    <div class="input-group">
+                                        <label>y₁ (u)</label>
+                                        <input type="text" inputmode="text" autocomplete="off" id="vecY1" value="1" placeholder="1">
+                                    </div>
+                                    <div class="input-group">
+                                        <label>x₂ (v)</label>
+                                        <input type="text" inputmode="text" autocomplete="off" id="vecX2" value="1" placeholder="1">
+                                    </div>
+                                    <div class="input-group">
+                                        <label>y₂ (v)</label>
+                                        <input type="text" inputmode="text" autocomplete="off" id="vecY2" value="3" placeholder="3">
+                                    </div>
+                                </div>
+                                <button class="primary-btn" onclick="calcPlaneVectors()" type="button" data-i18n="btnCalculate">Hesabla</button>
+                                <div id="vectorResult" class="result-box"></div>
                             </div>
                         </div>
                     </section>
@@ -686,6 +828,29 @@
                                         <button class="seg-btn" data-haptic-val="0" type="button" data-i18n="hapticDisabled">Deaktiv</button>
                                     </div>
                                 </div>
+
+                                <!-- 4. Advanced Features (Labs) -->
+                                <div class="labs-section-card" id="labsSettingsCard">
+                                    <div class="labs-card-header">
+                                        <div class="labs-card-title-wrap">
+                                            <span class="material-symbols-outlined text-[18px] text-accent">science</span>
+                                            <span class="labs-card-title" data-i18n="labsSectionTitle">Təkmilləşmiş Xüsusiyyətlər (Labs)</span>
+                                        </div>
+                                        <span class="labs-pill-badge" data-i18n="labsBadge">LABS</span>
+                                    </div>
+                                    <p class="labs-card-subtitle" data-i18n="labsSectionSubtitle">Eksperimental köməkçi alətlər və funksiyalar</p>
+
+                                    <div class="setting-item labs-setting-row">
+                                        <div class="setting-item-info">
+                                            <span class="setting-item-title" data-i18n="labsGuideTitle">İnteraktiv Bələdçi</span>
+                                            <span class="setting-item-desc" data-i18n="labsGuideDesc">Ekranın sağ aşağı küncündə üzən bələdçi və formula axtarış düyməsini göstər</span>
+                                        </div>
+                                        <label class="labs-switch" for="labsGuideToggle">
+                                            <input type="checkbox" id="labsGuideToggle">
+                                            <span class="labs-slider"></span>
+                                        </label>
+                                    </div>
+                                </div>
                             </div>
                         </div>
                     </section>
@@ -763,12 +928,26 @@
                             <div id="settings-info-container" class="settings-info-panel hidden">
                                 <div class="settings-info-header">
                                     <div class="info-badge-row">
-                                        <span class="info-tag-version" data-i18n="appVersionVal">v3.6.0 (Statistical Charts & Guide)</span>
-                                        <span class="info-tag-cache" data-i18n="pwaCacheActive">Aktiv (math-engine-az-v3.6.0)</span>
+                                        <span class="info-tag-version" data-i18n="appVersionVal">Mobile v1.0.0 (Android Capacitor)</span>
+                                        <span class="info-tag-cache" data-i18n="pwaCacheActive">Oflayn Hazır (Mobile v1.0.0)</span>
                                     </div>
                                     <h3 class="settings-info-title" data-i18n="sysInfoTitle">Sistem Məlumatı</h3>
-                                    <p class="settings-info-desc" data-i18n="sysInfoSubtitle">PWA mühərriki və cihaz konfiqurasiyası</p>
+                                    <p class="settings-info-desc" data-i18n="sysInfoSubtitle">Android mobil mühərriki və cihaz konfiqurasiyası</p>
+                                    <p class="text-xs text-text-muted mt-1" data-i18n="mobileUpdatesNote">Veb-only yeniləmələr dayandırılıb — müstəqil Android tətbiqi (Mobile v1.0.0).</p>
                                 </div>
+
+                                <!-- Lightweight GitHub Release APK Update Checker -->
+                                <div class="update-checker-card" id="updateCheckCard">
+                                    <div class="update-checker-info">
+                                        <span class="update-checker-title" data-i18n="updateCheckerTitle">Android Yeniləmə Yoxlayıcısı</span>
+                                        <span class="update-checker-desc" data-i18n="updateCheckerDesc">Onlayn olduqda GitHub Releases üzərindən yeni .apk buraxılışlarını yoxlayın</span>
+                                    </div>
+                                    <button id="checkUpdateBtn" class="update-check-btn" type="button" onclick="checkAndroidReleaseUpdate()">
+                                        <span class="material-symbols-outlined text-[16px]">system_update</span>
+                                        <span data-i18n="updateCheckBtn">Yeniləməni yoxla</span>
+                                    </button>
+                                </div>
+                                <div id="updateCheckStatus" class="update-check-status hidden"></div>
 
                                 <div class="shortcuts-card">
                                     <h4 class="shortcuts-title">
@@ -806,8 +985,40 @@
         </div>
     </div>
 
-    <!-- Offline Interactive Guide Assistant (v3.6.0) -->
-    <div id="guideBotContainer" class="guide-bot-container">
+    <!-- Mobile Bottom Navigation Bar (Android / Phone Quick Switcher) -->
+    <nav class="mobile-bottom-nav" id="mobileBottomNav" aria-label="Mobile Navigation">
+        <button class="mobile-nav-btn active" data-tab="calculator" type="button">
+            <span class="material-symbols-outlined text-[20px]">calculate</span>
+            <span data-i18n="tabCalculator">Kalkulyator</span>
+        </button>
+        <button class="mobile-nav-btn" data-tab="geometry" type="button">
+            <span class="material-symbols-outlined text-[20px]">category</span>
+            <span data-i18n="tabGeometry">Həndəsə</span>
+        </button>
+        <button class="mobile-nav-btn" data-tab="algebra" type="button">
+            <span class="material-symbols-outlined text-[20px]">functions</span>
+            <span data-i18n="tabAlgebra">Cəbr</span>
+        </button>
+        <button class="mobile-nav-btn" data-tab="analysis" type="button">
+            <span class="material-symbols-outlined text-[20px]">show_chart</span>
+            <span data-i18n="tabAnalysis">Analiz</span>
+        </button>
+        <button class="mobile-nav-btn" data-tab="graphing" type="button">
+            <span class="material-symbols-outlined text-[20px]">timeline</span>
+            <span data-i18n="tabGraphing">Qrafik</span>
+        </button>
+        <button class="mobile-nav-btn" data-tab="statistics" type="button">
+            <span class="material-symbols-outlined text-[20px]">bar_chart</span>
+            <span data-i18n="tabStatistics">Statistika</span>
+        </button>
+        <button class="mobile-nav-btn" data-tab="settings" type="button">
+            <span class="material-symbols-outlined text-[20px]">settings</span>
+            <span data-i18n="tabSettings">Parametrlər</span>
+        </button>
+    </nav>
+
+    <!-- Offline Interactive Guide Assistant (Labs Feature — Hidden by Default) -->
+    <div id="guideBotContainer" class="guide-bot-container hidden">
         <div id="guideBotPopover" class="guide-bot-popover hidden" role="dialog" aria-labelledby="guideBotTitle">
             <div class="guide-bot-header">
                 <div class="guide-bot-title-wrap">
@@ -834,21 +1045,24 @@
     </div>
 
     <!-- Scripts -->
-    <script src="js/math-core.js?v=3.6.0"></script>
-    <script src="js/i18n.js?v=3.6.0"></script>
-    <script src="js/math-editor.js?v=3.6.0"></script>
-    <script src="js/visual-charts.js?v=3.6.0"></script>
-    <script src="js/step-solver.js?v=3.6.0"></script>
-    <script src="js/guide-bot.js?v=3.6.0"></script>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/mathjs/13.2.5/math.min.js"></script>
-    <script src="app.js?v=3.6.0"></script>
+    <script src="js/math-core.js?v=1.0.0"></script>
+    <script src="js/i18n.js?v=1.0.0"></script>
+    <script src="js/math-editor.js?v=1.0.0"></script>
+    <script src="js/visual-charts.js?v=1.0.0"></script>
+    <script src="js/step-solver.js?v=1.0.0"></script>
+    <script src="js/guide-bot.js?v=1.0.0"></script>
+    <script src="app.js?v=1.0.0"></script>
     <script>
-        if ('serviceWorker' in navigator) {
+        const isNativeCapacitor = typeof window !== 'undefined' &&
+            window.Capacitor &&
+            typeof window.Capacitor.isNativePlatform === 'function' &&
+            window.Capacitor.isNativePlatform();
+
+        if (!isNativeCapacitor && 'serviceWorker' in navigator) {
             window.addEventListener('load', function () {
                 navigator.serviceWorker.register('./sw.js', { scope: './' })
                     .then(function (reg) {
                         console.log('[SW] Service Worker qeydiyyatı uğurludur:', reg.scope);
-                        // Hər səhifə açılışında serverdən yeni versiyanı dərhal yoxla
                         reg.update();
                     })
                     .catch(function (err) {
@@ -856,7 +1070,6 @@
                     });
             });
 
-            // Yeni Service Worker aktivləşdikdə səhifəni avtomatik yenilə
             let isRefreshing = false;
             navigator.serviceWorker.addEventListener('controllerchange', function () {
                 if (!isRefreshing) {

@@ -1797,13 +1797,59 @@
     }
 
     /**
+     * Strip optional graphing LHS like "y =" or "f(x) =" / "f1(x) =" from a curve expression.
+     */
+    function stripGraphLHS(expr) {
+        if (!expr || typeof expr !== 'string') return '';
+        const trimmed = expr.trim();
+        const match = trimmed.match(/^\s*(?:y|[a-zA-Z_][a-zA-Z0-9₀-₉_]*\s*\(\s*x\s*\))\s*=\s*(.*)$/i);
+        return match ? match[1].trim() : trimmed;
+    }
+
+    /**
+     * Detect free scalar parameters in a graphing expression (e.g. "k" in "y = k*x").
+     * Excludes independent variable "x", "ans", built-in constants (pi, e), and functions.
+     */
+    function extractParameters(expr) {
+        const rhs = stripGraphLHS(expr);
+        if (!rhs) return [];
+
+        const found = [];
+        const pushId = (rawId) => {
+            const id = String(rawId || '').toLowerCase();
+            if (!id || id === 'x' || id === 'ans' || id === 'inf' || id === 'infinity') return;
+            if (CONSTANTS[id] !== undefined || FUNCTIONS.includes(id)) return;
+            if (!found.includes(id)) found.push(id);
+        };
+
+        try {
+            const tokens = tokenize(rhs);
+            for (const tok of tokens) {
+                if (tok.type === TOKEN_TYPES.IDENTIFIER) {
+                    pushId(tok.value);
+                }
+            }
+            return found;
+        } catch {
+            // Fallback scan when expression is still incomplete (e.g. "k*x + ")
+            const normalized = rhs.replace(/π/g, 'pi');
+            const matches = normalized.match(/[a-zA-Z_][a-zA-Z0-9_]*/g) || [];
+            for (const m of matches) {
+                pushId(m);
+            }
+            return found;
+        }
+    }
+
+    /**
      * Find real roots f(x) = 0 in [xMin, xMax] using sign-change scan + bisection.
      */
-    function findRoots(expr, xMin, xMax, steps = 400) {
-        if (!expr || typeof expr !== 'string' || !expr.trim() || xMax <= xMin) return [];
+    function findRoots(expr, xMin, xMax, steps = 400, context = {}) {
+        const rhs = stripGraphLHS(expr);
+        if (!rhs || xMax <= xMin) return [];
         const evalFn = (xVal) => {
             try {
-                const y = evaluate(expr, { x: xVal, angleMode: 'RAD' });
+                const y = evaluate(rhs, { angleMode: 'RAD', ...context, x: xVal });
                 return isFinite(y) ? y : NaN;
             } catch {
                 return NaN;
@@ -1862,15 +1908,17 @@
     /**
      * Find intersection points where f(x) = g(x) in [xMin, xMax].
      */
-    function findIntersections(expr1, expr2, xMin, xMax, steps = 400) {
-        if (!expr1 || !expr2 || !expr1.trim() || !expr2.trim() || xMax <= xMin) return [];
-        const diffExpr = `(${expr1}) - (${expr2})`;
-        const rawRoots = findRoots(diffExpr, xMin, xMax, steps);
+    function findIntersections(expr1, expr2, xMin, xMax, steps = 400, context = {}) {
+        const rhs1 = stripGraphLHS(expr1);
+        const rhs2 = stripGraphLHS(expr2);
+        if (!rhs1 || !rhs2 || xMax <= xMin) return [];
+        const diffExpr = `(${rhs1}) - (${rhs2})`;
+        const rawRoots = findRoots(diffExpr, xMin, xMax, steps, context);
         const intersections = [];
         for (const r of rawRoots) {
             try {
-                const y1 = evaluate(expr1, { x: r.x, angleMode: 'RAD' });
-                const y2 = evaluate(expr2, { x: r.x, angleMode: 'RAD' });
+                const y1 = evaluate(rhs1, { angleMode: 'RAD', ...context, x: r.x });
+                const y2 = evaluate(rhs2, { angleMode: 'RAD', ...context, x: r.x });
                 if (isFinite(y1) && isFinite(y2) && Math.abs(y1 - y2) < 1e-3) {
                     intersections.push({
                         x: cleanPrecision(r.x, 6),
@@ -1917,6 +1965,8 @@
         solveInequality,
         geometricProgression,
         computeLimit,
+        stripGraphLHS,
+        extractParameters,
         findRoots,
         findIntersections,
         HistoryStore,

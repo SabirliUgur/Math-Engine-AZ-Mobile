@@ -1,7 +1,8 @@
 /**
- * GuideBot v3.6.0 — 100% Offline Interactive Guide & Formula Assistant
+ * GuideBot (Mobile v1.0.0) — 100% Offline Interactive Guide & Formula Assistant
  * Context-aware quick chips, bilingual (AZ/EN) curriculum search,
  * direct module navigation, and 4-step interactive Quick Tour.
+ * Enabled via Parametrlər -> Labs (Disabled by default).
  * Zero external dependencies or network APIs.
  */
 
@@ -78,33 +79,50 @@
             }
         },
         {
-            id: 'coordinate',
+            id: 'triangles',
             tab: 'geometry',
+            keywords: ['üçbucaq', 'pifaqor', 'heron', 'katet', 'hipotenuz', 'triangle', 'pythagoras', 'hypotenuse'],
+            az: {
+                title: 'Üçbucaq və Pifaqor Teoremi',
+                formula: 'a² + b² = c²  ·  S = √(s(s−a)(s−b)(s−c))',
+                desc: 'Həndəsə bölməsində Üçbucaq seçərək əsas/hündürlük, Heron və düzbucaqlı üçbucaq hesablamalarını aparın.'
+            },
+            en: {
+                title: 'Triangles & Pythagorean Theorem',
+                formula: 'a² + b² = c²  ·  S = √(s(s−a)(s−b)(s−c))',
+                desc: 'Select Triangle in Geometry to solve base-height, Heron, and right triangle legs, hypotenuse, and angles.'
+            }
+        },
+        {
+            id: 'coordinate',
+            tab: 'graphing',
+            subtab: 'coordinate',
             keywords: ['koordinat', 'məsafə', 'orta nöqtə', 'bucaq əmsalı', 'düz xətt', 'coordinate', 'distance', 'midpoint', 'slope'],
             az: {
                 title: 'Koordinatlar Metodu',
                 formula: '|AB| = √((x₂−x₁)² + (y₂−y₁)²)  ·  y = kx + b',
-                desc: 'İki A(x₁,y₁) və B(x₂,y₂) nöqtəsi arasındakı məsafəni, orta nöqtə M-i, bucaq əmsalı k-nı və düz xətt tənliyini hesablayır.'
+                desc: 'Qrafik bölməsində iki A(x₁,y₁) və B(x₂,y₂) nöqtəsi arasındakı məsafəni, orta nöqtə M-i, bucaq əmsalı k-nı və düz xətt tənliyini hesablayır.'
             },
             en: {
                 title: 'Coordinate Method',
                 formula: '|AB| = √((x₂−x₁)² + (y₂−y₁)²)  ·  y = kx + b',
-                desc: 'Finds the distance |AB|, midpoint M, slope k, and line equation between two points A(x₁,y₁) and B(x₂,y₂).'
+                desc: 'Finds the distance |AB|, midpoint M, slope k, and line equation between two points A(x₁,y₁) and B(x₂,y₂) inside Graphing.'
             }
         },
         {
             id: 'vectors',
-            tab: 'geometry',
+            tab: 'graphing',
+            subtab: 'vector',
             keywords: ['vektor', 'skalyar', 'hasil', 'bucaq', 'vector', 'dot', 'magnitude', 'angle'],
             az: {
                 title: 'Müstəvi Vektorları',
                 formula: 'u·v = x₁x₂ + y₁y₂  ·  cos(θ) = (u·v)/(|u|·|v|)',
-                desc: 'u ve v vektorlarının cəmini, fərqini, modullarını, skalyar hasilini və aralarındakı θ bucağını ox uclu SVG diaqramla göstərir.'
+                desc: 'Qrafik bölməsində u və v vektorlarının cəmini, fərqini, modullarını, skalyar hasilini və aralarındakı θ bucağını ox uclu SVG diaqramla göstərir.'
             },
             en: {
                 title: '2D Plane Vectors',
                 formula: 'u·v = x₁x₂ + y₁y₂  ·  cos(θ) = (u·v)/(|u|·|v|)',
-                desc: 'Calculates vector sum, difference, magnitudes, dot product, and angle θ with an arrowed 2D vector diagram.'
+                desc: 'Calculates vector sum, difference, magnitudes, dot product, and angle θ with an arrowed 2D vector diagram inside Graphing.'
             }
         },
         {
@@ -221,18 +239,18 @@
         },
         {
             id: 'graph',
-            tab: 'analysis',
-            subtab: 'graph',
-            keywords: ['qrafik', 'ikiqat', 'kəsişmə', 'crosshair', 'graph', 'plot', 'dual', 'intersection'],
+            tab: 'graphing',
+            subtab: 'functions',
+            keywords: ['qrafik', 'funksiyalar', 'ikiqat', 'kəsişmə', 'parametr', 'slayder', 'crosshair', 'graph', 'plot', 'functions', 'slider', 'intersection'],
             az: {
-                title: 'İnteraktiv Qrafik 2.0 (f(x) & g(x))',
-                formula: 'f(x) = 0  ·  f(x) = g(x)  ·  (x, f(x))',
-                desc: 'Eyni müstəvidə iki funksiya çəkir, kökləri və kəsişmə nöqtələrini tapır, kursor üzərində canlı koordinatları göstərir.'
+                title: 'Çoxfunksiyalı Qrafik Mühərriki',
+                formula: 'f₁(x), f₂(x), ...  ·  y = k·x  ·  f = g',
+                desc: 'Qrafik bölməsində f₁(x), f₂(x), ... funksiyalarını rəng nişanları ilə əlavə edin, k kimi parametrləri canlı slayderlərlə tənzimləyin və kəsişmələri izləyin.'
             },
             en: {
-                title: 'Interactive Graph 2.0 (f(x) & g(x))',
-                formula: 'f(x) = 0  ·  f(x) = g(x)  ·  (x, f(x))',
-                desc: 'Plots dual functions f(x) and g(x), highlights roots and intersections, and shows live crosshair coordinates.'
+                title: 'Multi-Function Graphing Hub',
+                formula: 'f₁(x), f₂(x), ...  ·  y = k·x  ·  f = g',
+                desc: 'Plot dynamic curves f₁(x), f₂(x), ... with color badges, live parameter sliders (e.g. y = k*x), and customizable viewport bounds.'
             }
         },
         {
@@ -287,11 +305,12 @@
 
     const CONTEXT_CHIPS = {
         calculator: ['fractions', 'radicals', 'limit'],
-        geometry: ['polygons', 'solids', 'vectors', 'coordinate'],
+        geometry: ['polygons', 'solids', 'triangles'],
         algebra: ['quadratic', 'complex', 'inequality', 'gp'],
-        analysis: ['limit', 'graph', 'derivative', 'integral'],
+        analysis: ['limit', 'derivative', 'integral'],
+        graphing: ['graph', 'coordinate', 'vectors'],
         statistics: ['statistics', 'numbertheory', 'matrix'],
-        settings: ['fractions', 'limit', 'statistics']
+        settings: ['fractions', 'graph', 'statistics']
     };
 
     const TOUR_STEPS = [
@@ -309,16 +328,16 @@
         },
         {
             target: '#visualViewport',
-            tab: 'analysis',
-            subtab: 'graph',
-            az: { title: '3. 2D/3D Vizualizasiya və Qrafik 2.0', desc: 'Həndəsə çertyojları, statistik sütun qrafikləri, limit nöqtələri və ikiqat funksiya qrafikləri burada görünür.' },
-            en: { title: '3. 2D/3D Visualizations & Graph 2.0', desc: 'Geometry diagrams, statistical bar charts, limit markers, and dual-function plots appear here.' }
+            tab: 'graphing',
+            subtab: 'functions',
+            az: { title: '3. Çoxfunksiyalı Qrafik Mühərriki', desc: 'Qrafik bölməsində çoxlu funksiyalar, parametr slayderləri, koordinatlar metodu və vektorlar göstərilir.' },
+            en: { title: '3. Multi-Function Graphing Hub', desc: 'Plot multiple curves, tune parameter sliders, and analyze coordinates and vectors in Graphing.' }
         },
         {
             target: '[data-tab="settings"]',
             tab: 'settings',
-            az: { title: '4. Oflayn PWA və Ayarlar', desc: 'Açıq/Qaranlıq tema, AZ/EN dili, vibrasiya və oflayn keş statusunu buradan idarə edin.' },
-            en: { title: '4. Offline PWA & Settings', desc: 'Manage Light/Dark theme, AZ/EN language, haptic feedback, and offline cache status here.' }
+            az: { title: '4. Labs, Tema və Sistem Məlumatı', desc: 'Açıq/Qaranlıq tema, AZ/EN dili, Labs alətləri və Android versiya yoxlayıcısını buradan idarə edin.' },
+            en: { title: '4. Labs, Theme & System Info', desc: 'Manage Light/Dark theme, AZ/EN language, Labs toggles, and Android release checks here.' }
         }
     ];
 
@@ -544,8 +563,48 @@
         }, 60);
     }
 
+    const LABS_GUIDE_KEY = 'math_engine_az_labs_guide';
+    let isEnabled = false;
+
+    function readLabsEnabled() {
+        if (typeof localStorage === 'undefined') return false;
+        try {
+            return localStorage.getItem(LABS_GUIDE_KEY) === '1';
+        } catch {
+            return false;
+        }
+    }
+
+    function setEnabled(enabled) {
+        isEnabled = Boolean(enabled);
+        if (typeof localStorage !== 'undefined') {
+            try {
+                localStorage.setItem(LABS_GUIDE_KEY, isEnabled ? '1' : '0');
+            } catch {}
+        }
+        if (typeof document !== 'undefined') {
+            const container = document.getElementById('guideBotContainer');
+            const popover = document.getElementById('guideBotPopover');
+            const trigger = document.getElementById('guideBotTrigger');
+            if (container) container.classList.toggle('hidden', !isEnabled);
+            if (!isEnabled) {
+                isOpen = false;
+                tourIndex = -1;
+                clearTourHighlight();
+                if (popover) popover.classList.add('hidden');
+                if (trigger) trigger.setAttribute('aria-expanded', 'false');
+            }
+        }
+        return isEnabled;
+    }
+
+    function getEnabled() {
+        return isEnabled;
+    }
+
     function init() {
         if (typeof document === 'undefined') return;
+        const container = document.getElementById('guideBotContainer');
         const trigger = document.getElementById('guideBotTrigger');
         const popover = document.getElementById('guideBotPopover');
         const closeBtn = document.getElementById('guideBotClose');
@@ -553,6 +612,11 @@
         const searchInput = document.getElementById('guideBotSearch');
         const chipsEl = document.getElementById('guideBotChips');
         const bodyEl = document.getElementById('guideBotBody');
+
+        isEnabled = readLabsEnabled();
+        if (container) {
+            container.classList.toggle('hidden', !isEnabled);
+        }
 
         if (!trigger || !popover) return;
 
@@ -641,6 +705,8 @@
         searchTopics,
         getTopicById,
         init,
+        setEnabled,
+        isEnabled: getEnabled,
         renderPopover
     };
 }));

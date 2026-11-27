@@ -1,8 +1,12 @@
 /* ============================================================
-   ELMI KALKULYATOR — APP.JS (v3.0.1 — "100% Bilingual AZ/EN Localization & Label Cleanup")
+   ELMI KALKULYATOR — APP.JS (Mobile v1.0.0 — Capacitor Android Edition)
    Bütün riyazi hesablamalar lokal olaraq MathCore mühərriki ilə icra olunur.
    Heç bir eval() və ya new Function() istifadə olunmur.
    ============================================================ */
+
+const APP_MOBILE_VERSION = '1.0.0';
+const GITHUB_RELEASES_API = 'https://api.github.com/repos/SabirliUgur/Math-Engine-AZ/releases/latest';
+const GITHUB_RELEASES_URL = 'https://github.com/SabirliUgur/Math-Engine-AZ/releases';
 
 function getActiveLang() {
     return (window.I18n && typeof I18n.getLanguage === 'function')
@@ -15,23 +19,25 @@ function isEnglish() {
 }
 
 document.addEventListener('DOMContentLoaded', () => {
+    if (window.GuideBot && typeof GuideBot.init === 'function') {
+        GuideBot.init();
+    }
     initSettings();
     initSidebarDrawer();
     initTabs();
     initSubTabs();
     initCalculator();
+    initCalcLongPressPopovers();
     initCalculatorModeToggle();
     initCopyButton();
     initVisualCardZoom();
     initGraphCrosshair();
     initGeometry();
+    initGraphingHub();
     initPercentage();
     initMatrix();
     loadHistory();
     initInputFocusTracking();
-    if (window.GuideBot && typeof GuideBot.init === 'function') {
-        GuideBot.init();
-    }
 
     const activeTabBtn = document.querySelector('.tab-btn.active');
     if (activeTabBtn) {
@@ -143,6 +149,31 @@ function initSettings() {
             });
         });
     }
+
+    // 5. Labs Toggle: Interactive Guide (Disabled by default)
+    const labsGuideToggle = document.getElementById('labsGuideToggle');
+    if (labsGuideToggle) {
+        const isGuideEnabled = localStorage.getItem('math_engine_az_labs_guide') === '1';
+        labsGuideToggle.checked = isGuideEnabled;
+        if (window.GuideBot && typeof GuideBot.setEnabled === 'function') {
+            GuideBot.setEnabled(isGuideEnabled);
+        } else {
+            const guideContainer = document.getElementById('guideBotContainer');
+            if (guideContainer) guideContainer.classList.toggle('hidden', !isGuideEnabled);
+        }
+
+        labsGuideToggle.addEventListener('change', () => {
+            const enabled = labsGuideToggle.checked;
+            if (window.GuideBot && typeof GuideBot.setEnabled === 'function') {
+                GuideBot.setEnabled(enabled);
+            } else {
+                localStorage.setItem('math_engine_az_labs_guide', enabled ? '1' : '0');
+                const guideContainer = document.getElementById('guideBotContainer');
+                if (guideContainer) guideContainer.classList.toggle('hidden', !enabled);
+            }
+            triggerHaptic();
+        });
+    }
 }
 
 function applyThemeSetting(setting) {
@@ -202,24 +233,46 @@ function closeMobileSidebar() {
 /* ==========================================================
    3. TABS & VISUAL CARD INTEGRATION
    ========================================================== */
+function activateTab(tabId) {
+    if (!tabId) return;
+    document.querySelectorAll('.tab-btn').forEach(b => b.classList.toggle('active', b.dataset.tab === tabId));
+    document.querySelectorAll('.mobile-nav-btn').forEach(b => b.classList.toggle('active', b.dataset.tab === tabId));
+    document.querySelectorAll('.tab-section').forEach(s => s.classList.remove('active'));
+    const target = document.getElementById('sec-' + tabId);
+    if (target) {
+        // Trigger clean keyframe re-entry transition
+        void target.offsetWidth;
+        target.classList.add('active');
+    }
+    if (typeof closeCalcKeyPopover === 'function') closeCalcKeyPopover();
+    const graphOptPop = document.getElementById('graphOptionsPopover');
+    const graphOptBtn = document.getElementById('graphOptionsToggleBtn');
+    if (graphOptPop) graphOptPop.classList.add('hidden');
+    if (graphOptBtn) graphOptBtn.setAttribute('aria-expanded', 'false');
+
+    const activeSub = target?.querySelector('.sub-tab.active')?.dataset.subtab;
+    updateVisualCard(tabId, activeSub);
+    closeMobileSidebar();
+}
+
 function initTabs() {
     document.querySelectorAll('.tab-btn').forEach(btn => {
         btn.addEventListener('click', () => {
             triggerHaptic();
-            document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
-            document.querySelectorAll('.tab-section').forEach(s => s.classList.remove('active'));
-            btn.classList.add('active');
-            const target = document.getElementById('sec-' + btn.dataset.tab);
-            if (target) target.classList.add('active');
-            updateVisualCard(btn.dataset.tab);
-            closeMobileSidebar();
+            activateTab(btn.dataset.tab);
+        });
+    });
+
+    document.querySelectorAll('.mobile-nav-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+            triggerHaptic();
+            activateTab(btn.dataset.tab);
         });
     });
 }
 
 function navigateToModule(tabId, subtabId) {
-    const tabBtn = document.querySelector(`.tab-btn[data-tab="${tabId}"]`);
-    if (tabBtn) tabBtn.click();
+    activateTab(tabId);
     if (subtabId) {
         const sec = document.getElementById(`sec-${tabId}`);
         const subBtn = sec ? sec.querySelector(`.sub-tab[data-subtab="${subtabId}"]`) : null;
@@ -238,11 +291,17 @@ function initSubTabs() {
                 parent.querySelectorAll('.sub-content').forEach(c => c.classList.remove('active'));
                 btn.classList.add('active');
                 const targetSub = parent.querySelector('#sub-' + btn.dataset.subtab);
-                if (targetSub) targetSub.classList.add('active');
+                if (targetSub) {
+                    void targetSub.offsetWidth;
+                    targetSub.classList.add('active');
+                }
 
-                // If switching to Graph subtab in Analysis, activate canvas
                 if (parent.id === 'sec-analysis') {
                     updateVisualCard('analysis', btn.dataset.subtab);
+                } else if (parent.id === 'sec-graphing') {
+                    updateVisualCard('graphing', btn.dataset.subtab);
+                } else if (parent.id === 'sec-algebra') {
+                    updateVisualCard('algebra', btn.dataset.subtab);
                 }
             });
         });
@@ -305,7 +364,20 @@ function refreshLocalizedUI() {
     if (pctPart !== undefined && document.getElementById('pctPart')) document.getElementById('pctPart').value = pctPart;
     if (pctWhole !== undefined && document.getElementById('pctWhole')) document.getElementById('pctWhole').value = pctWhole;
 
-    // 5. Refresh Right Visualization Card header & content for the active tab
+    // 5. Refresh Graphing Hub & Coordinate/Vector dynamic UI
+    if (typeof renderGraphFunctionRows === 'function') {
+        renderGraphFunctionRows();
+    }
+    const coordResEl = document.getElementById('coordResult');
+    if (coordResEl && coordResEl.innerHTML.trim() !== '') {
+        calcCoordinateMethod(true);
+    }
+    const vecResEl = document.getElementById('vectorResult');
+    if (vecResEl && vecResEl.innerHTML.trim() !== '') {
+        calcPlaneVectors(true);
+    }
+
+    // 6. Refresh Right Visualization Card header & content for the active tab
     const activeTabBtn = document.querySelector('.tab-btn.active');
     const activeTab = activeTabBtn ? activeTabBtn.dataset.tab : 'calculator';
     const activeSec = document.getElementById('sec-' + activeTab);
@@ -337,12 +409,39 @@ function updateVisualCard(tabId, subtabId) {
         return;
     }
 
-    if (tabId === 'analysis') {
-        visualTitle.textContent = window.I18n ? I18n.t('subTabGraph', 'Funksiya Qrafiki') : 'Funksiya Qrafiki';
+    if (tabId === 'graphing') {
+        const sub = subtabId || document.querySelector('#sec-graphing .sub-tab.active')?.dataset.subtab || 'functions';
+        if (sub === 'coordinate') {
+            visualTitle.textContent = window.I18n ? I18n.t('geoCoordinate', 'Koordinatlar Metodu') : 'Koordinatlar Metodu';
+            visualSubtitle.textContent = window.I18n ? I18n.t('graphCoordSubtitle', '2D Koordinat Müstəvisi') : '2D Koordinat Müstəvisi';
+            if (geoContainer) geoContainer.classList.remove('hidden');
+            if (zoomControls) zoomControls.style.display = 'none';
+            updateCoordinateDiagram();
+        } else if (sub === 'vector') {
+            visualTitle.textContent = window.I18n ? I18n.t('geoVector', 'Müstəvi Vektorları') : 'Müstəvi Vektorları';
+            visualSubtitle.textContent = window.I18n ? I18n.t('graphVectorSubtitle', '2D Vektor Diaqramı') : '2D Vektor Diaqramı';
+            if (geoContainer) geoContainer.classList.remove('hidden');
+            if (zoomControls) zoomControls.style.display = 'none';
+            updateVectorDiagram();
+        } else {
+            visualTitle.textContent = window.I18n ? I18n.t('secGraphingTitle', 'Qrafik Mühərriki') : 'Qrafik Mühərriki';
+            visualSubtitle.textContent = window.I18n ? I18n.t('visualGraphSubtitle', '2D İnteraktiv Qrafik Müstəvisi') : '2D İnteraktiv Qrafik Müstəvisi';
+            if (canvasContainer) canvasContainer.classList.remove('hidden');
+            if (zoomControls) zoomControls.style.display = 'flex';
+            plotGraphingHub(true);
+        }
+    } else if (tabId === 'analysis') {
+        visualTitle.textContent = window.I18n ? I18n.t('secAnalysisTitle', 'Riyazi Analiz') : 'Riyazi Analiz';
         visualSubtitle.textContent = window.I18n ? I18n.t('visualGraphSubtitle', '2D İnteraktiv Qrafik Müstəvisi') : '2D İnteraktiv Qrafik Müstəvisi';
         if (canvasContainer) canvasContainer.classList.remove('hidden');
         if (zoomControls) zoomControls.style.display = 'flex';
-        plotFunction(undefined, true);
+        const limitExpr = document.getElementById('limitFunc')?.value.trim();
+        const derivExpr = document.getElementById('derivFunc')?.value.trim();
+        const intExpr = document.getElementById('intFunc')?.value.trim();
+        const sub = subtabId || document.querySelector('#sec-analysis .sub-tab.active')?.dataset.subtab || 'derivative';
+        const targetExpr = sub === 'limit' ? (limitExpr || '(x^2 - 4)/(x - 2)')
+            : (sub === 'integral' ? (intExpr || 'x^2') : (derivExpr || 'x^2 + 3*x + 1'));
+        plotFunction(targetExpr, true);
     } else if (tabId === 'geometry') {
         visualTitle.textContent = window.I18n ? I18n.t('geoDiagramTitle', '2D Həndəsi Çertyoj') : '2D Həndəsi Çertyoj';
         visualSubtitle.textContent = window.I18n ? I18n.t('geoDiagramSubtitle', 'Dinamik ölçülər və bucaqlar') : 'Dinamik ölçülər və bucaqlar';
@@ -621,6 +720,7 @@ window.resetSettingsDefaults = function() {
     localStorage.removeItem('math_engine_az_theme');
     localStorage.removeItem('math_engine_az_lang');
     localStorage.removeItem('math_engine_az_haptic');
+    localStorage.removeItem('math_engine_az_labs_guide');
     localStorage.removeItem('calcTheme');
     localStorage.removeItem('calcKeypadMode');
 
@@ -647,10 +747,98 @@ window.resetSettingsDefaults = function() {
     if (hapticSeg) {
         hapticSeg.querySelectorAll('.seg-btn').forEach(b => b.classList.toggle('active', b.dataset.hapticVal === '1'));
     }
+    const labsToggle = document.getElementById('labsGuideToggle');
+    if (labsToggle) labsToggle.checked = false;
+    if (window.GuideBot && typeof GuideBot.setEnabled === 'function') {
+        GuideBot.setEnabled(false);
+    }
 
     refreshLocalizedUI();
     alert(window.I18n ? I18n.t('resetSuccess', 'Ayarlar uğurla sıfırlandı!') : 'Ayarlar uğurla sıfırlandı!');
     triggerHaptic();
+};
+
+function parseSemverParts(tag) {
+    const m = String(tag || '').match(/(\d+)\.(\d+)\.(\d+)/);
+    if (!m) return null;
+    return [parseInt(m[1], 10), parseInt(m[2], 10), parseInt(m[3], 10)];
+}
+
+function compareSemver(aTag, bTag) {
+    const a = parseSemverParts(aTag);
+    const b = parseSemverParts(bTag);
+    if (!a || !b) return 0;
+    for (let i = 0; i < 3; i++) {
+        if (a[i] > b[i]) return 1;
+        if (a[i] < b[i]) return -1;
+    }
+    return 0;
+}
+
+window.checkAndroidReleaseUpdate = async function() {
+    const btn = document.getElementById('checkUpdateBtn');
+    const statusEl = document.getElementById('updateCheckStatus');
+    if (!statusEl) return;
+
+    const isEn = isEnglish();
+    const tr = (key, fb) => (window.I18n ? I18n.t(key, fb) : fb);
+
+    statusEl.classList.remove('hidden', 'is-success', 'is-update', 'is-error');
+
+    if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+        statusEl.classList.add('is-error');
+        statusEl.textContent = tr('updateOffline', isEn ? 'No internet connection (Offline).' : 'Şəbəkə bağlantısı yoxdur (Oflayn).');
+        return;
+    }
+
+    if (btn) btn.disabled = true;
+    statusEl.textContent = tr('updateChecking', isEn ? 'Checking...' : 'Yoxlanılır...');
+
+    try {
+        const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
+        const timer = controller ? setTimeout(() => controller.abort(), 8000) : null;
+        const res = await fetch(GITHUB_RELEASES_API, {
+            headers: { 'Accept': 'application/vnd.github+json' },
+            signal: controller ? controller.signal : undefined
+        });
+        if (timer) clearTimeout(timer);
+
+        if (res.status === 404) {
+            statusEl.classList.add('is-success');
+            statusEl.textContent = tr('updateNoRelease', isEn ? 'No GitHub .apk releases published yet — running Mobile v1.0.0.' : 'Hələ GitHub .apk buraxılışı dərc olunmayıb — Mobile v1.0.0 aktivdir.');
+            return;
+        }
+        if (!res.ok) {
+            throw new Error(`HTTP ${res.status}`);
+        }
+
+        const data = await res.json();
+        const latestTag = data.tag_name || data.name || '';
+        const cmp = compareSemver(latestTag, APP_MOBILE_VERSION);
+
+        if (cmp > 0) {
+            const apkAsset = Array.isArray(data.assets)
+                ? data.assets.find(a => typeof a.name === 'string' && a.name.toLowerCase().endsWith('.apk'))
+                : null;
+            const downloadUrl = (apkAsset && apkAsset.browser_download_url) || data.html_url || GITHUB_RELEASES_URL;
+            const label = tr('updateAvailable', isEn ? 'New version available:' : 'Yeni versiya mövcuddur:');
+            const dlLabel = tr('updateDownloadApk', isEn ? 'Download APK' : 'APK Yüklə');
+
+            statusEl.classList.add('is-update');
+            statusEl.innerHTML = `
+                <span><strong>${escHtml(label)}</strong> ${escHtml(latestTag)}</span>
+                <a class="update-download-link" href="${escHtml(downloadUrl)}" target="_blank" rel="noopener noreferrer">${escHtml(dlLabel)}</a>
+            `;
+        } else {
+            statusEl.classList.add('is-success');
+            statusEl.textContent = tr('updateLatest', isEn ? 'You are on the latest release (Mobile v1.0.0).' : 'Ən son versiyadan istifadə edirsiniz (Mobile v1.0.0).');
+        }
+    } catch (err) {
+        statusEl.classList.add('is-error');
+        statusEl.textContent = tr('updateError', isEn ? 'Could not check for updates. Please try again later.' : 'Yeniləmə yoxlanıla bilmədi. Daha sonra yenidən cəhd edin.');
+    } finally {
+        if (btn) btn.disabled = false;
+    }
 };
 
 /* ==========================================================
@@ -756,27 +944,83 @@ function initVisualCardZoom() {
 
     let zoomLevel = 1;
 
+    const zoomCanvasViewport = (factor) => {
+        const activeTab = document.querySelector('.tab-btn.active')?.dataset.tab;
+        if (activeTab === 'graphing' && typeof graphingState !== 'undefined') {
+            const xMin = graphingState.options.xMin;
+            const xMax = graphingState.options.xMax;
+            const cx = (xMin + xMax) / 2;
+            const halfX = ((xMax - xMin) / 2) * factor;
+            graphingState.options.xMin = parseFloat((cx - halfX).toPrecision(5));
+            graphingState.options.xMax = parseFloat((cx + halfX).toPrecision(5));
+            const xMinEl = document.getElementById('graphXMin');
+            const xMaxEl = document.getElementById('graphXMax');
+            if (xMinEl) xMinEl.value = graphingState.options.xMin;
+            if (xMaxEl) xMaxEl.value = graphingState.options.xMax;
+
+            if (!graphingState.options.autoY) {
+                const yMin = graphingState.options.yMin;
+                const yMax = graphingState.options.yMax;
+                const cy = (yMin + yMax) / 2;
+                const halfY = ((yMax - yMin) / 2) * factor;
+                graphingState.options.yMin = parseFloat((cy - halfY).toPrecision(5));
+                graphingState.options.yMax = parseFloat((cy + halfY).toPrecision(5));
+                const yMinEl = document.getElementById('graphYMin');
+                const yMaxEl = document.getElementById('graphYMax');
+                if (yMinEl) yMinEl.value = graphingState.options.yMin;
+                if (yMaxEl) yMaxEl.value = graphingState.options.yMax;
+            }
+            plotGraphingHub(true);
+            return;
+        }
+        if (graphRenderState) {
+            const cx = (graphRenderState.xMin + graphRenderState.xMax) / 2;
+            const halfX = ((graphRenderState.xMax - graphRenderState.xMin) / 2) * factor;
+            const primary = graphRenderState.curves && graphRenderState.curves[0] ? graphRenderState.curves[0].rawExpr : graphRenderState.expr;
+            plotFunction(primary, true, {
+                xMin: cx - halfX,
+                xMax: cx + halfX,
+                limitMarker: graphRenderState.limitMarker
+            });
+        }
+    };
+
     zoomIn.addEventListener('click', () => {
+        if (canvas && !canvas.parentElement.classList.contains('hidden')) {
+            zoomCanvasViewport(0.75);
+            return;
+        }
         zoomLevel = Math.min(2.5, zoomLevel + 0.2);
         applyZoom();
     });
 
     zoomOut.addEventListener('click', () => {
+        if (canvas && !canvas.parentElement.classList.contains('hidden')) {
+            zoomCanvasViewport(1.3333);
+            return;
+        }
         zoomLevel = Math.max(0.5, zoomLevel - 0.2);
         applyZoom();
     });
 
     zoomReset.addEventListener('click', () => {
+        if (canvas && !canvas.parentElement.classList.contains('hidden')) {
+            const activeTab = document.querySelector('.tab-btn.active')?.dataset.tab;
+            if (activeTab === 'graphing' && typeof resetGraphOptionsBounds === 'function') {
+                resetGraphOptionsBounds();
+            } else if (graphRenderState) {
+                const primary = graphRenderState.curves && graphRenderState.curves[0] ? graphRenderState.curves[0].rawExpr : graphRenderState.expr;
+                plotFunction(primary, true, { xMin: -10, xMax: 10, limitMarker: graphRenderState.limitMarker });
+            }
+            return;
+        }
         zoomLevel = 1;
         applyZoom();
     });
 
     function applyZoom() {
         if (graphSvg) graphSvg.style.transform = `scale(${zoomLevel})`;
-        if (canvas && !canvas.parentElement.classList.contains('hidden')) {
-            canvas.style.transform = `scale(${zoomLevel})`;
-            canvas.style.transformOrigin = 'center center';
-        }
+        if (canvas) canvas.style.transform = '';
     }
 }
 
@@ -835,6 +1079,7 @@ const HISTORY_LABEL_MAP = [
     ['Həndəsə', 'Geometry'],
     ['Cəbr', 'Algebra'],
     ['Analiz', 'Calculus'],
+    ['Qrafik', 'Graphing'],
     ['Statistika', 'Statistics'],
     ['Matris', 'Matrix'],
     ['Tam səthi', 'Total Surface Area'],
@@ -1041,27 +1286,17 @@ function initCalculator() {
         });
     }
 
-    const navToolbar = document.querySelector('.slot-nav-toolbar');
-    if (navToolbar) {
-        navToolbar.addEventListener('click', e => {
-            const btn = e.target.closest('button');
-            if (!btn) return;
-            triggerHaptic();
-            if (btn.id === 'slotNavLeft' || btn.dataset.action === 'navLeft') {
-                handleCalcButton('navLeft');
-            } else if (btn.id === 'slotNavRight' || btn.dataset.action === 'navRight') {
-                handleCalcButton('navRight');
-            } else if (btn.dataset.action) {
-                handleCalcButton(btn.dataset.action);
-            }
-        });
-    }
-
     const btns = document.getElementById('calcButtons');
     if (btns) {
         btns.addEventListener('click', e => {
+            if (e.target.closest('#calcKeyPopover')) return;
             const btn = e.target.closest('.calc-key, .btn');
             if (!btn) return;
+            if (suppressLongPressClickBtn === btn) {
+                suppressLongPressClickBtn = null;
+                return;
+            }
+            closeCalcKeyPopover();
             triggerHaptic();
             handleCalcButton(btn.dataset.action, btn.dataset.value || btn.dataset.val);
         });
@@ -1113,6 +1348,129 @@ function initCalculator() {
     });
 }
 
+let suppressLongPressClickBtn = null;
+
+function closeCalcKeyPopover() {
+    const popover = document.getElementById('calcKeyPopover');
+    if (popover) {
+        popover.classList.add('hidden');
+        popover.innerHTML = '';
+    }
+}
+
+function showCalcKeyPopover(anchorBtn, kind) {
+    const wrap = document.getElementById('calcButtons');
+    const popover = document.getElementById('calcKeyPopover');
+    if (!wrap || !popover || !anchorBtn) return;
+
+    const tr = (key, fb) => (window.I18n ? I18n.t(key, fb) : fb);
+
+    if (kind === 'parens') {
+        popover.innerHTML = `
+            <button type="button" class="calc-popover-option" data-popover-action="openParen" title="(">(</button>
+            <button type="button" class="calc-popover-option" data-popover-action="closeParen" title=")">)</button>
+        `;
+    } else if (kind === 'fraction') {
+        popover.innerHTML = `
+            <button type="button" class="calc-popover-option" data-popover-action="fraction" title="${escHtml(tr('btnSimpleFracShort', '□/□'))}">□/□</button>
+            <button type="button" class="calc-popover-option" data-popover-action="mixedFraction" title="${escHtml(tr('btnMixedFracShort', '□ □/□'))}">□ □/□</button>
+        `;
+    } else {
+        return;
+    }
+
+    const wrapRect = wrap.getBoundingClientRect();
+    const btnRect = anchorBtn.getBoundingClientRect();
+    const centerX = btnRect.left - wrapRect.left + btnRect.width / 2;
+    const topY = btnRect.top - wrapRect.top;
+
+    // Clamp horizontally so popover never overflows left/right edges of keypad card
+    const clampedX = Math.max(66, Math.min(wrapRect.width - 66, centerX));
+    popover.style.left = `${clampedX}px`;
+    popover.style.top = `${Math.max(48, topY)}px`;
+    popover.classList.remove('hidden');
+}
+
+function initCalcLongPressPopovers() {
+    const wrap = document.getElementById('calcButtons');
+    const popover = document.getElementById('calcKeyPopover');
+    if (!wrap || !popover) return;
+
+    let timerId = null;
+    let startX = 0;
+    let startY = 0;
+    let activeBtn = null;
+
+    const clearTimer = () => {
+        if (timerId !== null) {
+            clearTimeout(timerId);
+            timerId = null;
+        }
+        activeBtn = null;
+    };
+
+    wrap.addEventListener('pointerdown', (e) => {
+        if (e.target.closest('#calcKeyPopover')) return;
+        const btn = e.target.closest('.calc-key.has-longpress');
+        if (!btn) {
+            closeCalcKeyPopover();
+            return;
+        }
+
+        clearTimer();
+        activeBtn = btn;
+        startX = e.clientX;
+        startY = e.clientY;
+        const kind = btn.dataset.longpress;
+
+        timerId = setTimeout(() => {
+            if (!activeBtn) return;
+            suppressLongPressClickBtn = activeBtn;
+            showCalcKeyPopover(activeBtn, kind);
+            triggerHaptic();
+            timerId = null;
+            setTimeout(() => {
+                if (suppressLongPressClickBtn === btn) {
+                    suppressLongPressClickBtn = null;
+                }
+            }, 800);
+        }, 350);
+    });
+
+    wrap.addEventListener('pointermove', (e) => {
+        if (timerId === null) return;
+        if (Math.hypot(e.clientX - startX, e.clientY - startY) > 12) {
+            clearTimer();
+        }
+    });
+
+    wrap.addEventListener('pointerup', clearTimer);
+    wrap.addEventListener('pointercancel', clearTimer);
+    wrap.addEventListener('pointerleave', clearTimer);
+
+    wrap.addEventListener('contextmenu', (e) => {
+        if (e.target.closest('.calc-key.has-longpress')) {
+            e.preventDefault();
+        }
+    });
+
+    popover.addEventListener('click', (e) => {
+        const opt = e.target.closest('[data-popover-action]');
+        if (!opt) return;
+        e.stopPropagation();
+        const action = opt.dataset.popoverAction;
+        closeCalcKeyPopover();
+        triggerHaptic();
+        handleCalcButton(action);
+    });
+
+    document.addEventListener('pointerdown', (e) => {
+        if (!popover.classList.contains('hidden') && !e.target.closest('#calcKeyPopover') && !e.target.closest('.calc-key.has-longpress')) {
+            closeCalcKeyPopover();
+        }
+    });
+}
+
 function handleCalcButton(action, value) {
     if (window.VisualMathEditor) {
         switch (action) {
@@ -1137,7 +1495,11 @@ function handleCalcButton(action, value) {
                 break;
             case 'parens':
                 if (calcState.justCalculated) { VisualMathEditor.clear(); calcState.justCalculated = false; }
-                VisualMathEditor.insertToken('(');
+                if (typeof VisualMathEditor.insertSmartParen === 'function') {
+                    VisualMathEditor.insertSmartParen();
+                } else {
+                    VisualMathEditor.insertToken('(');
+                }
                 break;
             case 'sin':
             case 'cos':
@@ -1239,6 +1601,19 @@ function handleCalcButton(action, value) {
         case 'closeParen':
             calcState.expression += ')';
             break;
+        case 'parens': {
+            if (calcState.justCalculated) { calcState.expression = ''; calcState.justCalculated = false; }
+            let bal = 0;
+            for (const ch of calcState.expression) {
+                if (ch === '(') bal++;
+                else if (ch === ')' && bal > 0) bal--;
+            }
+            const trimmed = calcState.expression.trimEnd();
+            const lastCh = trimmed.slice(-1);
+            const isOpOrOpen = !trimmed || ['(', '+', '-', '*', '/', '^', '×', '÷', '−', ','].includes(lastCh);
+            calcState.expression += (bal > 0 && !isOpOrOpen) ? ')' : '(';
+            break;
+        }
         case 'sin': appendFunc('sin('); break;
         case 'cos': appendFunc('cos('); break;
         case 'tan': appendFunc('tan('); break;
@@ -1660,36 +2035,6 @@ const shapes = {
                 ]
             }
         ]
-    },
-    coordinate: {
-        name: { az: 'Koordinatlar Metodu', en: 'Coordinate Method' },
-        modes: [
-            {
-                id: 'pts',
-                label: { az: 'A(x₁, y₁) və B(x₂, y₂)', en: 'A(x₁, y₁) and B(x₂, y₂)' },
-                inputs: [
-                    { id: 'x1', label: { az: 'x₁ (A nöqtəsi)', en: 'x₁ (Point A)' }, allowZeroOrNeg: true },
-                    { id: 'y1', label: { az: 'y₁ (A nöqtəsi)', en: 'y₁ (Point A)' }, allowZeroOrNeg: true },
-                    { id: 'x2', label: { az: 'x₂ (B nöqtəsi)', en: 'x₂ (Point B)' }, allowZeroOrNeg: true },
-                    { id: 'y2', label: { az: 'y₂ (B nöqtəsi)', en: 'y₂ (Point B)' }, allowZeroOrNeg: true }
-                ]
-            }
-        ]
-    },
-    vector: {
-        name: { az: 'Müstəvi Vektorları', en: '2D Plane Vectors' },
-        modes: [
-            {
-                id: 'uv',
-                label: { az: 'u(x₁, y₁) və v(x₂, y₂)', en: 'u(x₁, y₁) and v(x₂, y₂)' },
-                inputs: [
-                    { id: 'x1', label: { az: 'x₁ (u vektoru)', en: 'x₁ (Vector u)' }, allowZeroOrNeg: true },
-                    { id: 'y1', label: { az: 'y₁ (u vektoru)', en: 'y₁ (Vector u)' }, allowZeroOrNeg: true },
-                    { id: 'x2', label: { az: 'x₂ (v vektoru)', en: 'x₂ (Vector v)' }, allowZeroOrNeg: true },
-                    { id: 'y2', label: { az: 'y₂ (v vektoru)', en: 'y₂ (Vector v)' }, allowZeroOrNeg: true }
-                ]
-            }
-        ]
     }
 };
 
@@ -1697,7 +2042,8 @@ let currentShape = null;
 let currentMode = null;
 
 function initGeometry() {
-    document.getElementById('shapeSelect').addEventListener('change', () => onShapeSelect(false));
+    const shapeSelect = document.getElementById('shapeSelect');
+    if (shapeSelect) shapeSelect.addEventListener('change', () => onShapeSelect(false));
 }
 
 function onShapeSelect(preserveResults = false) {
@@ -1985,34 +2331,6 @@ function calculateGeometry() {
             results.push({ label: isEn ? 'Number of diagonals' : 'Diaqonalların sayı', formula: 'D = n(n − 3) / 2', value: res.diagonals });
             results.push({ label: isEn ? 'Perimeter' : 'Perimetr', formula: 'P = n · a', value: res.perimeter });
             results.push({ label: isEn ? 'Area' : 'Sahə', formula: 'S = (n · a²) / (4 · tan(π / n))', value: res.area });
-            break;
-        }
-        case 'coordinate': {
-            const res = MathCore.coordinateGeometry(vals.x1, vals.y1, vals.x2, vals.y2);
-            results.push({ label: isEn ? 'Distance |AB|' : 'Məsafə |AB|', formula: '|AB| = √((x₂ − x₁)² + (y₂ − y₁)²)', value: res.distance });
-            results.push({ label: isEn ? 'Midpoint M' : 'Orta nöqtə M', formula: 'M((x₁ + x₂)/2, (y₁ + y₂)/2)', textValue: `(${formatNumber(res.midpoint.x)}, ${formatNumber(res.midpoint.y)})` });
-            results.push({
-                label: isEn ? 'Slope (k)' : 'Bucaq əmsalı (k)',
-                formula: 'k = (y₂ − y₁) / (x₂ − x₁)',
-                textValue: res.isVertical ? (isEn ? 'Undefined (vertical line)' : 'Təyin olunmayıb (şaquli xətt)') : formatNumber(res.slope)
-            });
-            results.push({ label: isEn ? 'Line equation' : 'Düz xətt tənliyi', formula: res.isVertical ? 'x = x₁' : 'y = kx + b', textValue: res.equation });
-            break;
-        }
-        case 'vector': {
-            const res = MathCore.planeVectors(vals.x1, vals.y1, vals.x2, vals.y2);
-            results.push({ label: 'u + v', formula: '(x₁ + x₂, y₁ + y₂)', textValue: `(${formatNumber(res.sum.x)}, ${formatNumber(res.sum.y)})` });
-            results.push({ label: 'u − v', formula: '(x₁ − x₂, y₁ − y₂)', textValue: `(${formatNumber(res.diff.x)}, ${formatNumber(res.diff.y)})` });
-            results.push({ label: '|u|', formula: '|u| = √(x₁² + y₁²)', value: res.magU });
-            results.push({ label: '|v|', formula: '|v| = √(x₂² + y₂²)', value: res.magV });
-            results.push({ label: isEn ? 'Dot product (u·v)' : 'Skalyar hasil (u·v)', formula: 'u · v = x₁x₂ + y₁y₂', value: res.dot });
-            results.push({
-                label: isEn ? 'Angle θ (DEG / RAD)' : 'Bucaq θ (DEG / RAD)',
-                formula: 'cos θ = (u · v) / (|u| · |v|)',
-                textValue: res.angleDeg !== null
-                    ? `${formatNumber(res.angleDeg)}° (${formatNumber(res.angleRad)} rad)`
-                    : (isEn ? 'Undefined (zero vector)' : 'Təyin olunmayıb (sıfır vektor)')
-            });
             break;
         }
     }
@@ -2598,8 +2916,560 @@ function calcLimit() {
     }
 }
 
-/* ---------- Graph 2.0 (Dual Functions, Roots, Intersections & Live Crosshair) ---------- */
+/* ---------- Dedicated Graphing Hub (Windows Calculator Style) + Coordinates & Vectors ---------- */
+const GRAPH_PALETTE = ['#4F46E5', '#10B981', '#F59E0B', '#EC4899', '#06B6D4', '#8B5CF6', '#EF4444', '#14B8A6'];
+const SUBSCRIPT_DIGITS = ['₀', '₁', '₂', '₃', '₄', '₅', '₆', '₇', '₈', '₉'];
+
+function toSubscriptIndex(num) {
+    return String(num).split('').map(ch => SUBSCRIPT_DIGITS[parseInt(ch, 10)] || ch).join('');
+}
+
+const graphingState = {
+    functions: [
+        { id: 'fn_1', expr: 'x^2 - 4', visible: true, color: GRAPH_PALETTE[0] }
+    ],
+    nextFnSeq: 2,
+    params: {}, // e.g. { k: { value: 1, min: -10, max: 10, step: 0.1 } }
+    options: {
+        xMin: -10,
+        xMax: 10,
+        yMin: -10,
+        yMax: 10,
+        autoY: true,
+        angleMode: 'RAD',
+        lineWidth: 2.5
+    }
+};
+
 let graphRenderState = null;
+
+function stripGraphExprLHS(raw) {
+    if (window.MathCore && typeof MathCore.stripGraphLHS === 'function') {
+        return MathCore.stripGraphLHS(raw);
+    }
+    const trimmed = String(raw || '').trim();
+    const m = trimmed.match(/^\s*(?:y|[a-zA-Z_][a-zA-Z0-9₀-₉_]*\s*\(\s*x\s*\))\s*=\s*(.*)$/i);
+    return m ? m[1].trim() : trimmed;
+}
+
+function getGraphParamContext() {
+    const ctx = {};
+    for (const key of Object.keys(graphingState.params)) {
+        const val = Number(graphingState.params[key].value);
+        if (isFinite(val)) ctx[key] = val;
+    }
+    return ctx;
+}
+
+function renderGraphFunctionRows(focusId) {
+    const listEl = document.getElementById('graphFunctionsList');
+    if (!listEl) return;
+
+    const tr = (key, fb) => (window.I18n ? I18n.t(key, fb) : fb);
+    const placeholder = tr('graphExprPlaceholder', isEnglish() ? 'Ex: x^2 - 4 or y = k*x' : 'Məs: x^2 - 4 və ya y = k*x');
+    const visTitle = tr('graphToggleVisibility', isEnglish() ? 'Toggle visibility' : 'Görünüşü dəyiş');
+    const delTitle = tr('graphDeleteRow', isEnglish() ? 'Remove expression' : 'Funksiyanı sil');
+
+    listEl.innerHTML = graphingState.functions.map((fn, idx) => {
+        const label = `f${toSubscriptIndex(idx + 1)}(x) =`;
+        return `
+            <div class="graph-fn-row ${fn.visible ? '' : 'is-hidden-curve'}" data-fn-id="${escHtml(fn.id)}">
+                <span class="graph-fn-color" style="background-color: ${escHtml(fn.color)};"></span>
+                <span class="graph-fn-prefix">${label}</span>
+                <input
+                    type="text"
+                    class="graph-fn-input"
+                    inputmode="text"
+                    autocomplete="off"
+                    autocapitalize="off"
+                    spellcheck="false"
+                    value="${escHtml(fn.expr)}"
+                    placeholder="${escHtml(placeholder)}"
+                    data-fn-input="${escHtml(fn.id)}"
+                >
+                <button type="button" class="graph-fn-icon-btn" data-fn-toggle="${escHtml(fn.id)}" title="${escHtml(visTitle)}" aria-label="${escHtml(visTitle)}">
+                    <span class="material-symbols-outlined text-[18px]">${fn.visible ? 'visibility' : 'visibility_off'}</span>
+                </button>
+                <button type="button" class="graph-fn-icon-btn is-delete" data-fn-delete="${escHtml(fn.id)}" title="${escHtml(delTitle)}" aria-label="${escHtml(delTitle)}">
+                    <span class="material-symbols-outlined text-[18px]">close</span>
+                </button>
+            </div>
+        `;
+    }).join('');
+
+    listEl.querySelectorAll('[data-fn-input]').forEach(inp => {
+        inp.addEventListener('focus', () => {
+            lastFocusedInput = inp;
+        });
+        inp.addEventListener('input', () => {
+            const id = inp.dataset.fnInput;
+            const fn = graphingState.functions.find(f => f.id === id);
+            if (!fn) return;
+            fn.expr = inp.value;
+            syncGraphParameters();
+            plotGraphingHub(true);
+        });
+        inp.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter') {
+                e.preventDefault();
+                plotGraphingHub(false);
+            }
+        });
+    });
+
+    listEl.querySelectorAll('[data-fn-toggle]').forEach(btn => {
+        btn.addEventListener('click', () => {
+            triggerHaptic();
+            toggleRowVisibility(btn.dataset.fnToggle);
+        });
+    });
+
+    listEl.querySelectorAll('[data-fn-delete]').forEach(btn => {
+        btn.addEventListener('click', () => {
+            triggerHaptic();
+            removeExpressionRow(btn.dataset.fnDelete);
+        });
+    });
+
+    if (focusId) {
+        const target = listEl.querySelector(`[data-fn-input="${focusId}"]`);
+        if (target) target.focus();
+    }
+}
+
+function addExpressionRow(initialExpr = '') {
+    const idx = graphingState.functions.length;
+    const id = `fn_${graphingState.nextFnSeq++}`;
+    const color = GRAPH_PALETTE[idx % GRAPH_PALETTE.length];
+    graphingState.functions.push({
+        id,
+        expr: initialExpr,
+        visible: true,
+        color
+    });
+    renderGraphFunctionRows(id);
+    syncGraphParameters();
+    return id;
+}
+
+function toggleRowVisibility(id) {
+    const fn = graphingState.functions.find(f => f.id === id);
+    if (!fn) return;
+    fn.visible = !fn.visible;
+    renderGraphFunctionRows();
+    plotGraphingHub(true);
+}
+
+function removeExpressionRow(id) {
+    if (graphingState.functions.length <= 1) {
+        graphingState.functions[0].expr = '';
+        graphingState.functions[0].visible = true;
+    } else {
+        graphingState.functions = graphingState.functions.filter(f => f.id !== id);
+    }
+    renderGraphFunctionRows();
+    syncGraphParameters();
+    plotGraphingHub(true);
+}
+
+function syncGraphParameters() {
+    const detected = [];
+    for (const fn of graphingState.functions) {
+        if (!fn.expr || !fn.expr.trim()) continue;
+        const params = (window.MathCore && typeof MathCore.extractParameters === 'function')
+            ? MathCore.extractParameters(fn.expr)
+            : [];
+        for (const p of params) {
+            if (!detected.includes(p)) detected.push(p);
+        }
+    }
+
+    const nextParams = {};
+    for (const name of detected) {
+        if (graphingState.params[name]) {
+            nextParams[name] = graphingState.params[name];
+        } else {
+            nextParams[name] = { value: 1, min: -10, max: 10, step: 0.1 };
+        }
+    }
+    graphingState.params = nextParams;
+    renderGraphParameterSliders();
+    return detected;
+}
+
+function renderGraphParameterSliders() {
+    const panel = document.getElementById('graphParametersPanel');
+    const list = document.getElementById('graphParametersList');
+    if (!panel || !list) return;
+
+    const names = Object.keys(graphingState.params);
+    if (names.length === 0) {
+        panel.classList.add('hidden');
+        list.innerHTML = '';
+        return;
+    }
+
+    panel.classList.remove('hidden');
+    list.innerHTML = names.map(name => {
+        const cfg = graphingState.params[name];
+        return `
+            <div class="graph-param-row" data-param-row="${escHtml(name)}">
+                <div class="graph-param-top">
+                    <span class="graph-param-name">${escHtml(name)} =</span>
+                    <input type="number" class="graph-param-num" step="any" value="${cfg.value}" data-param-num="${escHtml(name)}">
+                </div>
+                <input type="range" class="graph-param-slider" min="${cfg.min}" max="${cfg.max}" step="${cfg.step}" value="${cfg.value}" data-param-slider="${escHtml(name)}">
+            </div>
+        `;
+    }).join('');
+
+    list.querySelectorAll('[data-param-slider]').forEach(slider => {
+        slider.addEventListener('input', () => {
+            const name = slider.dataset.paramSlider;
+            const val = parseFloat(slider.value);
+            if (!isFinite(val) || !graphingState.params[name]) return;
+            graphingState.params[name].value = val;
+            const numInp = list.querySelector(`[data-param-num="${name}"]`);
+            if (numInp) numInp.value = val;
+            plotGraphingHub(true);
+        });
+    });
+
+    list.querySelectorAll('[data-param-num]').forEach(numInp => {
+        numInp.addEventListener('input', () => {
+            const name = numInp.dataset.paramNum;
+            const val = parseFloat(numInp.value);
+            if (!isFinite(val) || !graphingState.params[name]) return;
+            graphingState.params[name].value = val;
+            if (val < graphingState.params[name].min) graphingState.params[name].min = val - 5;
+            if (val > graphingState.params[name].max) graphingState.params[name].max = val + 5;
+            const slider = list.querySelector(`[data-param-slider="${name}"]`);
+            if (slider) {
+                slider.min = graphingState.params[name].min;
+                slider.max = graphingState.params[name].max;
+                slider.value = val;
+            }
+            plotGraphingHub(true);
+        });
+    });
+}
+
+function resetGraphOptionsBounds() {
+    graphingState.options.xMin = -10;
+    graphingState.options.xMax = 10;
+    graphingState.options.yMin = -10;
+    graphingState.options.yMax = 10;
+    graphingState.options.autoY = true;
+    graphingState.options.angleMode = 'RAD';
+    graphingState.options.lineWidth = 2.5;
+
+    const xMinEl = document.getElementById('graphXMin');
+    const xMaxEl = document.getElementById('graphXMax');
+    const yMinEl = document.getElementById('graphYMin');
+    const yMaxEl = document.getElementById('graphYMax');
+    const autoYEl = document.getElementById('graphAutoY');
+    const lwEl = document.getElementById('graphLineWidthInput');
+    const lwVal = document.getElementById('graphLineWidthVal');
+    const angleSeg = document.getElementById('graphAngleSegmented');
+
+    if (xMinEl) xMinEl.value = -10;
+    if (xMaxEl) xMaxEl.value = 10;
+    if (yMinEl) yMinEl.value = -10;
+    if (yMaxEl) yMaxEl.value = 10;
+    if (autoYEl) autoYEl.checked = true;
+    if (lwEl) lwEl.value = 2.5;
+    if (lwVal) lwVal.textContent = '2.5 px';
+    if (angleSeg) {
+        angleSeg.querySelectorAll('.seg-btn').forEach(b => b.classList.toggle('active', b.dataset.graphAngle === 'RAD'));
+    }
+
+    plotGraphingHub(true);
+}
+window.resetGraphOptionsBounds = resetGraphOptionsBounds;
+
+function initGraphingHub() {
+    renderGraphFunctionRows();
+    syncGraphParameters();
+
+    const addBtn = document.getElementById('addGraphExprBtn');
+    if (addBtn) {
+        addBtn.addEventListener('click', () => {
+            triggerHaptic();
+            addExpressionRow('');
+        });
+    }
+
+    const optBtn = document.getElementById('graphOptionsToggleBtn');
+    const optPop = document.getElementById('graphOptionsPopover');
+    if (optBtn && optPop) {
+        optBtn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            triggerHaptic();
+            const isHidden = optPop.classList.toggle('hidden');
+            optBtn.setAttribute('aria-expanded', !isHidden ? 'true' : 'false');
+        });
+        document.addEventListener('pointerdown', (e) => {
+            if (!optPop.classList.contains('hidden') && !e.target.closest('#graphOptionsPopover') && !e.target.closest('#graphOptionsToggleBtn')) {
+                optPop.classList.add('hidden');
+                optBtn.setAttribute('aria-expanded', 'false');
+            }
+        });
+    }
+
+    const xMinEl = document.getElementById('graphXMin');
+    const xMaxEl = document.getElementById('graphXMax');
+    const yMinEl = document.getElementById('graphYMin');
+    const yMaxEl = document.getElementById('graphYMax');
+    const autoYEl = document.getElementById('graphAutoY');
+    const angleSeg = document.getElementById('graphAngleSegmented');
+    const lwEl = document.getElementById('graphLineWidthInput');
+    const lwVal = document.getElementById('graphLineWidthVal');
+    const resetBtn = document.getElementById('graphOptionsResetBtn');
+
+    if (xMinEl) {
+        xMinEl.addEventListener('input', () => {
+            const v = parseFloat(xMinEl.value);
+            if (isFinite(v)) { graphingState.options.xMin = v; plotGraphingHub(true); }
+        });
+    }
+    if (xMaxEl) {
+        xMaxEl.addEventListener('input', () => {
+            const v = parseFloat(xMaxEl.value);
+            if (isFinite(v)) { graphingState.options.xMax = v; plotGraphingHub(true); }
+        });
+    }
+    const onYBoundEdit = () => {
+        const yMinV = yMinEl ? parseFloat(yMinEl.value) : NaN;
+        const yMaxV = yMaxEl ? parseFloat(yMaxEl.value) : NaN;
+        if (isFinite(yMinV) && isFinite(yMaxV) && yMaxV > yMinV) {
+            graphingState.options.yMin = yMinV;
+            graphingState.options.yMax = yMaxV;
+            graphingState.options.autoY = false;
+            if (autoYEl) autoYEl.checked = false;
+            plotGraphingHub(true);
+        }
+    };
+    if (yMinEl) yMinEl.addEventListener('input', onYBoundEdit);
+    if (yMaxEl) yMaxEl.addEventListener('input', onYBoundEdit);
+
+    if (autoYEl) {
+        autoYEl.addEventListener('change', () => {
+            graphingState.options.autoY = autoYEl.checked;
+            plotGraphingHub(true);
+        });
+    }
+    if (angleSeg) {
+        angleSeg.querySelectorAll('.seg-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                triggerHaptic();
+                graphingState.options.angleMode = btn.dataset.graphAngle || 'RAD';
+                angleSeg.querySelectorAll('.seg-btn').forEach(b => b.classList.toggle('active', b === btn));
+                plotGraphingHub(true);
+            });
+        });
+    }
+    if (lwEl) {
+        lwEl.addEventListener('input', () => {
+            const v = parseFloat(lwEl.value) || 2.5;
+            graphingState.options.lineWidth = v;
+            if (lwVal) lwVal.textContent = `${v} px`;
+            plotGraphingHub(true);
+        });
+    }
+    if (resetBtn) {
+        resetBtn.addEventListener('click', () => {
+            triggerHaptic();
+            resetGraphOptionsBounds();
+        });
+    }
+
+    // Live updates for Coordinate Method and Plane Vectors inside Graphing Hub
+    ['coordX1', 'coordY1', 'coordX2', 'coordY2'].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.addEventListener('input', () => updateCoordinateDiagram());
+    });
+    ['vecX1', 'vecY1', 'vecX2', 'vecY2'].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.addEventListener('input', () => updateVectorDiagram());
+    });
+}
+
+window.GraphingHub = {
+    state: graphingState,
+    addExpressionRow,
+    removeExpressionRow,
+    toggleRowVisibility,
+    syncGraphParameters,
+    plotGraphingHub,
+    resetGraphOptionsBounds
+};
+
+function insertGraphingSymbol(subId, sym) {
+    const container = document.getElementById(subId);
+    if (!container) return;
+    let target = lastFocusedInput;
+    if (!target || !container.contains(target)) {
+        target = container.querySelector('input[type="text"]');
+    }
+    if (!target) return;
+
+    const start = target.selectionStart !== null ? target.selectionStart : target.value.length;
+    const end = target.selectionEnd !== null ? target.selectionEnd : target.value.length;
+    const val = target.value;
+    target.value = val.substring(0, start) + sym + val.substring(end);
+    target.selectionStart = target.selectionEnd = start + sym.length;
+    target.focus();
+    target.dispatchEvent(new Event('input', { bubbles: true }));
+}
+window.insertGraphingSymbol = insertGraphingSymbol;
+
+function readNumericExprPair(ids, lang) {
+    const isEn = lang === 'en';
+    const out = {};
+    for (const item of ids) {
+        const el = document.getElementById(item.elId);
+        const raw = el ? el.value.trim() : '';
+        if (!raw) {
+            return { error: isEn ? 'Please fill in all fields.' : 'Zəhmət olmasa bütün xanaları doldurun.' };
+        }
+        try {
+            const val = (window.MathCore && typeof MathCore.evaluate === 'function')
+                ? MathCore.evaluate(raw, { angleMode: 'DEG', lang })
+                : parseFloat(raw);
+            if (isNaN(val) || !isFinite(val)) {
+                return { error: `${item.label} ${isEn ? 'must be a valid finite number or expression.' : 'düzgün sonlu ədəd və ya riyazi ifadə olmalıdır.'}` };
+            }
+            out[item.key] = val;
+        } catch (e) {
+            return { error: `${isEn ? 'Error' : 'Xəta'} (${item.label}): ${e.message || (isEn ? 'Invalid expression' : 'Yanlış ifadə')}` };
+        }
+    }
+    return { vals: out };
+}
+
+function updateCoordinateDiagram() {
+    const geoContainer = document.getElementById('geometry-diagram-container');
+    if (!geoContainer || !window.VisualCharts) return;
+    const lang = getActiveLang();
+    const parseOpt = (id, fb) => {
+        const raw = document.getElementById(id)?.value.trim();
+        if (!raw) return fb;
+        try {
+            const v = MathCore.evaluate(raw, { angleMode: 'DEG', lang });
+            return isFinite(v) ? v : fb;
+        } catch { return fb; }
+    };
+    const vals = {
+        x1: parseOpt('coordX1', -2),
+        y1: parseOpt('coordY1', -1),
+        x2: parseOpt('coordX2', 4),
+        y2: parseOpt('coordY2', 3)
+    };
+    geoContainer.innerHTML = VisualCharts.renderGeometry('coordinate', 'pts', vals, lang);
+}
+
+function calcCoordinateMethod(skipHistory = false) {
+    const out = document.getElementById('coordResult');
+    if (!out) return;
+    const lang = getActiveLang();
+    const isEn = lang === 'en';
+    const parsed = readNumericExprPair([
+        { elId: 'coordX1', key: 'x1', label: 'x₁' },
+        { elId: 'coordY1', key: 'y1', label: 'y₁' },
+        { elId: 'coordX2', key: 'x2', label: 'x₂' },
+        { elId: 'coordY2', key: 'y2', label: 'y₂' }
+    ], lang);
+
+    if (parsed.error) {
+        out.innerHTML = `<span class="error">${escHtml(parsed.error)}</span>`;
+        return;
+    }
+
+    const v = parsed.vals;
+    const res = MathCore.coordinateGeometry(v.x1, v.y1, v.x2, v.y2);
+    const items = [
+        { label: isEn ? 'Distance |AB|' : 'Məsafə |AB|', formula: '|AB| = √((x₂ − x₁)² + (y₂ − y₁)²)', val: formatNumber(res.distance) },
+        { label: isEn ? 'Midpoint M' : 'Orta nöqtə M', formula: 'M((x₁ + x₂)/2, (y₁ + y₂)/2)', val: `(${formatNumber(res.midpoint.x)}, ${formatNumber(res.midpoint.y)})` },
+        { label: isEn ? 'Slope (k)' : 'Bucaq əmsalı (k)', formula: 'k = (y₂ − y₁) / (x₂ − x₁)', val: res.isVertical ? (isEn ? 'Undefined (vertical line)' : 'Təyin olunmayıb (şaquli xətt)') : formatNumber(res.slope) },
+        { label: isEn ? 'Line equation' : 'Düz xətt tənliyi', formula: res.isVertical ? 'x = x₁' : 'y = kx + b', val: res.equation }
+    ];
+
+    out.innerHTML = items.map(r =>
+        `<div><span class="label">${escHtml(r.label)}:</span> <span class="value">${escHtml(r.val)}</span></div>
+         <span class="formula">${escHtml(r.formula)}</span>`
+    ).join('');
+
+    updateCoordinateDiagram();
+    if (!skipHistory) {
+        addToHistory(isEn ? 'Graphing' : 'Qrafik', `A(${v.x1},${v.y1}) B(${v.x2},${v.y2})`, `|AB|=${formatNumber(res.distance)}, ${res.equation}`);
+    }
+}
+window.calcCoordinateMethod = calcCoordinateMethod;
+
+function updateVectorDiagram() {
+    const geoContainer = document.getElementById('geometry-diagram-container');
+    if (!geoContainer || !window.VisualCharts) return;
+    const lang = getActiveLang();
+    const parseOpt = (id, fb) => {
+        const raw = document.getElementById(id)?.value.trim();
+        if (!raw) return fb;
+        try {
+            const v = MathCore.evaluate(raw, { angleMode: 'DEG', lang });
+            return isFinite(v) ? v : fb;
+        } catch { return fb; }
+    };
+    const vals = {
+        x1: parseOpt('vecX1', 3),
+        y1: parseOpt('vecY1', 1),
+        x2: parseOpt('vecX2', 1),
+        y2: parseOpt('vecY2', 3)
+    };
+    geoContainer.innerHTML = VisualCharts.renderGeometry('vector', 'uv', vals, lang);
+}
+
+function calcPlaneVectors(skipHistory = false) {
+    const out = document.getElementById('vectorResult');
+    if (!out) return;
+    const lang = getActiveLang();
+    const isEn = lang === 'en';
+    const parsed = readNumericExprPair([
+        { elId: 'vecX1', key: 'x1', label: 'x₁' },
+        { elId: 'vecY1', key: 'y1', label: 'y₁' },
+        { elId: 'vecX2', key: 'x2', label: 'x₂' },
+        { elId: 'vecY2', key: 'y2', label: 'y₂' }
+    ], lang);
+
+    if (parsed.error) {
+        out.innerHTML = `<span class="error">${escHtml(parsed.error)}</span>`;
+        return;
+    }
+
+    const v = parsed.vals;
+    const res = MathCore.planeVectors(v.x1, v.y1, v.x2, v.y2);
+    const angleStr = res.angleDeg !== null
+        ? `${formatNumber(res.angleDeg)}° (${formatNumber(res.angleRad)} rad)`
+        : (isEn ? 'Undefined (zero vector)' : 'Təyin olunmayıb (sıfır vektor)');
+
+    const items = [
+        { label: 'u + v', formula: '(x₁ + x₂, y₁ + y₂)', val: `(${formatNumber(res.sum.x)}, ${formatNumber(res.sum.y)})` },
+        { label: 'u − v', formula: '(x₁ − x₂, y₁ − y₂)', val: `(${formatNumber(res.diff.x)}, ${formatNumber(res.diff.y)})` },
+        { label: '|u|', formula: '|u| = √(x₁² + y₁²)', val: formatNumber(res.magU) },
+        { label: '|v|', formula: '|v| = √(x₂² + y₂²)', val: formatNumber(res.magV) },
+        { label: isEn ? 'Dot product (u·v)' : 'Skalyar hasil (u·v)', formula: 'u · v = x₁x₂ + y₁y₂', val: formatNumber(res.dot) },
+        { label: isEn ? 'Angle θ (DEG / RAD)' : 'Bucaq θ (DEG / RAD)', formula: 'cos θ = (u · v) / (|u| · |v|)', val: angleStr }
+    ];
+
+    out.innerHTML = items.map(r =>
+        `<div><span class="label">${escHtml(r.label)}:</span> <span class="value">${escHtml(r.val)}</span></div>
+         <span class="formula">${escHtml(r.formula)}</span>`
+    ).join('');
+
+    updateVectorDiagram();
+    if (!skipHistory) {
+        addToHistory(isEn ? 'Graphing' : 'Qrafik', `u(${v.x1},${v.y1}) · v(${v.x2},${v.y2})`, `${formatNumber(res.dot)}, θ=${angleStr}`);
+    }
+}
+window.calcPlaneVectors = calcPlaneVectors;
 
 function initGraphCrosshair() {
     const canvas = document.getElementById('graphCanvas');
@@ -2614,28 +3484,21 @@ function initGraphCrosshair() {
         const py = clientY - rect.top;
         if (px < 0 || px > rect.width || py < 0 || py > rect.height) return;
 
-        const { xMin, xMax, expr, expr2 } = graphRenderState;
+        const { xMin, xMax, curves = [], params = {}, angleMode = 'RAD' } = graphRenderState;
         const xVal = xMin + (px / rect.width) * (xMax - xMin);
-        let y1 = NaN;
-        let y2 = NaN;
-        try {
-            if (window.MathCore && MathCore.evaluate) {
-                y1 = MathCore.evaluate(expr, { x: xVal, angleMode: 'RAD' });
-                if (expr2) y2 = MathCore.evaluate(expr2, { x: xVal, angleMode: 'RAD' });
-            }
-        } catch {}
+        const yVals = curves.map(c => evalGraphExpr(c.expr, xVal, params, angleMode));
 
-        drawGraphScene(graphRenderState, { px, py, x: xVal, y1, y2 });
+        drawGraphScene(graphRenderState, { px, py, x: xVal, yVals });
 
         if (badge) {
             const xStr = formatAxis(xVal);
-            const y1Str = isFinite(y1) ? formatAxis(y1) : '—';
-            let text = `x: ${xStr}  |  f(x): ${y1Str}`;
-            if (expr2) {
-                const y2Str = isFinite(y2) ? formatAxis(y2) : '—';
-                text += `  |  g(x): ${y2Str}`;
-            }
-            badge.textContent = text;
+            const parts = [`x: ${xStr}`];
+            curves.forEach((c, idx) => {
+                const yv = yVals[idx];
+                const yStr = isFinite(yv) ? formatAxis(yv) : '—';
+                parts.push(`${c.label}: ${yStr}`);
+            });
+            badge.textContent = parts.join('  |  ');
             badge.classList.remove('hidden');
         }
     };
@@ -2656,43 +3519,150 @@ function initGraphCrosshair() {
     canvas.addEventListener('touchend', clearPointer);
 }
 
-function evalGraphExpr(expr, x) {
+function evalGraphExpr(expr, x, params = {}, angleMode = 'RAD') {
     try {
         if (window.MathCore && typeof MathCore.evaluate === 'function') {
-            return MathCore.evaluate(expr, { x, angleMode: 'RAD' });
+            return MathCore.evaluate(expr, { ...params, x, angleMode });
         }
         return NaN;
     } catch { return NaN; }
 }
 
-function plotFunction(customExpr, skipHistory = false, options = {}) {
-    const exprInput = document.getElementById('graphFunc');
-    const expr2Input = document.getElementById('graphFunc2');
-    const expr = (typeof customExpr === 'string' && customExpr.trim()) ? customExpr.trim() : (exprInput ? exprInput.value.trim() : '');
-    const expr2 = options.skipSecondary ? '' : (expr2Input ? expr2Input.value.trim() : '');
-    const xMinEl = document.getElementById('graphXMin');
-    const xMaxEl = document.getElementById('graphXMax');
-    const xMin = (typeof options.xMin === 'number' && isFinite(options.xMin)) ? options.xMin : (xMinEl ? (parseFloat(xMinEl.value) || -10) : -10);
-    const xMax = (typeof options.xMax === 'number' && isFinite(options.xMax)) ? options.xMax : (xMaxEl ? (parseFloat(xMaxEl.value) || 10) : 10);
+function plotGraphingHub(skipHistory = false) {
     const canvas = document.getElementById('graphCanvas');
+    if (!canvas) return;
 
+    const opts = graphingState.options;
+    const xMin = isFinite(opts.xMin) ? opts.xMin : -10;
+    const xMax = isFinite(opts.xMax) ? opts.xMax : 10;
+    if (xMax <= xMin) return;
+
+    const params = getGraphParamContext();
+    const angleMode = opts.angleMode || 'RAD';
+    const lineWidth = opts.lineWidth || 2.5;
+
+    const curves = graphingState.functions
+        .map((fn, idx) => {
+            const rhs = stripGraphExprLHS(fn.expr);
+            return {
+                id: fn.id,
+                label: `f${toSubscriptIndex(idx + 1)}(x)`,
+                rawExpr: fn.expr,
+                expr: rhs,
+                color: fn.color,
+                visible: fn.visible
+            };
+        })
+        .filter(c => c.visible && c.expr.length > 0);
+
+    const wrapper = canvas.parentElement;
+    const w = (wrapper && wrapper.clientWidth > 50) ? wrapper.clientWidth : 400;
+    const h = (wrapper && wrapper.clientHeight > 50) ? wrapper.clientHeight : Math.min(w * 0.65, 450);
+
+    let yMin = opts.yMin;
+    let yMax = opts.yMax;
+
+    if (opts.autoY || !isFinite(yMin) || !isFinite(yMax) || yMax <= yMin) {
+        const samples = [];
+        const step = (xMax - xMin) / w;
+        for (let px = 0; px <= w; px++) {
+            const x = xMin + px * step;
+            for (const c of curves) {
+                const y = evalGraphExpr(c.expr, x, params, angleMode);
+                if (isFinite(y) && Math.abs(y) < 1e6) samples.push(y);
+            }
+        }
+        if (samples.length > 0) {
+            yMin = Math.min(...samples);
+            yMax = Math.max(...samples);
+            const yPad = (yMax - yMin) * 0.12 || 2;
+            yMin -= yPad;
+            yMax += yPad;
+        } else {
+            yMin = -10;
+            yMax = 10;
+        }
+    }
+
+    const roots = [];
+    if (curves.length > 0 && window.MathCore && typeof MathCore.findRoots === 'function') {
+        const r = MathCore.findRoots(curves[0].expr, xMin, xMax, 400, { ...params, angleMode });
+        roots.push(...r);
+    }
+
+    const intersections = [];
+    if (curves.length >= 2 && window.MathCore && typeof MathCore.findIntersections === 'function') {
+        const inter = MathCore.findIntersections(curves[0].expr, curves[1].expr, xMin, xMax, 400, { ...params, angleMode });
+        intersections.push(...inter);
+    }
+
+    graphRenderState = {
+        curves,
+        params,
+        angleMode,
+        lineWidth,
+        xMin,
+        xMax,
+        yMin,
+        yMax,
+        w,
+        h,
+        roots,
+        intersections,
+        limitMarker: null
+    };
+
+    drawGraphScene(graphRenderState, null);
+
+    const summaryEl = document.getElementById('graphAnalysisSummary');
+    if (summaryEl) {
+        if (curves.length === 0) {
+            summaryEl.innerHTML = '';
+        } else {
+            const isEn = isEnglish();
+            const noneTxt = isEn ? 'None in visible range' : 'Görünən diapazonda tapılmadı';
+            const rootsTxt = roots.length > 0
+                ? roots.map(r => `(${formatNumber(r.x)}, 0)`).join(', ')
+                : noneTxt;
+            let sumHtml = `<div><span class="label">${escHtml(curves[0].label)} ${isEn ? 'Roots (y = 0):' : 'Köklər (y = 0):'}</span> <span class="value">${escHtml(rootsTxt)}</span></div>`;
+            if (curves.length >= 2) {
+                const interTxt = intersections.length > 0
+                    ? intersections.map(p => `(${formatNumber(p.x)}, ${formatNumber(p.y)})`).join(', ')
+                    : noneTxt;
+                sumHtml += `<div><span class="label">${isEn ? 'Intersections' : 'Kəsişmə nöqtələri'} (${escHtml(curves[0].label)} = ${escHtml(curves[1].label)}):</span> <span class="value">${escHtml(interTxt)}</span></div>`;
+            }
+            summaryEl.innerHTML = sumHtml;
+        }
+    }
+
+    if (!skipHistory && curves.length > 0) {
+        const histExpr = curves.map(c => `${c.label}=${c.expr}`).join(', ');
+        addToHistory(isEnglish() ? 'Graphing' : 'Qrafik', histExpr, `[${xMin}, ${xMax}]`);
+    }
+}
+
+function plotFunction(customExpr, skipHistory = false, options = {}) {
+    if (typeof customExpr !== 'string' || !customExpr.trim()) {
+        plotGraphingHub(skipHistory);
+        return;
+    }
+
+    const expr = stripGraphExprLHS(customExpr);
+    const canvas = document.getElementById('graphCanvas');
+    const xMin = (typeof options.xMin === 'number' && isFinite(options.xMin)) ? options.xMin : -10;
+    const xMax = (typeof options.xMax === 'number' && isFinite(options.xMax)) ? options.xMax : 10;
     if (!canvas || !expr || xMax <= xMin) return;
 
     const wrapper = canvas.parentElement;
     const w = (wrapper && wrapper.clientWidth > 50) ? wrapper.clientWidth : 400;
     const h = (wrapper && wrapper.clientHeight > 50) ? wrapper.clientHeight : Math.min(w * 0.65, 450);
 
-    // Sample primary and optional secondary functions to determine y range
     const samples = [];
     const step = (xMax - xMin) / w;
     for (let px = 0; px <= w; px++) {
         const x = xMin + px * step;
-        const y1 = evalGraphExpr(expr, x);
+        const y1 = evalGraphExpr(expr, x, {}, 'RAD');
         if (isFinite(y1) && Math.abs(y1) < 1e6) samples.push(y1);
-        if (expr2) {
-            const y2 = evalGraphExpr(expr2, x);
-            if (isFinite(y2) && Math.abs(y2) < 1e6) samples.push(y2);
-        }
     }
 
     if (options.limitMarker && isFinite(options.limitMarker.y)) {
@@ -2707,17 +3677,22 @@ function plotFunction(customExpr, skipHistory = false, options = {}) {
     yMin -= yPad;
     yMax += yPad;
 
-    // Detect roots f(x) = 0 and intersections f(x) = g(x)
     const roots = (window.MathCore && typeof MathCore.findRoots === 'function')
-        ? MathCore.findRoots(expr, xMin, xMax, 400)
-        : [];
-    const intersections = (expr2 && window.MathCore && typeof MathCore.findIntersections === 'function')
-        ? MathCore.findIntersections(expr, expr2, xMin, xMax, 400)
+        ? MathCore.findRoots(expr, xMin, xMax, 400, { angleMode: 'RAD' })
         : [];
 
     graphRenderState = {
-        expr,
-        expr2,
+        curves: [{
+            id: 'single',
+            label: 'f(x)',
+            rawExpr: customExpr,
+            expr,
+            color: GRAPH_PALETTE[0],
+            visible: true
+        }],
+        params: {},
+        angleMode: 'RAD',
+        lineWidth: 2.5,
         xMin,
         xMax,
         yMin,
@@ -2725,41 +3700,18 @@ function plotFunction(customExpr, skipHistory = false, options = {}) {
         w,
         h,
         roots,
-        intersections,
+        intersections: [],
         limitMarker: options.limitMarker || null
     };
 
     drawGraphScene(graphRenderState, null);
-
-    // Update Graph 2.0 summary box when not in Limit preview mode
-    const summaryEl = document.getElementById('graphAnalysisSummary');
-    if (summaryEl && !options.limitMarker) {
-        const isEn = isEnglish();
-        const noneTxt = isEn ? 'None in visible range' : 'Görünən diapazonda tapılmadı';
-        const rootsTxt = roots.length > 0
-            ? roots.map(r => `(${formatNumber(r.x)}, 0)`).join(', ')
-            : noneTxt;
-        let sumHtml = `<div><span class="label">${isEn ? 'Roots (y = 0):' : 'Köklər (y = 0):'}</span> <span class="value">${escHtml(rootsTxt)}</span></div>`;
-        if (expr2) {
-            const interTxt = intersections.length > 0
-                ? intersections.map(p => `(${formatNumber(p.x)}, ${formatNumber(p.y)})`).join(', ')
-                : noneTxt;
-            sumHtml += `<div><span class="label">${isEn ? 'Intersections (f = g):' : 'Kəsişmə nöqtələri (f = g):'}</span> <span class="value">${escHtml(interTxt)}</span></div>`;
-        }
-        summaryEl.innerHTML = sumHtml;
-    }
-
-    if (!skipHistory) {
-        const histExpr = expr2 ? `f=${expr}, g=${expr2}` : `y = ${expr}`;
-        addToHistory(isEnglish() ? 'Calculus' : 'Analiz', histExpr, `[${xMin}, ${xMax}]`);
-    }
 }
 
 function drawGraphScene(state, crosshair) {
     const canvas = document.getElementById('graphCanvas');
     if (!canvas || !state) return;
 
-    const { expr, expr2, xMin, xMax, yMin, yMax, roots, intersections, limitMarker } = state;
+    const { curves = [], params = {}, angleMode = 'RAD', lineWidth = 2.5, xMin, xMax, yMin, yMax, roots, intersections, limitMarker } = state;
     const wrapper = canvas.parentElement;
     const dpr = window.devicePixelRatio || 1;
     const w = (wrapper && wrapper.clientWidth > 50) ? wrapper.clientWidth : state.w;
@@ -2776,8 +3728,7 @@ function drawGraphScene(state, crosshair) {
     const bgColor = style.getPropertyValue('--bg-card').trim() || '#1a1a36';
     const gridColor = style.getPropertyValue('--graph-grid').trim() || '#2a2a4e';
     const axisColor = style.getPropertyValue('--graph-axis').trim() || '#64748b';
-    const lineColor = style.getPropertyValue('--graph-line').trim() || '#6366f1';
-    const line2Color = '#10b981';
+    const defaultLineColor = style.getPropertyValue('--graph-line').trim() || '#6366f1';
     const rootColor = '#f59e0b';
     const interColor = '#06b6d4';
     const limitColor = '#f43f5e';
@@ -2824,13 +3775,13 @@ function drawGraphScene(state, crosshair) {
 
     const drawCurve = (fnExpr, color) => {
         ctx.strokeStyle = color;
-        ctx.lineWidth = 2.5;
+        ctx.lineWidth = lineWidth;
         ctx.beginPath();
         let started = false;
         let prevCy = null;
         for (let px = 0; px <= w; px++) {
             const x = xMin + px * step;
-            const y = evalGraphExpr(fnExpr, x);
+            const y = evalGraphExpr(fnExpr, x, params, angleMode);
             const cy = toCanvasY(y);
             if (!isFinite(y) || cy < -h * 2 || cy > h * 3 || (prevCy !== null && Math.abs(cy - prevCy) > h * 1.2)) {
                 started = false;
@@ -2848,11 +3799,9 @@ function drawGraphScene(state, crosshair) {
         ctx.stroke();
     };
 
-    // Primary curve f(x) and optional secondary curve g(x)
-    drawCurve(expr, lineColor);
-    if (expr2) {
-        drawCurve(expr2, line2Color);
-    }
+    curves.forEach((c, idx) => {
+        drawCurve(c.expr, c.color || (idx === 0 ? defaultLineColor : GRAPH_PALETTE[idx % GRAPH_PALETTE.length]));
+    });
 
     // Root markers (y = 0)
     if (roots && roots.length > 0 && !limitMarker) {
@@ -2870,7 +3819,7 @@ function drawGraphScene(state, crosshair) {
         }
     }
 
-    // Intersection markers (f = g)
+    // Intersection markers (f1 = f2)
     if (intersections && intersections.length > 0 && !limitMarker) {
         for (const p of intersections.slice(0, 12)) {
             const ix = toCanvasX(p.x);
@@ -2932,55 +3881,50 @@ function drawGraphScene(state, crosshair) {
         }
     }
 
-    // Legend when dual functions are plotted
-    if (expr2) {
+    // Legend when multiple curves are plotted
+    if (curves.length >= 2) {
         ctx.font = 'bold 11px JetBrains Mono, monospace';
-        ctx.fillStyle = lineColor;
-        ctx.fillText('● f(x)', 10, 18);
-        ctx.fillStyle = line2Color;
-        ctx.fillText('● g(x)', 66, 18);
+        let lx = 10;
+        curves.slice(0, 6).forEach((c) => {
+            ctx.fillStyle = c.color || defaultLineColor;
+            const txt = `● ${c.label}`;
+            ctx.fillText(txt, lx, 18);
+            lx += Math.max(60, ctx.measureText(txt).width + 12);
+        });
     }
 
     // Live crosshair overlay
     if (crosshair) {
-        const { px, py, x, y1, y2 } = crosshair;
+        const { px, py, yVals = [] } = crosshair;
+        const primaryY = yVals[0];
         ctx.save();
         ctx.setLineDash([4, 4]);
         ctx.strokeStyle = axisColor;
         ctx.lineWidth = 1;
         ctx.beginPath();
         ctx.moveTo(px, 0); ctx.lineTo(px, h);
-        const snapPy = isFinite(y1) ? toCanvasY(y1) : py;
+        const snapPy = isFinite(primaryY) ? toCanvasY(primaryY) : py;
         if (snapPy >= 0 && snapPy <= h) {
             ctx.moveTo(0, snapPy); ctx.lineTo(w, snapPy);
         }
         ctx.stroke();
         ctx.restore();
 
-        if (isFinite(y1)) {
-            const cy1 = toCanvasY(y1);
-            if (cy1 >= -10 && cy1 <= h + 10) {
-                ctx.beginPath();
-                ctx.arc(px, cy1, 4.5, 0, Math.PI * 2);
-                ctx.fillStyle = lineColor;
-                ctx.fill();
-                ctx.lineWidth = 1.5;
-                ctx.strokeStyle = '#ffffff';
-                ctx.stroke();
+        curves.forEach((c, idx) => {
+            const yv = yVals[idx];
+            if (isFinite(yv)) {
+                const cy = toCanvasY(yv);
+                if (cy >= -10 && cy <= h + 10) {
+                    ctx.beginPath();
+                    ctx.arc(px, cy, 4.5, 0, Math.PI * 2);
+                    ctx.fillStyle = c.color || defaultLineColor;
+                    ctx.fill();
+                    ctx.lineWidth = 1.5;
+                    ctx.strokeStyle = '#ffffff';
+                    ctx.stroke();
+                }
             }
-        }
-        if (expr2 && isFinite(y2)) {
-            const cy2 = toCanvasY(y2);
-            if (cy2 >= -10 && cy2 <= h + 10) {
-                ctx.beginPath();
-                ctx.arc(px, cy2, 4.5, 0, Math.PI * 2);
-                ctx.fillStyle = line2Color;
-                ctx.fill();
-                ctx.lineWidth = 1.5;
-                ctx.strokeStyle = '#ffffff';
-                ctx.stroke();
-            }
-        }
+        });
     }
 }
 

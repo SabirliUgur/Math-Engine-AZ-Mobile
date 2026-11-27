@@ -1,17 +1,64 @@
-# 🧮 Math-Engine-AZ (v3.6.0 — "Statistical Distribution Bar Chart & Offline Interactive Guide Assistant")
+# 📱 Math-Engine-AZ (`Mobile v1.0.0` — Standalone Android Application)
 
-Müasir, bölünmüş iş masalı (split-workspace), strukturlaşdırılmış vizual riyazi redaktorlu (WYSIWYG Slot AST), interaktiv həll addımlı (Photomath tipli akkordeon), funksiya limiti hesablayıcılı, ikiqat funksiyalı interaktiv qrafikli, orta xətli statistik sütun qrafikli, 100% oflayn interaktiv bələdçili (`GuideBot`), 2D/3D həndəsə çertyojlu, kompleks Arqan müstəvisi, bərabərsizlik intervalları, həndəsi silsilə qrafikli, ədədlər nəzəriyyəsi və kombinatorika modullu, ikidilli (Azərbaycan / English) **Elmi və Həndəsi Riyazi Mühərrik**.
+> [!IMPORTANT]
+> **Veb-only yeniləmələr dayandırıldı (Web-only updates paused):** Layihə `v3.6.0` veb mərhələsindən tam müstəqil **Android tətbiqinə (`Mobile v1.0.0`)** keçid edib və versiyalaşdırma **`Mobile v1.0.0`** olaraq sıfırlanıb. Bütün riyazi mühərriklər (MathCore, VisualMathEditor, StepSolver, VisualCharts, GuideBot) 100% oflayn şəkildə **Capacitor** ilə paketlənir.
 
-[![Canlı Demo](https://img.shields.io/badge/Demo-Canlı%20Sayt-6366f1?style=for-the-badge&logo=githubpages&logoColor=white)](https://sabirliugur.github.io/Math-Engine-AZ/)
+Müasir mobil klaviatura (ağıllı mötərizələr, uzun basış menyuları, yuva naviqasiyası), Windows Calculator üslublu çoxfunksiyalı **Qrafik (`Graphing`)** mərkəzi (`Funksiyalar`, `Koordinatlar Metodu`, `Müstəvi Vektorları`), dinamik parametr slayderləri, **Labs** ayarları, səlis səhifə keçidləri və 100% oflayn riyazi hesablamalı ikidilli (`Azərbaycan / English`) **Android Riyazi Mühərriki**.
+
+[![Platforma](https://img.shields.io/badge/Platforma-Android%20(Capacitor)-3DDC84?style=for-the-badge&logo=android&logoColor=white)](capacitor.config.json)
+[![Versiya](https://img.shields.io/badge/Versiya-Mobile%20v1.0.0-6366f1?style=for-the-badge)](CHANGELOG.md)
 [![Lisenziya](https://img.shields.io/badge/Lisenziya-MIT-green?style=for-the-badge)](LICENSE)
-[![Versiya](https://img.shields.io/badge/Versiya-v3.6.0-blue?style=for-the-badge)](CHANGELOG.md)
-[![PWA Dəstəyi](https://img.shields.io/badge/PWA-Oflayn%20Dəstəkli-orange?style=for-the-badge)](manifest.json)
 
 ---
 
-## 🌐 Canlı Keçid (Live Demo)
-Tətbiqi heç bir quraşdırma tələb olunmadan birbaşa brauzerinizdə istifadə edin:  
-👉 **[https://sabirliugur.github.io/Math-Engine-AZ/](https://sabirliugur.github.io/Math-Engine-AZ/)**
+## ✨ Mobile v1.0.0 Yenilikləri
+- **Yenilənmiş Mobil Klaviatura (`Bəsit` & `Elmi`)**:
+  - Displey başlığından `←`, `→`, `□/□`, `□ □/□` düymələri çıxarılaraq yalnız `DEG/RAD` və Kopyala saxlanıldı.
+  - `AC` → **`C`**, `DEL` → vektor **`⌫`** (pentagon-cross SVG) ikonu ilə əvəzləndi; `Ans` yalnız `Elmi` rejimdə saxlanıldı.
+  - **Ağıllı Mötərizə `( )` & Uzun Basış (~350ms)**: Qısa toxunuş kontekstə uyğun `(` və ya `)` əlavə edir; basılı saxladıqda `(` / `)` seçimi açılır.
+  - **Kəsr Düyməsi (`□/□`)**: Qısa toxunuş sadə kəsr `□/□` yaradır; basılı saxladıqda `□/□` və `□ □/□` seçimi açılır.
+  - **Bölünmüş `[ ← | → ]` xanası** və `Bəsit` rejimdə 5–6-cı sətirləri şaquli əhatə edən **`=`** düyməsi.
+- **Müstəqil `Qrafik` (`Graphing`) Bölməsi (Windows Calculator Üslubu)**:
+  - `Koordinatlar Metodu` və `Müstəvi Vektorları` `Həndəsə`-dən, `Qrafik` isə `Analiz`-dən çıxarılaraq yeni **`Qrafik`** bölməsində birləşdirildi.
+  - **Çoxfunksiyalı `Funksiyalar` Mühərriki**: `"+ İfadə daxil edin"` ilə $f_1(x), f_2(x), \dots$ sətirləri, rəng nişanları, görünüş (göz) və silmə düymələri, `y = k*x` kimi ifadələr üçün **avtomatik parametr slayderləri**, həmçinin **Qrafik seçənəkləri** (`X/Y min-max`, `Radyan/Dərəcə`, `Xətt qalınlığı`).
+- **`Labs` Bölməsi & Mobil Cilalama**:
+  - İnteraktiv Bələdçi (`GuideBot`) üzən düyməsi ilkin olaraq gizlədildi və `Parametrlər` → **`Təkmilləşmiş Xüsusiyyətlər (Labs)`** altına keçirildi.
+  - Səhifə/alt-vərəq keçid animasiyaları, Android `env(safe-area-inset-top/bottom)` dəstəyi, mobil alt naviqasiya zolağı və `Parametrlər → Sistem Məlumatı` içərisində **GitHub Releases `.apk` Yeniləmə Yoxlayıcısı**.
+
+---
+
+## 🛠️ Android APK Yığımı (Capacitor Build Guide)
+
+### İlkin Quraşdırma və Sinxronizasiya:
+```bash
+# 1. Asılılıqları quraşdırın
+npm install
+
+# 2. Təmiz veb paketini (www/) yaradın və Android layihəsinə sinxronizasiya edin
+npm run build:www
+npx cap add android   # (əgər android/ qovluğu hələ yaradılmayıbsa)
+npx cap sync android
+```
+
+### Android Studio və ya CLI ilə `.apk` Yaratmaq:
+1. **Android Studio ilə**:
+   ```bash
+   npx cap open android
+   ```
+   Android Studio açıldıqdan sonra **Build → Build Bundle(s) / APK(s) → Build APK(s)** seçin (və ya **Generate Signed Bundle / APK** ilə release APK yaradın).
+2. **Gradle CLI ilə (Debug APK)**:
+   ```bash
+   npm run cap:sync
+   cd android
+   ./gradlew assembleDebug
+   ```
+   Hazır `.apk` faylı `android/app/build/outputs/apk/debug/app-debug.apk` ünvanında yaradılacaq.
+
+---
+
+## 🌐 Veb Demo (Arxiv / Web-only updates paused)
+> Web-only yeniləmələr dayandırılıb. Əvvəlki veb PWA buraxılışı (`v3.6.0`) GitHub Pages üzərində arxivləşdirilib:  
+> 👉 **[https://sabirliugur.github.io/Math-Engine-AZ/](https://sabirliugur.github.io/Math-Engine-AZ/)**
 
 ---
 
@@ -140,22 +187,27 @@ Tətbiqi heç bir quraşdırma tələb olunmadan birbaşa brauzerinizdə istifad
 
 ```
 Math-Engine-AZ/
-├── index.html          # Əsas HTML5 strukturu və modul teqləri (v3.0.0)
-├── style.css           # Bütün mövzu (Dark/Light) və responsive CSS qaydaları
-├── app.js              # UI kontrolleri, klaviatura və vizual redaktor inteqrasiyası
+├── index.html             # Əsas HTML5 strukturu və mobil bölmələr (Mobile v1.0.0)
+├── style.css              # Dual tema, mobil klaviatura, keçidlər və safe-area CSS
+├── app.js                 # UI kontrolleri, Qrafik mərkəzi, Labs və Release yoxlayıcısı
+├── capacitor.config.json  # Capacitor Android konfiqurasiyası (com.sabirliugur.mathengineaz)
+├── package.json           # NPM skriptləri və Capacitor asılılıqları (v1.0.0)
+├── scripts/
+│   └── build-www.js       # Təmiz www/ runtime paketləmə skripti
 ├── js/
-│   ├── math-core.js    # MathCore: Şantinq-Yard parseri, qarışıq kəsr və dəqiqlik mühərriki
-│   ├── math-editor.js  # VisualMathEditor: Photomath tipli slot-based AST vizual redaktor
-│   ├── step-solver.js  # StepSolver: Genişlənən akkordeon həll addımları və alternativ formlar
-│   ├── visual-charts.js# VisualCharts: 2D Həndəsə SVG çertyojları və Statistika paylanma qrafiki
-│   └── i18n.js         # İkidilli tərcümə mühərriki (Azərbaycan & English)
-├── sw.js               # Service Worker (Network-First oflayn keşləmə, v3.0.0)
-├── manifest.json       # PWA manifesti
-├── icon-192.png        # 192x192 PWA tətbiq nişanı
-├── icon-512.png        # 512x512 PWA tətbiq nişanı
-├── CHANGELOG.md        # Dəyişikliklər tarixi (Keep a Changelog)
-├── LICENSE             # MIT Lisenziyası
-└── README.md           # Layihə sənədləşməsi
+│   ├── math-core.js       # MathCore: Şantinq-Yard parseri, parametr detektoru və dəqiqlik mühərriki
+│   ├── math-editor.js     # VisualMathEditor: Slot AST vizual redaktor və smart mötərizə
+│   ├── step-solver.js     # StepSolver: Genişlənən akkordeon həll addımları
+│   ├── visual-charts.js   # VisualCharts: 2D/3D Həndəsə SVG və Statistika qrafikləri
+│   ├── guide-bot.js       # GuideBot: Oflayn Bələdçi (Labs vasitəsilə aktivləşdirilir)
+│   └── i18n.js            # İkidilli tərcümə mühərriki (Azərbaycan & English)
+├── sw.js                  # Service Worker (veb fallback üçün, Mobile v1.0.0)
+├── manifest.json          # PWA manifesti
+├── icon-192.png           # 192x192 tətbiq nişanı
+├── icon-512.png           # 512x512 tətbiq nişanı
+├── CHANGELOG.md           # Dəyişikliklər tarixi
+├── LICENSE                # MIT Lisenziyası
+└── README.md              # Layihə sənədləşməsi
 ```
 
 ---

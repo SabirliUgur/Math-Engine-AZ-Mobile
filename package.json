@@ -1,0 +1,26 @@
+{
+  "name": "math-engine-az",
+  "version": "1.0.0",
+  "description": "Math-Engine-AZ — Standalone Android Application (Mobile v1.0.0) powered by Capacitor",
+  "main": "app.js",
+  "scripts": {
+    "build:www": "node scripts/build-www.js",
+    "cap:sync": "npm run build:www && npx cap sync android",
+    "cap:open": "npx cap open android",
+    "cap:build-debug": "npm run cap:sync && cd android && ./gradlew assembleDebug",
+    "test": "node test_v300.js && node test_mobile_v1.js"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/SabirliUgur/Math-Engine-AZ.git"
+  },
+  "author": "SabirliUgur",
+  "license": "MIT",
+  "dependencies": {
+    "@capacitor/android": "^6.2.0",
+    "@capacitor/core": "^6.2.0"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^6.2.0"
+  }
+}

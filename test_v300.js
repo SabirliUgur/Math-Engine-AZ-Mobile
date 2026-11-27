@@ -283,20 +283,20 @@ it('Translates historyEmpty correctly in AZ and EN', () => {
 });
 
 // -------------------------------------------------------------
-// 6. index.html & sw.js v3.4.0 Verification
+// 6. index.html & sw.js Mobile v1.0.0 Verification
 // -------------------------------------------------------------
 console.log('\n[6] HTML & Service Worker Verification Tests');
 
-it('index.html references all scripts with v3.6.0 query string', () => {
+it('index.html references all scripts with v=1.0.0 query string', () => {
     const html = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
-    assert.ok(html.includes('style.css?v=3.6.0'), 'style.css should have v=3.6.0');
-    assert.ok(html.includes('js/math-core.js?v=3.6.0'), 'math-core.js should have v=3.6.0');
-    assert.ok(html.includes('js/math-editor.js?v=3.6.0'), 'math-editor.js should have v=3.6.0');
-    assert.ok(html.includes('js/visual-charts.js?v=3.6.0'), 'visual-charts.js should have v=3.6.0');
-    assert.ok(html.includes('js/i18n.js?v=3.6.0'), 'i18n.js should have v=3.6.0');
-    assert.ok(html.includes('js/step-solver.js?v=3.6.0'), 'step-solver.js should have v=3.6.0');
-    assert.ok(html.includes('js/guide-bot.js?v=3.6.0'), 'guide-bot.js should have v=3.6.0');
-    assert.ok(html.includes('app.js?v=3.6.0'), 'app.js should have v=3.6.0');
+    assert.ok(html.includes('style.css?v=1.0.0'), 'style.css should have v=1.0.0');
+    assert.ok(html.includes('js/math-core.js?v=1.0.0'), 'math-core.js should have v=1.0.0');
+    assert.ok(html.includes('js/math-editor.js?v=1.0.0'), 'math-editor.js should have v=1.0.0');
+    assert.ok(html.includes('js/visual-charts.js?v=1.0.0'), 'visual-charts.js should have v=1.0.0');
+    assert.ok(html.includes('js/i18n.js?v=1.0.0'), 'i18n.js should have v=1.0.0');
+    assert.ok(html.includes('js/step-solver.js?v=1.0.0'), 'step-solver.js should have v=1.0.0');
+    assert.ok(html.includes('js/guide-bot.js?v=1.0.0'), 'guide-bot.js should have v=1.0.0');
+    assert.ok(html.includes('app.js?v=1.0.0'), 'app.js should have v=1.0.0');
 });
 
 it('index.html has removed "F(X) • ENGINE" header badge', () => {
@@ -309,10 +309,10 @@ it('index.html has removed non-interactive "#visual-badge" button', () => {
     assert.ok(!html.includes('id="visual-badge"'), '#visual-badge should be removed');
 });
 
-it('index.html includes slot navigation buttons (#slotNavLeft, #slotNavRight)', () => {
+it('index.html includes split slot navigation buttons (navLeft, navRight) inside keypad', () => {
     const html = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
-    assert.ok(html.includes('id="slotNavLeft"'), '#slotNavLeft should exist');
-    assert.ok(html.includes('id="slotNavRight"'), '#slotNavRight should exist');
+    assert.ok(html.includes('data-action="navLeft"'), 'navLeft should exist in keypad');
+    assert.ok(html.includes('data-action="navRight"'), 'navRight should exist in keypad');
 });
 
 it('index.html isolates Parametrlər with sidebar separator', () => {
@@ -320,13 +320,13 @@ it('index.html isolates Parametrlər with sidebar separator', () => {
     assert.ok(html.includes('sidebar-nav-divider'), 'sidebar-nav-divider should exist before settings');
 });
 
-it('sw.js cache name is updated to math-engine-az-v3.6.0', () => {
+it('sw.js cache name is updated to math-engine-az-mobile-v1.0.0', () => {
     const sw = fs.readFileSync(path.join(ROOT, 'sw.js'), 'utf8');
-    assert.ok(sw.includes("const CACHE_NAME = 'math-engine-az-v3.6.0'"), 'CACHE_NAME should be math-engine-az-v3.6.0');
-    assert.ok(sw.includes('./js/math-editor.js?v=3.6.0'), 'sw.js should precache math-editor.js?v=3.6.0');
-    assert.ok(sw.includes('./js/visual-charts.js?v=3.6.0'), 'sw.js should precache visual-charts.js?v=3.6.0');
+    assert.ok(sw.includes("const CACHE_NAME = 'math-engine-az-mobile-v1.0.0'"), 'CACHE_NAME should be math-engine-az-mobile-v1.0.0');
+    assert.ok(sw.includes('./js/math-editor.js?v=1.0.0'), 'sw.js should precache math-editor.js?v=1.0.0');
+    assert.ok(sw.includes('./js/visual-charts.js?v=1.0.0'), 'sw.js should precache visual-charts.js?v=1.0.0');
     assert.ok(sw.includes('./js/guide-bot.js'), 'sw.js should precache guide-bot.js');
-    assert.ok(sw.includes('./js/guide-bot.js?v=3.6.0'), 'sw.js should precache guide-bot.js?v=3.6.0');
+    assert.ok(sw.includes('./js/guide-bot.js?v=1.0.0'), 'sw.js should precache guide-bot.js?v=1.0.0');
 });
 
 // -------------------------------------------------------------
@@ -437,12 +437,12 @@ it('StepSolver preserves all factors in compound expressions (√5 × 3 2/3 & 2 
     I18n.setLanguage('az');
 });
 
-it('Service Worker & index.html cache versions are bumped to v3.6.0', () => {
+it('Service Worker & index.html cache versions are set to Mobile v1.0.0', () => {
     const sw = fs.readFileSync(path.join(ROOT, 'sw.js'), 'utf8');
     const html = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
-    assert.ok(sw.includes("const CACHE_NAME = 'math-engine-az-v3.6.0';"), 'sw.js CACHE_NAME should be v3.6.0');
-    assert.ok(html.includes('app.js?v=3.6.0'), 'index.html should reference ?v=3.6.0');
-    assert.ok(!html.includes('?v=3.5.0'), 'index.html should not have stale ?v=3.5.0 queries');
+    assert.ok(sw.includes("const CACHE_NAME = 'math-engine-az-mobile-v1.0.0';"), 'sw.js CACHE_NAME should be math-engine-az-mobile-v1.0.0');
+    assert.ok(html.includes('app.js?v=1.0.0'), 'index.html should reference ?v=1.0.0');
+    assert.ok(!html.includes('?v=3.6.0'), 'index.html should not have stale ?v=3.6.0 queries');
 });
 
 // -------------------------------------------------------------
@@ -704,7 +704,7 @@ it('GuideBot topics and tour steps have 100% AZ/EN bilingual parity', () => {
 });
 
 it('GuideBot.getQuickChips returns 3-4 context-aware chips per tab', () => {
-    for (const tab of ['calculator', 'geometry', 'algebra', 'analysis', 'statistics', 'settings']) {
+    for (const tab of ['calculator', 'geometry', 'algebra', 'analysis', 'graphing', 'statistics', 'settings']) {
         const chips = GuideBot.getQuickChips(tab, 'az');
         assert.ok(chips.length >= 3 && chips.length <= 4, `Expected 3-4 chips for ${tab}`);
     }

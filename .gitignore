@@ -9,6 +9,14 @@ Desktop.ini
 *.swp
 *.swo
 
-# Node (if ever added)
+# Node & Capacitor build artifacts
 node_modules/
 package-lock.json
+www/
+android/.gradle/
+android/app/build/
+android/build/
+android/local.properties
+android/capacitor-cordova-android-plugins/build/
+*.apk
+*.aab
