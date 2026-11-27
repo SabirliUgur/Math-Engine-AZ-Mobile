@@ -232,12 +232,14 @@ it('Floating GuideBot is hidden by default and controlled by Labs toggle in Para
     assert.strictEqual(GuideBot.setEnabled(false), false);
 });
 
-it('Smooth page transitions and mobile safe-area / bottom-nav rules exist in CSS & HTML', () => {
+it('Smooth page transitions and mobile safe-area rules exist in CSS & HTML', () => {
     assert.ok(css.includes('@keyframes pageSectionEnter'), 'pageSectionEnter animation must exist');
     assert.ok(css.includes('env(safe-area-inset-top'), 'safe-area-inset-top padding must be configured');
     assert.ok(css.includes('env(safe-area-inset-bottom'), 'safe-area-inset-bottom padding must be configured');
+    assert.ok(css.includes('100dvh'), '100dvh must be used for responsive mobile viewport');
     assert.ok(html.includes('viewport-fit=cover'), 'viewport-fit=cover must be set for Android safe areas');
-    assert.ok(html.includes('id="mobileBottomNav"'), 'Mobile bottom navigation bar must exist');
+    assert.ok(!html.includes('id="mobileBottomNav"'), 'Redundant bottom nav must be removed from HTML');
+    assert.ok(!css.includes('.mobile-bottom-nav'), 'Bottom nav CSS must be cleaned up');
 });
 
 // -------------------------------------------------------------
@@ -255,14 +257,20 @@ it('package.json & capacitor.config.json match Mobile v1.0.0 Android specs', () 
     assert.ok(fs.existsSync(path.join(ROOT, 'scripts/build-www.js')), 'scripts/build-www.js must exist');
 });
 
-it('Version metadata across index.html, i18n.js, README.md, CHANGELOG.md reflects Mobile v1.0.0 & Update Checker exists', () => {
+it('Version metadata across index.html, i18n.js, README.md, CHANGELOG.md reflects Mobile v1.0.0 & Update Checker targets Math-Engine-AZ-Mobile', () => {
     const readme = fs.readFileSync(path.join(ROOT, 'README.md'), 'utf8');
     const changelog = fs.readFileSync(path.join(ROOT, 'CHANGELOG.md'), 'utf8');
+    const pkg = JSON.parse(fs.readFileSync(path.join(ROOT, 'package.json'), 'utf8'));
     assert.ok(html.includes('Mobile v1.0.0'), 'index.html should show Mobile v1.0.0');
     assert.ok(html.includes('id="checkUpdateBtn"') && appJs.includes('checkAndroidReleaseUpdate'), 'GitHub Release checker must be present');
+    assert.ok(appJs.includes('https://api.github.com/repos/SabirliUgur/Math-Engine-AZ-Mobile/releases/latest'), 'Update API must point to Math-Engine-AZ-Mobile');
+    assert.ok(appJs.includes('https://github.com/SabirliUgur/Math-Engine-AZ-Mobile/releases'), 'Releases URL must point to Math-Engine-AZ-Mobile');
+    assert.ok(!appJs.includes('repos/SabirliUgur/Math-Engine-AZ/releases'), 'Old web repo release endpoint must not be referenced');
+    assert.strictEqual(pkg.repository.url, 'git+https://github.com/SabirliUgur/Math-Engine-AZ-Mobile.git');
+    assert.ok(!html.includes('class="settings-info-title"') && !html.includes('class="settings-info-desc"'), 'Duplicate inner Sistem Məlumatı heading/subtitle must be removed');
     assert.ok(I18n.TRANSLATIONS.az.appVersionVal.includes('Mobile v1.0.0'));
     assert.ok(I18n.TRANSLATIONS.en.appVersionVal.includes('Mobile v1.0.0'));
-    assert.ok(readme.includes('Mobile v1.0.0'));
+    assert.ok(readme.includes('SabirliUgur/Math-Engine-AZ-Mobile'));
     assert.ok(changelog.includes('Mobile v1.0.0'));
 });
 
@@ -653,6 +661,12 @@ it('Hold-to-delete on backspace performs single delete on tap and repeats at 75m
     assert.strictEqual(VisualMathEditor.isEmpty(), true, 'Continuous hold must empty expression cleanly');
     assert.strictEqual(basicBackspace.classList.contains('is-repeating'), false, 'Repeat state clears automatically once empty');
     basicBackspace.dispatch('pointerup');
+
+    // 4. Semver comparison against Mobile v1.0.0
+    assert.strictEqual(sb.compareSemver('v1.0.0', '1.0.0'), 0);
+    assert.strictEqual(sb.compareSemver('v1.0.1', '1.0.0'), 1);
+    assert.strictEqual(sb.compareSemver('v1.1.0', '1.0.0'), 1);
+    assert.strictEqual(sb.compareSemver('v0.9.9', '1.0.0'), -1);
 });
 
 console.log(`\n========================================`);

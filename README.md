@@ -1,7 +1,7 @@
-# 📱 Math-Engine-AZ (`Mobile v1.0.0` — Standalone Android Application)
+# 📱 Math-Engine-AZ-Mobile (`Mobile v1.0.0` — Standalone Android Application)
 
 > [!IMPORTANT]
-> **Veb-only yeniləmələr dayandırıldı (Web-only updates paused):** Layihə `v3.6.0` veb mərhələsindən tam müstəqil **Android tətbiqinə (`Mobile v1.0.0`)** keçid edib və versiyalaşdırma **`Mobile v1.0.0`** olaraq sıfırlanıb. Bütün riyazi mühərriklər (MathCore, VisualMathEditor, StepSolver, VisualCharts, GuideBot) 100% oflayn şəkildə **Capacitor** ilə paketlənir.
+> **Müstəqil Android Tətbiqi (`Math-Engine-AZ-Mobile`):** Layihə `v3.6.0` veb mərhələsindən tam müstəqil **Android tətbiqinə (`Mobile v1.0.0`)** keçid edib və [SabirliUgur/Math-Engine-AZ-Mobile](https://github.com/SabirliUgur/Math-Engine-AZ-Mobile) repozitoriyasında saxlanılır. Bütün riyazi mühərriklər (MathCore, VisualMathEditor, StepSolver, VisualCharts, GuideBot) 100% oflayn şəkildə **Capacitor** ilə paketlənir.
 
 Müasir mobil klaviatura (ağıllı mötərizələr, uzun basış menyuları, yuva naviqasiyası), Windows Calculator üslublu çoxfunksiyalı **Qrafik (`Graphing`)** mərkəzi (`Funksiyalar`, `Koordinatlar Metodu`, `Müstəvi Vektorları`), dinamik parametr slayderləri, **Labs** ayarları, səlis səhifə keçidləri və 100% oflayn riyazi hesablamalı ikidilli (`Azərbaycan / English`) **Android Riyazi Mühərriki**.
 
@@ -56,8 +56,12 @@ npx cap sync android
 
 ---
 
-## 🌐 Veb Demo (Arxiv / Web-only updates paused)
-> Web-only yeniləmələr dayandırılıb. Əvvəlki veb PWA buraxılışı (`v3.6.0`) GitHub Pages üzərində arxivləşdirilib:  
+## 📦 Repozitoriya və APK Buraxılışları
+- **Mobil Repozitoriya:** [https://github.com/SabirliUgur/Math-Engine-AZ-Mobile](https://github.com/SabirliUgur/Math-Engine-AZ-Mobile)
+- **APK Releases:** [https://github.com/SabirliUgur/Math-Engine-AZ-Mobile/releases](https://github.com/SabirliUgur/Math-Engine-AZ-Mobile/releases)
+
+## 🌐 Arxivlənmiş Veb Demo (`v3.6.0`)
+> Veb versiya ([SabirliUgur/Math-Engine-AZ](https://github.com/SabirliUgur/Math-Engine-AZ)) `v3.6.0` mərhələsində arxivləşdirilib:  
 > 👉 **[https://sabirliugur.github.io/Math-Engine-AZ/](https://sabirliugur.github.io/Math-Engine-AZ/)**
 
 ---
@@ -186,7 +190,7 @@ npx cap sync android
 ## 📁 Layihə Strukturu
 
 ```
-Math-Engine-AZ/
+Math-Engine-AZ-Mobile/
 ├── index.html             # Əsas HTML5 strukturu və mobil bölmələr (Mobile v1.0.0)
 ├── style.css              # Dual tema, mobil klaviatura, keçidlər və safe-area CSS
 ├── app.js                 # UI kontrolleri, Qrafik mərkəzi, Labs və Release yoxlayıcısı

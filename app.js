@@ -5,8 +5,8 @@
    ============================================================ */
 
 const APP_MOBILE_VERSION = '1.0.0';
-const GITHUB_RELEASES_API = 'https://api.github.com/repos/SabirliUgur/Math-Engine-AZ/releases/latest';
-const GITHUB_RELEASES_URL = 'https://github.com/SabirliUgur/Math-Engine-AZ/releases';
+const GITHUB_RELEASES_API = 'https://api.github.com/repos/SabirliUgur/Math-Engine-AZ-Mobile/releases/latest';
+const GITHUB_RELEASES_URL = 'https://github.com/SabirliUgur/Math-Engine-AZ-Mobile/releases';
 
 function getActiveLang() {
     return (window.I18n && typeof I18n.getLanguage === 'function')
@@ -238,7 +238,6 @@ function closeMobileSidebar() {
 function activateTab(tabId) {
     if (!tabId) return;
     document.querySelectorAll('.tab-btn').forEach(b => b.classList.toggle('active', b.dataset.tab === tabId));
-    document.querySelectorAll('.mobile-nav-btn').forEach(b => b.classList.toggle('active', b.dataset.tab === tabId));
     document.querySelectorAll('.tab-section').forEach(s => s.classList.remove('active'));
     const target = document.getElementById('sec-' + tabId);
     if (target) {
@@ -263,13 +262,6 @@ function activateTab(tabId) {
 
 function initTabs() {
     document.querySelectorAll('.tab-btn').forEach(btn => {
-        btn.addEventListener('click', () => {
-            triggerHaptic();
-            activateTab(btn.dataset.tab);
-        });
-    });
-
-    document.querySelectorAll('.mobile-nav-btn').forEach(btn => {
         btn.addEventListener('click', () => {
             triggerHaptic();
             activateTab(btn.dataset.tab);
@@ -462,7 +454,7 @@ function updateVisualCard(tabId, subtabId) {
         updateStatisticsChart();
     } else if (tabId === 'settings') {
         visualTitle.textContent = window.I18n ? I18n.t('sysInfoTitle', 'Sistem Məlumatı') : 'Sistem Məlumatı';
-        visualSubtitle.textContent = window.I18n ? I18n.t('sysInfoSubtitle', 'PWA mühərriki və cihaz konfiqurasiyası') : 'PWA mühərriki və cihaz konfiqurasiyası';
+        visualSubtitle.textContent = window.I18n ? I18n.t('sysInfoSubtitle', 'Android mobil mühərriki və cihaz konfiqurasiyası') : 'Android mobil mühərriki və cihaz konfiqurasiyası';
         if (settingsContainer) settingsContainer.classList.remove('hidden');
         if (zoomControls) zoomControls.style.display = 'none';
     } else {
@@ -819,13 +811,13 @@ window.checkAndroidReleaseUpdate = async function() {
         }
 
         const data = await res.json();
-        const latestTag = data.tag_name || data.name || '';
+        const latestTag = String(data.tag_name || data.name || '').trim();
+        const apkAsset = Array.isArray(data.assets)
+            ? data.assets.find(a => typeof a.name === 'string' && a.name.toLowerCase().endsWith('.apk') && typeof a.browser_download_url === 'string')
+            : null;
         const cmp = compareSemver(latestTag, APP_MOBILE_VERSION);
 
         if (cmp > 0) {
-            const apkAsset = Array.isArray(data.assets)
-                ? data.assets.find(a => typeof a.name === 'string' && a.name.toLowerCase().endsWith('.apk'))
-                : null;
             const downloadUrl = (apkAsset && apkAsset.browser_download_url) || data.html_url || GITHUB_RELEASES_URL;
             const label = tr('updateAvailable', isEn ? 'New version available:' : 'Yeni versiya mövcuddur:');
             const dlLabel = tr('updateDownloadApk', isEn ? 'Download APK' : 'APK Yüklə');
