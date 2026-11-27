@@ -83,6 +83,8 @@
             zoomIn: "Yaxınlaşdır",
             zoomOut: "Uzaqlaşdır",
             zoomReset: "Sıfırla",
+            graphFullscreenEnter: "Tam ekran",
+            graphFullscreenExit: "Tam ekrandan çıx",
             visualBadgeGraph: "f(x) qrafiki aktivdir",
             visualBadgeIdle: "Funksiyanı daxil edin və ya əməliyyatı seçin",
 
@@ -116,10 +118,9 @@
             hapticNote: "Vibrasiya dəstəklənən mobil brauzerlərdə (Android Chrome, Samsung Internet) işləyir, masaüstü və iOS Safari cihazlarında nəzərə alınmır.",
             versionInfo: "Mobile v1.0.0 · Android Tətbiqi (Capacitor)",
 
-            // Labs Section
-            labsSectionTitle: "Təkmilləşmiş Xüsusiyyətlər (Labs)",
-            labsSectionSubtitle: "Eksperimental köməkçi alətlər və funksiyalar",
-            labsBadge: "LABS",
+            // Advanced Features Section
+            labsSectionTitle: "Təkmilləşmiş Xüsusiyyətlər",
+            labsSectionSubtitle: "Əlavə köməkçi alətlər və funksiyalar",
             labsGuideTitle: "İnteraktiv Bələdçi",
             labsGuideDesc: "Ekranın sağ aşağı küncündə üzən bələdçi və formula axtarış düyməsini göstər",
 
@@ -392,6 +393,8 @@
             zoomIn: "Zoom In",
             zoomOut: "Zoom Out",
             zoomReset: "Reset Zoom",
+            graphFullscreenEnter: "Fullscreen",
+            graphFullscreenExit: "Exit Fullscreen",
             visualBadgeGraph: "f(x) plot is active",
             visualBadgeIdle: "Enter a function or select an operation",
 
@@ -425,10 +428,9 @@
             hapticNote: "Haptic feedback works on supported mobile browsers (Android Chrome, Samsung Internet) and is safely ignored on desktop and iOS Safari.",
             versionInfo: "Mobile v1.0.0 · Standalone Android App (Capacitor)",
 
-            // Labs Section
-            labsSectionTitle: "Advanced Features (Labs)",
-            labsSectionSubtitle: "Experimental helper tools and assistant features",
-            labsBadge: "LABS",
+            // Advanced Features Section
+            labsSectionTitle: "Advanced Features",
+            labsSectionSubtitle: "Additional helper tools and assistant features",
             labsGuideTitle: "Interactive Guide",
             labsGuideDesc: "Show the floating interactive formula guide button at the bottom-right corner",
 

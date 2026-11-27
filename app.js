@@ -28,9 +28,11 @@ document.addEventListener('DOMContentLoaded', () => {
     initSubTabs();
     initCalculator();
     initCalcLongPressPopovers();
+    initBackspaceHoldRepeat();
     initCalculatorModeToggle();
     initCopyButton();
     initVisualCardZoom();
+    initGraphFullscreen();
     initGraphCrosshair();
     initGeometry();
     initGraphingHub();
@@ -252,6 +254,10 @@ function activateTab(tabId) {
 
     const activeSub = target?.querySelector('.sub-tab.active')?.dataset.subtab;
     updateVisualCard(tabId, activeSub);
+    const canvasContainerEl = document.getElementById('canvas-container');
+    if (canvasContainerEl && canvasContainerEl.classList.contains('hidden') && typeof setGraphFullscreen === 'function') {
+        setGraphFullscreen(false);
+    }
     closeMobileSidebar();
 }
 
@@ -1296,6 +1302,10 @@ function initCalculator() {
                 suppressLongPressClickBtn = null;
                 return;
             }
+            if (suppressBackspaceClickBtn === btn) {
+                suppressBackspaceClickBtn = null;
+                return;
+            }
             closeCalcKeyPopover();
             triggerHaptic();
             handleCalcButton(btn.dataset.action, btn.dataset.value || btn.dataset.val);
@@ -1341,7 +1351,7 @@ function initCalculator() {
         else if (key === 'Enter' || key === '=') { e.preventDefault(); handleCalcButton('equals'); }
         else if (key === 'Backspace') { e.preventDefault(); handleCalcButton('backspace'); }
         else if (key === 'Delete') { e.preventDefault(); handleCalcButton('del'); }
-        else if (key === 'Escape') handleCalcButton('allClear');
+        else if (key === 'Escape' && !(typeof isGraphFullscreenOpen === 'function' && isGraphFullscreenOpen())) handleCalcButton('allClear');
         else if (key === '%') handleCalcButton('percent');
         else if (key === 'ArrowLeft') { e.preventDefault(); handleCalcButton('navLeft'); }
         else if (key === 'ArrowRight') { e.preventDefault(); handleCalcButton('navRight'); }
@@ -1558,7 +1568,8 @@ function handleCalcButton(action, value) {
                 break;
             case 'del':
             case 'backspace':
-                VisualMathEditor.deleteAtomic();
+                calcState.justCalculated = false;
+                lastBackspaceDidDelete = VisualMathEditor.deleteAtomic();
                 break;
             case 'ac':
             case 'clear':
@@ -1682,14 +1693,18 @@ function handleCalcButton(action, value) {
             toggleSign();
             break;
         case 'del':
-        case 'backspace':
+        case 'backspace': {
+            calcState.justCalculated = false;
+            const prevExpr = calcState.expression;
             calcState.expression = calcState.expression.trimEnd();
             if (calcState.expression.endsWith(' ')) {
                 calcState.expression = calcState.expression.slice(0, -3);
             } else {
                 calcState.expression = calcState.expression.slice(0, -1);
             }
+            lastBackspaceDidDelete = calcState.expression !== prevExpr;
             break;
+        }
         case 'ac':
         case 'clear':
         case 'allClear':
@@ -1720,6 +1735,101 @@ function handleCalcButton(action, value) {
         updateCalcDisplay(false);
         updateSolverOrGraph(calcState.expression);
     }
+}
+
+let suppressBackspaceClickBtn = null;
+let lastBackspaceDidDelete = false;
+
+function initBackspaceHoldRepeat() {
+    const btns = document.getElementById('calcButtons');
+    if (!btns) return;
+
+    const HOLD_DELAY_MS = 400;
+    const REPEAT_INTERVAL_MS = 75;
+    let holdTimer = null;
+    let repeatTimer = null;
+    let activeBtn = null;
+
+    const performAtomicDelete = () => {
+        if (typeof closeCalcKeyPopover === 'function') closeCalcKeyPopover();
+        lastBackspaceDidDelete = false;
+        handleCalcButton('backspace');
+        if (lastBackspaceDidDelete) {
+            triggerHaptic();
+            return true;
+        }
+        return false;
+    };
+
+    const stopHold = (targetBtn) => {
+        if (holdTimer) {
+            clearTimeout(holdTimer);
+            holdTimer = null;
+        }
+        if (repeatTimer) {
+            clearInterval(repeatTimer);
+            repeatTimer = null;
+        }
+        const btnToClear = targetBtn || activeBtn;
+        if (btnToClear) {
+            btnToClear.classList.remove('is-repeating');
+            setTimeout(() => {
+                if (suppressBackspaceClickBtn === btnToClear) {
+                    suppressBackspaceClickBtn = null;
+                }
+            }, 60);
+        }
+        activeBtn = null;
+    };
+
+    const backspaceButtons = btns.querySelectorAll('.calc-key[data-action="backspace"], .calc-key[data-action="del"]');
+    backspaceButtons.forEach(btn => {
+        btn.addEventListener('pointerdown', (e) => {
+            if (e.pointerType === 'mouse' && e.button !== 0) return;
+
+            stopHold();
+            activeBtn = btn;
+            suppressBackspaceClickBtn = btn;
+
+            // Instant single atomic delete on press; skip repeat timer if expression is already empty.
+            if (!performAtomicDelete()) return;
+
+            holdTimer = setTimeout(() => {
+                holdTimer = null;
+                if (activeBtn !== btn) return;
+                btn.classList.add('is-repeating');
+                if (!performAtomicDelete()) {
+                    stopHold(btn);
+                    return;
+                }
+                repeatTimer = setInterval(() => {
+                    if (activeBtn !== btn || !document.body.contains(btn)) {
+                        stopHold(btn);
+                        return;
+                    }
+                    if (!performAtomicDelete()) {
+                        stopHold(btn);
+                    }
+                }, REPEAT_INTERVAL_MS);
+            }, HOLD_DELAY_MS);
+        });
+
+        ['pointerup', 'pointerleave', 'pointercancel'].forEach(evtName => {
+            btn.addEventListener(evtName, () => {
+                if (activeBtn === btn) {
+                    stopHold(btn);
+                }
+            });
+        });
+    });
+
+    window.addEventListener('pointerup', () => {
+        if (activeBtn) stopHold(activeBtn);
+    });
+    window.addEventListener('pointercancel', () => {
+        if (activeBtn) stopHold(activeBtn);
+    });
+    window.addEventListener('blur', () => stopHold());
 }
 
 /**
@@ -3471,6 +3581,118 @@ function calcPlaneVectors(skipHistory = false) {
 }
 window.calcPlaneVectors = calcPlaneVectors;
 
+function isGraphFullscreenOpen() {
+    const card = document.getElementById('rightWorkspaceCard');
+    return Boolean(card && card.classList.contains('is-graph-fullscreen'));
+}
+
+function redrawGraphForViewport() {
+    const canvasContainer = document.getElementById('canvas-container');
+    if (!canvasContainer || canvasContainer.classList.contains('hidden')) return;
+    if (graphRenderState) {
+        drawGraphScene(graphRenderState, null);
+    } else if (document.getElementById('sec-graphing')?.classList.contains('active')) {
+        plotGraphingHub(true);
+    }
+}
+
+function setGraphFullscreen(force) {
+    const card = document.getElementById('rightWorkspaceCard');
+    const btn = document.getElementById('graph-fullscreen-btn');
+    if (!card) return false;
+
+    const currentlyOpen = card.classList.contains('is-graph-fullscreen');
+    const next = typeof force === 'boolean' ? force : !currentlyOpen;
+    if (next === currentlyOpen) return next;
+
+    card.classList.toggle('is-graph-fullscreen', next);
+    document.body.classList.toggle('graph-fullscreen-open', next);
+
+    if (btn) {
+        btn.classList.toggle('is-active', next);
+        btn.setAttribute('aria-expanded', next ? 'true' : 'false');
+        const titleKey = next ? 'graphFullscreenExit' : 'graphFullscreenEnter';
+        const fallbackTitle = next
+            ? (isEnglish() ? 'Exit fullscreen' : 'Tam ekrandan çıx')
+            : (isEnglish() ? 'Fullscreen' : 'Tam ekran');
+        const resolvedTitle = window.I18n ? I18n.t(titleKey, fallbackTitle) : fallbackTitle;
+        btn.dataset.i18nTitle = titleKey;
+        btn.title = resolvedTitle;
+        btn.setAttribute('aria-label', resolvedTitle);
+    }
+
+    redrawGraphForViewport();
+    if (typeof requestAnimationFrame === 'function') {
+        requestAnimationFrame(redrawGraphForViewport);
+    }
+    return next;
+}
+
+function initGraphFullscreen() {
+    const btn = document.getElementById('graph-fullscreen-btn');
+    if (btn) {
+        btn.addEventListener('click', () => {
+            triggerHaptic();
+            setGraphFullscreen();
+        });
+    }
+
+    document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape' && isGraphFullscreenOpen()) {
+            e.preventDefault();
+            e.stopPropagation();
+            setGraphFullscreen(false);
+        }
+    }, true);
+
+    window.addEventListener('resize', () => {
+        if (isGraphFullscreenOpen()) {
+            redrawGraphForViewport();
+        }
+    });
+}
+
+function applyGraphViewportBounds(newXMin, newXMax, newYMin, newYMax) {
+    const xSpan = newXMax - newXMin;
+    const ySpan = newYMax - newYMin;
+    if (![newXMin, newXMax, newYMin, newYMax].every(isFinite)) return;
+    if (xSpan < 1e-4 || xSpan > 1e6 || ySpan < 1e-4 || ySpan > 1e6) return;
+
+    const formatBound = (n) => Number(n.toPrecision(6));
+    const nxMin = formatBound(newXMin);
+    const nxMax = formatBound(newXMax);
+    const nyMin = formatBound(newYMin);
+    const nyMax = formatBound(newYMax);
+
+    const activeTab = document.querySelector('.tab-btn.active')?.dataset.tab;
+    if (activeTab === 'graphing' && typeof graphingState !== 'undefined') {
+        graphingState.options.xMin = nxMin;
+        graphingState.options.xMax = nxMax;
+        graphingState.options.yMin = nyMin;
+        graphingState.options.yMax = nyMax;
+        graphingState.options.autoY = false;
+
+        const xMinEl = document.getElementById('graphXMin');
+        const xMaxEl = document.getElementById('graphXMax');
+        const yMinEl = document.getElementById('graphYMin');
+        const yMaxEl = document.getElementById('graphYMax');
+        const autoYEl = document.getElementById('graphAutoY');
+        if (xMinEl) xMinEl.value = nxMin;
+        if (xMaxEl) xMaxEl.value = nxMax;
+        if (yMinEl) yMinEl.value = nyMin;
+        if (yMaxEl) yMaxEl.value = nyMax;
+        if (autoYEl) autoYEl.checked = false;
+
+        plotGraphingHub(true);
+    } else if (graphRenderState) {
+        graphRenderState.xMin = nxMin;
+        graphRenderState.xMax = nxMax;
+        graphRenderState.yMin = nyMin;
+        graphRenderState.yMax = nyMax;
+        drawGraphScene(graphRenderState, null);
+    }
+}
+
 function initGraphCrosshair() {
     const canvas = document.getElementById('graphCanvas');
     const badge = document.getElementById('graphCrosshairBadge');
@@ -3508,15 +3730,175 @@ function initGraphCrosshair() {
         if (graphRenderState) drawGraphScene(graphRenderState, null);
     };
 
-    canvas.addEventListener('mousemove', (e) => handlePointer(e.clientX, e.clientY));
-    canvas.addEventListener('mousedown', (e) => handlePointer(e.clientX, e.clientY));
-    canvas.addEventListener('mouseleave', clearPointer);
-    canvas.addEventListener('touchmove', (e) => {
-        if (e.touches && e.touches[0]) {
-            handlePointer(e.touches[0].clientX, e.touches[0].clientY);
+    let mouseDragState = null;
+    let touchState = null;
+
+    const getBounds = () => graphRenderState ? ({
+        xMin: graphRenderState.xMin,
+        xMax: graphRenderState.xMax,
+        yMin: graphRenderState.yMin,
+        yMax: graphRenderState.yMax
+    }) : null;
+
+    const panFromDrag = (dxPx, dyPx, startBounds) => {
+        const rect = canvas.getBoundingClientRect();
+        if (!rect.width || !rect.height || !startBounds) return;
+        const xSpan = startBounds.xMax - startBounds.xMin;
+        const ySpan = startBounds.yMax - startBounds.yMin;
+        const mathDx = (dxPx / rect.width) * xSpan;
+        const mathDy = (dyPx / rect.height) * ySpan;
+        applyGraphViewportBounds(
+            startBounds.xMin - mathDx,
+            startBounds.xMax - mathDx,
+            startBounds.yMin + mathDy,
+            startBounds.yMax + mathDy
+        );
+    };
+
+    const zoomAtPoint = (factor, clientX, clientY) => {
+        const bounds = getBounds();
+        if (!bounds) return;
+        const rect = canvas.getBoundingClientRect();
+        if (!rect.width || !rect.height) return;
+        const rx = Math.min(1, Math.max(0, (clientX - rect.left) / rect.width));
+        const ry = Math.min(1, Math.max(0, (clientY - rect.top) / rect.height));
+        const xSpan = bounds.xMax - bounds.xMin;
+        const ySpan = bounds.yMax - bounds.yMin;
+        const anchorX = bounds.xMin + rx * xSpan;
+        const anchorY = bounds.yMax - ry * ySpan;
+        const newXSpan = xSpan * factor;
+        const newYSpan = ySpan * factor;
+        const newXMin = anchorX - rx * newXSpan;
+        const newYMax = anchorY + ry * newYSpan;
+        applyGraphViewportBounds(newXMin, newXMin + newXSpan, newYMax - newYSpan, newYMax);
+    };
+
+    canvas.addEventListener('mousedown', (e) => {
+        if (e.button !== 0) return;
+        const bounds = getBounds();
+        if (bounds) {
+            mouseDragState = { startX: e.clientX, startY: e.clientY, moved: false, bounds };
         }
-    }, { passive: true });
-    canvas.addEventListener('touchend', clearPointer);
+        handlePointer(e.clientX, e.clientY);
+    });
+
+    canvas.addEventListener('mousemove', (e) => {
+        if (mouseDragState) return;
+        handlePointer(e.clientX, e.clientY);
+    });
+
+    window.addEventListener('mousemove', (e) => {
+        if (!mouseDragState) return;
+        const dx = e.clientX - mouseDragState.startX;
+        const dy = e.clientY - mouseDragState.startY;
+        if (!mouseDragState.moved && Math.hypot(dx, dy) > 3) {
+            mouseDragState.moved = true;
+            canvas.style.cursor = 'grabbing';
+            if (badge) badge.classList.add('hidden');
+        }
+        if (mouseDragState.moved) {
+            panFromDrag(dx, dy, mouseDragState.bounds);
+        }
+    });
+
+    window.addEventListener('mouseup', () => {
+        if (!mouseDragState) return;
+        const wasDragged = mouseDragState.moved;
+        mouseDragState = null;
+        canvas.style.cursor = '';
+        if (wasDragged && badge) badge.classList.add('hidden');
+    });
+
+    canvas.addEventListener('mouseleave', () => {
+        if (!mouseDragState) clearPointer();
+    });
+
+    canvas.addEventListener('wheel', (e) => {
+        if (!graphRenderState) return;
+        e.preventDefault();
+        const delta = Math.max(-160, Math.min(160, e.deltaY));
+        const factor = Math.pow(1.0018, delta);
+        if (badge) badge.classList.add('hidden');
+        zoomAtPoint(factor, e.clientX, e.clientY);
+    }, { passive: false });
+
+    canvas.addEventListener('touchstart', (e) => {
+        const bounds = getBounds();
+        if (!bounds || !e.touches) return;
+        if (e.touches.length === 1) {
+            const t = e.touches[0];
+            touchState = { mode: 'one', startX: t.clientX, startY: t.clientY, moved: false, bounds };
+            handlePointer(t.clientX, t.clientY);
+        } else if (e.touches.length >= 2) {
+            const t1 = e.touches[0];
+            const t2 = e.touches[1];
+            if (badge) badge.classList.add('hidden');
+            touchState = {
+                mode: 'pinch',
+                startDist: Math.max(10, Math.hypot(t2.clientX - t1.clientX, t2.clientY - t1.clientY)),
+                startMidX: (t1.clientX + t2.clientX) / 2,
+                startMidY: (t1.clientY + t2.clientY) / 2,
+                bounds
+            };
+        }
+    }, { passive: false });
+
+    canvas.addEventListener('touchmove', (e) => {
+        if (!e.touches || !touchState) return;
+        e.preventDefault();
+        if (touchState.mode === 'one' && e.touches.length === 1) {
+            const t = e.touches[0];
+            const dx = t.clientX - touchState.startX;
+            const dy = t.clientY - touchState.startY;
+            if (!touchState.moved && Math.hypot(dx, dy) > 4) {
+                touchState.moved = true;
+                if (badge) badge.classList.add('hidden');
+            }
+            if (touchState.moved) {
+                panFromDrag(dx, dy, touchState.bounds);
+            } else {
+                handlePointer(t.clientX, t.clientY);
+            }
+        } else if (touchState.mode === 'pinch' && e.touches.length >= 2) {
+            const t1 = e.touches[0];
+            const t2 = e.touches[1];
+            const curDist = Math.max(10, Math.hypot(t2.clientX - t1.clientX, t2.clientY - t1.clientY));
+            const midX = (t1.clientX + t2.clientX) / 2;
+            const midY = (t1.clientY + t2.clientY) / 2;
+            const rect = canvas.getBoundingClientRect();
+            if (!rect.width || !rect.height) return;
+
+            const factor = touchState.startDist / curDist;
+            const b = touchState.bounds;
+            const rx0 = (touchState.startMidX - rect.left) / rect.width;
+            const ry0 = (touchState.startMidY - rect.top) / rect.height;
+            const rx1 = (midX - rect.left) / rect.width;
+            const ry1 = (midY - rect.top) / rect.height;
+
+            const xSpan = b.xMax - b.xMin;
+            const ySpan = b.yMax - b.yMin;
+            const anchorX = b.xMin + rx0 * xSpan;
+            const anchorY = b.yMax - ry0 * ySpan;
+            const newXSpan = xSpan * factor;
+            const newYSpan = ySpan * factor;
+            const newXMin = anchorX - rx1 * newXSpan;
+            const newYMax = anchorY + ry1 * newYSpan;
+            applyGraphViewportBounds(newXMin, newXMin + newXSpan, newYMax - newYSpan, newYMax);
+        }
+    }, { passive: false });
+
+    const endTouch = (e) => {
+        if (!e.touches || e.touches.length === 0) {
+            touchState = null;
+            clearPointer();
+        } else if (e.touches.length === 1) {
+            const bounds = getBounds();
+            const t = e.touches[0];
+            touchState = bounds ? { mode: 'one', startX: t.clientX, startY: t.clientY, moved: true, bounds } : null;
+        }
+    };
+    canvas.addEventListener('touchend', endTouch);
+    canvas.addEventListener('touchcancel', endTouch);
 }
 
 function evalGraphExpr(expr, x, params = {}, angleMode = 'RAD') {
@@ -3716,6 +4098,8 @@ function drawGraphScene(state, crosshair) {
     const dpr = window.devicePixelRatio || 1;
     const w = (wrapper && wrapper.clientWidth > 50) ? wrapper.clientWidth : state.w;
     const h = (wrapper && wrapper.clientHeight > 50) ? wrapper.clientHeight : state.h;
+    state.w = w;
+    state.h = h;
     canvas.width = w * dpr;
     canvas.height = h * dpr;
     canvas.style.width = w + 'px';

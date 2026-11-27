@@ -11,6 +11,7 @@
 const fs = require('fs');
 const path = require('path');
 const assert = require('assert');
+const vm = require('vm');
 
 const ROOT = __dirname;
 console.log('=== Math-Engine-AZ Mobile v1.0.0 Verification Suite ===\n');
@@ -377,6 +378,9 @@ it('app.js loads cleanly in VM and verifies Smart Parens, GraphingHub parameter 
         Error,
         setTimeout,
         clearTimeout,
+        setInterval,
+        clearInterval,
+        requestAnimationFrame: (cb) => setTimeout(cb, 0),
         addEventListener: () => {},
         dispatchEvent: () => {},
         localStorage: {
@@ -450,6 +454,205 @@ it('app.js loads cleanly in VM and verifies Smart Parens, GraphingHub parameter 
     sandbox.GraphingHub.removeExpressionRow(addedId);
     assert.strictEqual(sandbox.GraphingHub.state.functions.length, 1);
     assert.strictEqual(elementsById.graphParametersPanel.classList.contains('hidden'), true, 'Parameter panel hides when parameter row removed');
+
+    // Fullscreen graph toggle & Escape exit must preserve calculator expression
+    VisualMathEditor.clear();
+    sandbox.handleCalcButton('num', '4');
+    sandbox.handleCalcButton('num', '2');
+    assert.strictEqual(sandbox.setGraphFullscreen(true), true);
+    assert.strictEqual(elementsById.rightWorkspaceCard.classList.contains('is-graph-fullscreen'), true);
+    assert.strictEqual(sandbox.document.body.classList.contains('graph-fullscreen-open'), true);
+    assert.strictEqual(elementsById['graph-fullscreen-btn'].classList.contains('is-active'), true);
+
+    (docListeners.keydown || []).forEach(fn => fn({ key: 'Escape', preventDefault: () => {}, stopPropagation: () => {} }));
+    assert.strictEqual(elementsById.rightWorkspaceCard.classList.contains('is-graph-fullscreen'), false, 'Escape must exit graph fullscreen');
+    assert.strictEqual(sandbox.document.body.classList.contains('graph-fullscreen-open'), false);
+    assert.strictEqual(VisualMathEditor.serialize(), '42', 'Escape exiting fullscreen must not wipe calculator input');
+
+    // Viewport pan/zoom bounds helper updates graphRenderState
+    sandbox.plotGraphingHub(true);
+    sandbox.applyGraphViewportBounds(-5, 5, -8, 8);
+    const rs = vm.runInNewContext('graphRenderState', sandbox);
+    assert.strictEqual(rs.xMin, -5);
+    assert.strictEqual(rs.xMax, 5);
+    assert.strictEqual(rs.yMin, -8);
+    assert.strictEqual(rs.yMax, 8);
+});
+
+// -----------------------------------------------------------------------------
+// 7. UX Polish v1.0.1: Labs Label Removal, Hold-to-Delete & Fullscreen Graph
+// -----------------------------------------------------------------------------
+console.log('\n[7] UX Polish: Labs Removal, Hold-to-Delete & Fullscreen Graph');
+
+it('Labs text and LABS pill badge are removed across HTML, i18n, and CSS while keeping Advanced Features toggle', () => {
+    assert.ok(!html.includes('(Labs)'), 'Visible (Labs) text must be removed from index.html');
+    assert.ok(!html.includes('labs-pill-badge') && !html.includes('>LABS<'), 'LABS pill badge must be removed from index.html');
+    assert.ok(html.includes('id="labsSettingsCard"') && html.includes('id="labsGuideToggle"'), 'Advanced Features toggle card must stay intact');
+
+    assert.strictEqual(I18n.translations.az.labsSectionTitle, 'Təkmilləşmiş Xüsusiyyətlər');
+    assert.strictEqual(I18n.translations.en.labsSectionTitle, 'Advanced Features');
+    assert.ok(!('labsBadge' in I18n.translations.az) && !('labsBadge' in I18n.translations.en), 'labsBadge key must be removed');
+    assert.ok(!css.includes('.labs-pill-badge'), '.labs-pill-badge style rule must be removed from style.css');
+});
+
+it('Fullscreen toggle button, overlay CSS, and canvas touch/mouse pan-zoom handlers are wired', () => {
+    assert.ok(html.includes('id="graph-fullscreen-btn"'), 'Graph zoom toolbar must include #graph-fullscreen-btn');
+    assert.ok(html.includes('class="graph-fs-icon icon-expand"') && html.includes('class="graph-fs-icon icon-collapse"'), 'Expand and collapse SVG icons must exist');
+    assert.ok(css.includes('.visual-model-card.is-graph-fullscreen') && css.includes('body.graph-fullscreen-open'), 'Fullscreen CSS rules must exist');
+    assert.ok(css.includes('touch-action: none'), '#graphCanvas must disable conflicting browser touch scrolling');
+    assert.ok(css.includes('.calc-key.key-backspace') && css.includes('user-select: none'), 'Backspace key must suppress text selection on long-press');
+    assert.ok(appJs.includes('initGraphFullscreen') && appJs.includes('applyGraphViewportBounds'), 'Fullscreen and bounds helpers must exist in app.js');
+});
+
+it('Hold-to-delete on backspace performs single delete on tap and repeats at 75ms after 400ms hold', () => {
+    // Deterministic fake timer clock to verify 400ms hold + 75ms repeat + no double-delete on click
+    let now = 0;
+    let nextTimerId = 1;
+    const timers = new Map();
+    const fakeSetTimeout = (cb, ms = 0) => {
+        const id = nextTimerId++;
+        timers.set(id, { cb, at: now + ms, interval: null });
+        return id;
+    };
+    const fakeClearTimeout = (id) => timers.delete(id);
+    const fakeSetInterval = (cb, ms = 75) => {
+        const id = nextTimerId++;
+        timers.set(id, { cb, at: now + ms, interval: ms });
+        return id;
+    };
+    const fakeClearInterval = (id) => timers.delete(id);
+    const advanceTimersBy = (ms) => {
+        const target = now + ms;
+        while (true) {
+            let earliest = null;
+            for (const [id, t] of timers.entries()) {
+                if (t.at <= target && (!earliest || t.at < earliest.t.at)) {
+                    earliest = { id, t };
+                }
+            }
+            if (!earliest) break;
+            now = earliest.t.at;
+            if (earliest.t.interval !== null) {
+                earliest.t.at = now + earliest.t.interval;
+            } else {
+                timers.delete(earliest.id);
+            }
+            earliest.t.cb();
+        }
+        now = target;
+    };
+
+    const mkBtn = (action) => {
+        const listeners = {};
+        const cls = new Set(['calc-key', 'key-del', 'key-backspace']);
+        return {
+            dataset: { action },
+            classList: {
+                add: (c) => cls.add(c),
+                remove: (c) => cls.delete(c),
+                contains: (c) => cls.has(c)
+            },
+            addEventListener: (ev, cb) => { listeners[ev] = listeners[ev] || []; listeners[ev].push(cb); },
+            closest: () => null,
+            dispatch: (ev, payload = {}) => (listeners[ev] || []).forEach(fn => fn({ pointerType: 'touch', button: 0, target: { closest: () => null }, ...payload }))
+        };
+    };
+
+    const basicBackspace = mkBtn('backspace');
+    basicBackspace.closest = () => basicBackspace;
+    const btnsListeners = {};
+    const btnsEl = {
+        addEventListener: (ev, cb) => { btnsListeners[ev] = btnsListeners[ev] || []; btnsListeners[ev].push(cb); },
+        querySelectorAll: () => [basicBackspace],
+        click: (btn) => (btnsListeners.click || []).forEach(fn => fn({ target: { closest: (sel) => sel === '#calcKeyPopover' ? null : btn } }))
+    };
+
+    const storage = {};
+    const docListeners = {};
+    const makeSimpleEl = (id) => {
+        const cls = new Set();
+        return {
+            id, value: '', textContent: '', innerHTML: '', checked: false, dataset: {}, style: {},
+            parentElement: { classList: { contains: () => true }, clientWidth: 400, clientHeight: 300 },
+            classList: { add: (...c) => c.forEach(x => cls.add(x)), remove: (...c) => c.forEach(x => cls.delete(x)), toggle: (c, f) => { const n = typeof f === 'boolean' ? f : !cls.has(c); if (n) cls.add(c); else cls.delete(c); return n; }, contains: (c) => cls.has(c) },
+            addEventListener: () => {}, appendChild: () => {}, setAttribute: () => {}, querySelector: () => null, querySelectorAll: () => [], closest: () => null, focus: () => {},
+            getContext: () => ({ scale: () => {}, fillRect: () => {}, beginPath: () => {}, moveTo: () => {}, lineTo: () => {}, stroke: () => {}, fillText: () => {}, arc: () => {}, fill: () => {}, save: () => {}, restore: () => {}, setLineDash: () => {}, measureText: () => ({ width: 40 }) })
+        };
+    };
+    const els = {
+        calcButtons: btnsEl,
+        calcExpression: makeSimpleEl('calcExpression'),
+        calcResult: makeSimpleEl('calcResult'),
+        graphCanvas: makeSimpleEl('graphCanvas')
+    };
+
+    const sb = {
+        console, Math, Number, String, Boolean, Array, Object, JSON, Date, RegExp, Error,
+        setTimeout: fakeSetTimeout, clearTimeout: fakeClearTimeout,
+        setInterval: fakeSetInterval, clearInterval: fakeClearInterval,
+        requestAnimationFrame: (cb) => fakeSetTimeout(cb, 0),
+        addEventListener: () => {}, dispatchEvent: () => {},
+        localStorage: { getItem: (k) => (k in storage ? storage[k] : null), setItem: (k, v) => { storage[k] = String(v); }, removeItem: (k) => { delete storage[k]; } },
+        sessionStorage: { getItem: () => null, setItem: () => {} },
+        navigator: { onLine: true, vibrate: () => {} },
+        matchMedia: () => ({ matches: false, addEventListener: () => {} }),
+        MathCore: require(path.join(ROOT, 'js/math-core.js')),
+        VisualMathEditor,
+        I18n,
+        GuideBot: require(path.join(ROOT, 'js/guide-bot.js')),
+        VisualCharts: require(path.join(ROOT, 'js/visual-charts.js')),
+        StepSolver: require(path.join(ROOT, 'js/step-solver.js')),
+        document: {
+            documentElement: { classList: makeSimpleEl().classList, lang: 'az' },
+            body: { ...makeSimpleEl('body'), contains: () => true },
+            createElement: (tag) => makeSimpleEl(tag),
+            getElementById: (id) => els[id] || (els[id] = makeSimpleEl(id)),
+            querySelector: () => null,
+            querySelectorAll: () => [],
+            addEventListener: (ev, cb) => { docListeners[ev] = docListeners[ev] || []; docListeners[ev].push(cb); }
+        },
+        getComputedStyle: () => ({ getPropertyValue: () => '#4F46E5' })
+    };
+    sb.window = sb;
+    sb.self = sb;
+
+    vm.runInNewContext(appJs, sb, { filename: 'app.js' });
+    (docListeners.DOMContentLoaded || []).forEach(fn => fn());
+
+    // 1. Short tap deletes exactly ONCE (even when click follows pointerup)
+    VisualMathEditor.clear();
+    '12345'.split('').forEach(d => sb.handleCalcButton('num', d));
+    assert.strictEqual(VisualMathEditor.serialize(), '12345');
+
+    basicBackspace.dispatch('pointerdown');
+    advanceTimersBy(100);
+    basicBackspace.dispatch('pointerup');
+    btnsEl.click(basicBackspace);
+    assert.strictEqual(VisualMathEditor.serialize(), '1234', 'Short tap + synthetic click must only delete 1 char');
+    advanceTimersBy(100);
+
+    // 2. Hold 400ms + 3 * 75ms deletes initial char (1) + 400ms step (1) + 2 repeats (wait: 400 + 150 = 4 chars)
+    VisualMathEditor.clear();
+    '987654321'.split('').forEach(d => sb.handleCalcButton('num', d));
+    basicBackspace.dispatch('pointerdown'); // deletes '1' immediately -> '98765432'
+    assert.strictEqual(VisualMathEditor.serialize(), '98765432');
+    advanceTimersBy(400); // fires holdTimer -> deletes '2' -> '9876543', starts 75ms repeat
+    assert.strictEqual(VisualMathEditor.serialize(), '9876543');
+    assert.strictEqual(basicBackspace.classList.contains('is-repeating'), true);
+    advanceTimersBy(225); // 3 * 75ms -> deletes '3', '4', '5' -> '9876'
+    assert.strictEqual(VisualMathEditor.serialize(), '9876');
+
+    basicBackspace.dispatch('pointerleave');
+    assert.strictEqual(basicBackspace.classList.contains('is-repeating'), false);
+    advanceTimersBy(300); // no further deletes after pointerleave
+    assert.strictEqual(VisualMathEditor.serialize(), '9876', 'Repeat must stop on pointerleave');
+
+    // 3. Holding until empty stops cleanly without errors
+    basicBackspace.dispatch('pointerdown'); // '987'
+    advanceTimersBy(800);
+    assert.strictEqual(VisualMathEditor.isEmpty(), true, 'Continuous hold must empty expression cleanly');
+    assert.strictEqual(basicBackspace.classList.contains('is-repeating'), false, 'Repeat state clears automatically once empty');
+    basicBackspace.dispatch('pointerup');
 });
 
 console.log(`\n========================================`);
