@@ -1,13 +1,21 @@
-# 📱 Math-Engine-AZ-Mobile (`Mobile v1.0.0` — Standalone Android Application)
+# 📱 Math-Engine-AZ-Mobile (`Mobile v1.1.0` — Standalone Android Application)
 
 > [!IMPORTANT]
-> **Müstəqil Android Tətbiqi (`Math-Engine-AZ-Mobile`):** Layihə `v3.6.0` veb mərhələsindən tam müstəqil **Android tətbiqinə (`Mobile v1.0.0`)** keçid edib və [SabirliUgur/Math-Engine-AZ-Mobile](https://github.com/SabirliUgur/Math-Engine-AZ-Mobile) repozitoriyasında saxlanılır. Bütün riyazi mühərriklər (MathCore, VisualMathEditor, StepSolver, VisualCharts, GuideBot) 100% oflayn şəkildə **Capacitor** ilə paketlənir.
+> **Müstəqil Android Tətbiqi (`Math-Engine-AZ-Mobile`):** Layihə `v3.6.0` veb mərhələsindən tam müstəqil **Android tətbiqinə (`Mobile v1.1.0`)** keçid edib və [SabirliUgur/Math-Engine-AZ-Mobile](https://github.com/SabirliUgur/Math-Engine-AZ-Mobile) repozitoriyasında saxlanılır. Bütün riyazi mühərriklər (MathCore, VisualMathEditor, StepSolver, VisualCharts, GuideBot) 100% oflayn şəkildə **Capacitor** ilə paketlənir.
 
 Müasir mobil klaviatura (ağıllı mötərizələr, uzun basış menyuları, yuva naviqasiyası), Windows Calculator üslublu çoxfunksiyalı **Qrafik (`Graphing`)** mərkəzi (`Funksiyalar`, `Koordinatlar Metodu`, `Müstəvi Vektorları`), dinamik parametr slayderləri, **Labs** ayarları, səlis səhifə keçidləri və 100% oflayn riyazi hesablamalı ikidilli (`Azərbaycan / English`) **Android Riyazi Mühərriki**.
 
 [![Platforma](https://img.shields.io/badge/Platforma-Android%20(Capacitor)-3DDC84?style=for-the-badge&logo=android&logoColor=white)](capacitor.config.json)
-[![Versiya](https://img.shields.io/badge/Versiya-Mobile%20v1.0.0-6366f1?style=for-the-badge)](CHANGELOG.md)
+[![Versiya](https://img.shields.io/badge/Versiya-Mobile%20v1.1.0-6366f1?style=for-the-badge)](CHANGELOG.md)
 [![Lisenziya](https://img.shields.io/badge/Lisenziya-MIT-green?style=for-the-badge)](LICENSE)
+
+---
+
+## ✨ Mobile v1.1.0 Yenilikləri
+- **Tam Hündürlüklü Kalkulyator & Şərti `Həll Addımları`**: `Həll Addımları` kartı açılışda, yazarkən və `C` basıldıqda gizli saxlanılır, yalnız `=` basıldıqda açılır; kalkulyator kartı `100dvh` boyunca tam ekran hündürlüyünə yayılır.
+- **Aşağı Kontrastlı İkidilli Ekran Placeholder-i**: Boş displeydə `0` əvəzinə AZ (`"Bir riyazi misal daxil edin..."`) və EN (`"Enter a math expression..."`) placeholder göstərilir.
+- **Doğma Android Haptics / Vibrasiya**: `AndroidManifest.xml`-ə `VIBRATE` icazəsi və Capacitor `Haptics` + `navigator.vibrate` dəstəyi əlavə edildi.
+- **Slide-to-Select Popover & Displey Swipe**: `( )` və `□/□` popoverlərində sürüşdürərək seçim və displey üzərində üfüqi swipe ilə kursor naviqasiyası (`18px`).
 
 ---
 

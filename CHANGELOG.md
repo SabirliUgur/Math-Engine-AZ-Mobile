@@ -7,6 +7,17 @@ Format [Keep a Changelog](https://keepachangelog.com/az/1.0.0/) standartına və
 
 ---
 
+## [Mobile v1.1.0] - 2026-11-28 — "Full-Height Calculator, Conditional Steps, Bilingual Placeholder & Native Android Haptics"
+
+### 📱 Mobil UX, Düzüm və Jest Təkmilləşdirmələri (`Mobile v1.1.0`)
+- **Tam Hündürlüklü Kalkulyator və Şərti `Həll Addımları`**: `Həll Addımları` kartı açılışda, ifadə yazarkən və `C` basıldıqda gizli saxlanılır, yalnız `=` basılaraq düzgün ifadə hesablandıqda görünür; kalkulyator kartı `100dvh` boyunca ekranın aşağı kənarına qədər yayılır.
+- **Aşağı Kontrastlı İkidilli Ekran Placeholder-i**: Boş displeydə `0` əvəzinə AZ (`"Bir riyazi misal daxil edin..."`) və EN (`"Enter a math expression..."`) placeholder göstərilir.
+- **Doğma Android Vibrasiya / Haptic Dəstəyi**: `AndroidManifest.xml`-ə `android.permission.VIBRATE` icazəsi əlavə edildi; `triggerHaptic()` Capacitor `Haptics` plagini və `navigator.vibrate(18)` dəstəyi ilə yeniləndi.
+- **Slide-to-Select Popover və Displey Swipe**: `( )` və `□/□` popoverlərində sürüşdürərək seçim və kalkulyator displeyində üfüqi sürüşdürmə ilə yuva kursoru naviqasiyası (`18px` addımla) əlavə edildi.
+- **Başlıq Təmizliyi**: Yuxarı başlıq zolağından versiya nişanı çıxarıldı, `Parametrlər → Sistem Məlumatı` `Mobile v1.1.0` (`versionCode 2`) olaraq yeniləndi.
+
+---
+
 ## [Mobile v1.0.0] - 2026-11-27 — "Standalone Android Application (Capacitor), Mobile Keypad & Graphing Hub"
 
 ### 📱 Platforma Keçidi & Versiya Sıfırlanması (`Mobile v1.0.0`)
