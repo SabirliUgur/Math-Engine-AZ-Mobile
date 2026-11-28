@@ -11,7 +11,6 @@ Desktop.ini
 
 # Node & Capacitor build artifacts
 node_modules/
-package-lock.json
 www/
 android/.gradle/
 android/app/build/
