@@ -27,14 +27,27 @@
             tabAnalysis: "Analiz",
             tabGraphing: "Qrafik",
             tabStatistics: "Statistika",
+            tabFormulas: "Düsturlar",
             tabSettings: "Parametrlər",
 
-            // Sidebar History
+            // Sidebar History & Smart Worksheet
             historyTitle: "Tarixçə",
             historyExport: "İxrac (.json)",
             historyClear: "Təmizlə",
             historyEmpty: "Hələ hesablama yoxdur",
             historyInsertTitle: "Klikləyin: Nəticəni daxil edin",
+            historySelectWorksheetTitle: "Konspekt Seç (2–6 misal)",
+            historyPinTitle: "Bərkit / Bərkidilməni çıxar",
+            historyLabelTitle: "Qeyd / başlıq əlavə et",
+            historyLabelModalTitle: "Hesablama Qeydi / Adı",
+            historyLabelPlaceholder: "Məs: DİM Sınaq №4 — Sual 18",
+            historyLabelSave: "Yadda saxla",
+            worksheetShareLabel: "Konspekt Paylaş",
+
+            // Smart Formula Hub
+            secFormulasTitle: "Ağıllı Düstur Mərkəzi",
+            secFormulasSubtitle: "100% oflayn ikidilli kurikulum düsturları — redaktora hazır şablonlar və modullar",
+            formulaSearchPlaceholder: "Düstur, teorem və ya mövzu axtar...",
 
             // Calculator
             modeBesit: "Bəsit",
@@ -118,7 +131,7 @@
             hapticEnabled: "Aktiv",
             hapticDisabled: "Deaktiv",
             hapticNote: "Vibrasiya dəstəklənən mobil brauzerlərdə (Android Chrome, Samsung Internet) işləyir, masaüstü və iOS Safari cihazlarında nəzərə alınmır.",
-            versionInfo: "Mobile v1.3.0 · Android Tətbiqi (Capacitor)",
+            versionInfo: "Mobile v1.4.0 · Android Tətbiqi (Capacitor)",
 
             // Advanced Features Section
             labsSectionTitle: "Təkmilləşmiş Xüsusiyyətlər",
@@ -131,18 +144,18 @@
             sysInfoSubtitle: "Android mobil mühərriki və cihaz konfiqurasiyası",
             appVersionLabel: "Tətbiq Versiyası",
             appVersion: "Tətbiq Versiyası",
-            appVersionVal: "Mobile v1.3.0 (Android Capacitor)",
+            appVersionVal: "Mobile v1.4.0 (Android Capacitor)",
             pwaCacheLabel: "Oflayn Keş Statusu",
             pwaCacheStatus: "Oflayn Keş Statusu",
-            pwaCacheActive: "Oflayn Hazır (Mobile v1.3.0)",
-            mobileUpdatesNote: "Veb-only yeniləmələr dayandırılıb — müstəqil Android tətbiqi (Mobile v1.3.0).",
+            pwaCacheActive: "Oflayn Hazır (Mobile v1.4.0)",
+            mobileUpdatesNote: "Veb-only yeniləmələr dayandırılıb — müstəqil Android tətbiqi (Mobile v1.4.0).",
             updateCheckerTitle: "Android Yeniləmə Yoxlayıcısı",
             updateCheckerDesc: "Onlayn olduqda GitHub Releases üzərindən yeni .apk buraxılışlarını yoxlayın",
             updateCheckBtn: "Yeniləməni yoxla",
             updateChecking: "Yoxlanılır...",
             updateOffline: "Şəbəkə bağlantısı yoxdur (Oflayn).",
-            updateNoRelease: "Hələ GitHub .apk buraxılışı dərc olunmayıb — Mobile v1.3.0 aktivdir.",
-            updateLatest: "Ən son versiyadan istifadə edirsiniz (Mobile v1.3.0).",
+            updateNoRelease: "Hələ GitHub .apk buraxılışı dərc olunmayıb — Mobile v1.4.0 aktivdir.",
+            updateLatest: "Ən son versiyadan istifadə edirsiniz (Mobile v1.4.0).",
             updateAvailable: "Yeni versiya mövcuddur:",
             updateDownloadApk: "İndi Yenilə",
             otaUpdateTitle: "Tətbiq Yenilənir",
@@ -345,14 +358,27 @@
             tabAnalysis: "Calculus",
             tabGraphing: "Graphing",
             tabStatistics: "Statistics",
+            tabFormulas: "Formulas",
             tabSettings: "Settings",
 
-            // Sidebar History
+            // Sidebar History & Smart Worksheet
             historyTitle: "History",
             historyExport: "Export (.json)",
             historyClear: "Clear",
             historyEmpty: "No calculations yet",
             historyInsertTitle: "Click to insert result",
+            historySelectWorksheetTitle: "Select Worksheet (2–6 items)",
+            historyPinTitle: "Pin / Unpin item",
+            historyLabelTitle: "Add note / label",
+            historyLabelModalTitle: "Calculation Label / Note",
+            historyLabelPlaceholder: "Ex: Exam #4 — Question 18",
+            historyLabelSave: "Save",
+            worksheetShareLabel: "Share Worksheet",
+
+            // Smart Formula Hub
+            secFormulasTitle: "Smart Formula Hub",
+            secFormulasSubtitle: "100% offline bilingual curriculum formulas — ready AST templates and modules",
+            formulaSearchPlaceholder: "Search formula, theorem, or topic...",
 
             // Calculator
             modeBesit: "Basic",
@@ -436,7 +462,7 @@
             hapticEnabled: "Enabled",
             hapticDisabled: "Disabled",
             hapticNote: "Haptic feedback works on supported mobile browsers (Android Chrome, Samsung Internet) and is safely ignored on desktop and iOS Safari.",
-            versionInfo: "Mobile v1.3.0 · Standalone Android App (Capacitor)",
+            versionInfo: "Mobile v1.4.0 · Standalone Android App (Capacitor)",
 
             // Advanced Features Section
             labsSectionTitle: "Advanced Features",
@@ -449,18 +475,18 @@
             sysInfoSubtitle: "Android mobile runtime and device configuration",
             appVersionLabel: "Application Version",
             appVersion: "Application Version",
-            appVersionVal: "Mobile v1.3.0 (Android Capacitor)",
+            appVersionVal: "Mobile v1.4.0 (Android Capacitor)",
             pwaCacheLabel: "Offline Cache Status",
             pwaCacheStatus: "Offline Cache Status",
-            pwaCacheActive: "Offline Ready (Mobile v1.3.0)",
-            mobileUpdatesNote: "Web-only updates paused — standalone Android App (Mobile v1.3.0).",
+            pwaCacheActive: "Offline Ready (Mobile v1.4.0)",
+            mobileUpdatesNote: "Web-only updates paused — standalone Android App (Mobile v1.4.0).",
             updateCheckerTitle: "Android Release Checker",
             updateCheckerDesc: "Check GitHub Releases for newer .apk builds when online",
             updateCheckBtn: "Check for Updates",
             updateChecking: "Checking...",
             updateOffline: "No internet connection (Offline).",
-            updateNoRelease: "No GitHub .apk releases published yet — running Mobile v1.3.0.",
-            updateLatest: "You are on the latest release (Mobile v1.3.0).",
+            updateNoRelease: "No GitHub .apk releases published yet — running Mobile v1.4.0.",
+            updateLatest: "You are on the latest release (Mobile v1.4.0).",
             updateAvailable: "New version available:",
             updateDownloadApk: "Update Now",
             otaUpdateTitle: "Updating App",

@@ -1097,43 +1097,126 @@
     const HistoryStore = {
         lastResult: 0,
 
+        normalizeEntry: function (entry) {
+            if (!entry || typeof entry !== 'object') return null;
+            return {
+                ...entry,
+                id: String(entry.id !== undefined ? entry.id : (Date.now() + '-' + Math.random().toString(36).substr(2, 5))),
+                type: entry.type || 'Kalkulyator',
+                expression: String(entry.expression || ''),
+                result: String(entry.result !== undefined ? entry.result : ''),
+                time: entry.time || '',
+                pinned: Boolean(entry.pinned),
+                label: typeof entry.label === 'string' ? entry.label : ''
+            };
+        },
+
+        sortEntries: function (list) {
+            if (!Array.isArray(list)) return [];
+            const normalized = list.map(item => this.normalizeEntry(item)).filter(Boolean);
+            return normalized.sort((a, b) => (b.pinned ? 1 : 0) - (a.pinned ? 1 : 0));
+        },
+
+        saveAll: function (list) {
+            const sorted = this.sortEntries(list);
+            try {
+                if (typeof localStorage !== 'undefined') {
+                    localStorage.setItem(HISTORY_STORAGE_KEY, JSON.stringify(sorted));
+                }
+            } catch (err) {
+                console.error('History save error:', err);
+            }
+            return sorted;
+        },
+
         getAll: function () {
             try {
                 if (typeof localStorage === 'undefined') return [];
                 const data = localStorage.getItem(HISTORY_STORAGE_KEY);
-                return data ? JSON.parse(data) : [];
+                const parsed = data ? JSON.parse(data) : [];
+                return this.sortEntries(parsed);
             } catch {
                 return [];
             }
         },
 
-        add: function (type, expression, result) {
+        add: function (type, expression, result, options = {}) {
             try {
-                const history = this.getAll();
+                const rawList = this.getAll();
                 const numResult = typeof result === 'number' ? result : parseFloat(result);
                 if (!isNaN(numResult)) {
                     this.setAns(numResult);
                 }
 
-                const entry = {
+                const entry = this.normalizeEntry({
                     id: Date.now() + '-' + Math.random().toString(36).substr(2, 5),
                     type: type || 'Kalkulyator',
                     expression: String(expression),
                     result: String(result),
-                    time: new Date().toLocaleTimeString('az')
-                };
+                    time: new Date().toLocaleTimeString('az'),
+                    pinned: Boolean(options && options.pinned),
+                    label: (options && typeof options.label === 'string') ? options.label.trim() : ''
+                });
 
-                history.unshift(entry);
-                if (history.length > MAX_HISTORY_ENTRIES) {
-                    history.pop();
+                const unpinned = rawList.filter(e => !e.pinned);
+                const pinned = rawList.filter(e => e.pinned);
+                if (entry.pinned) {
+                    pinned.unshift(entry);
+                } else {
+                    unpinned.unshift(entry);
+                }
+                while (pinned.length + unpinned.length > MAX_HISTORY_ENTRIES && unpinned.length > 0) {
+                    unpinned.pop();
+                }
+                while (pinned.length + unpinned.length > MAX_HISTORY_ENTRIES && pinned.length > 0) {
+                    pinned.pop();
                 }
 
-                if (typeof localStorage !== 'undefined') {
-                    localStorage.setItem(HISTORY_STORAGE_KEY, JSON.stringify(history));
-                }
+                this.saveAll([...pinned, ...unpinned]);
                 return entry;
             } catch (err) {
                 console.error('History save error:', err);
+                return null;
+            }
+        },
+
+        togglePin: function (id) {
+            try {
+                const targetId = String(id);
+                const list = this.getAll();
+                const idx = list.findIndex(item => String(item.id) === targetId);
+                if (idx < 0) return null;
+                const updated = { ...list[idx], pinned: !list[idx].pinned };
+                list.splice(idx, 1);
+                if (updated.pinned) {
+                    list.unshift(updated);
+                } else {
+                    const firstUnpinned = list.findIndex(item => !item.pinned);
+                    if (firstUnpinned >= 0) {
+                        list.splice(firstUnpinned, 0, updated);
+                    } else {
+                        list.push(updated);
+                    }
+                }
+                this.saveAll(list);
+                return updated;
+            } catch (err) {
+                console.error('History togglePin error:', err);
+                return null;
+            }
+        },
+
+        setLabel: function (id, label) {
+            try {
+                const targetId = String(id);
+                const list = this.getAll();
+                const idx = list.findIndex(item => String(item.id) === targetId);
+                if (idx < 0) return null;
+                list[idx] = { ...list[idx], label: String(label || '').trim() };
+                this.saveAll(list);
+                return list[idx];
+            } catch (err) {
+                console.error('History setLabel error:', err);
                 return null;
             }
         },

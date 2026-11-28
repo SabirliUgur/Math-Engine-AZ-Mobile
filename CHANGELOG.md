@@ -7,6 +7,23 @@ Format [Keep a Changelog](https://keepachangelog.com/az/1.0.0/) standartına və
 
 ---
 
+## [Mobile v1.4.0] - 2026-11-28 — "Smart Formula Hub, Pinned History & Worksheet Export, and GitHub Actions APK/AAB CI"
+
+### 📚 Ağıllı Düstur Mərkəzi (`js/formula-hub.js` & Yan Menyu)
+- **Yeni `Düsturlar` Bölməsi**: Sürüşən yan menyuda (`☰`) alt zolaq əlavə etmədən yeni **`Düsturlar` (`Formulas`)** vərəqi yaradıldı.
+- **4 Kurikulum Kateqoriyası (100% Oflayn, AZ/EN)**: `Cəbr`, `Triqonometriya`, `Həndəsə` və `Analiz` üzrə 19 əsas düstur yığılı kəsrlər, köklər və real vaxt axtarış filtri ilə göstərilir.
+- **Redaktora AST Şablon Ötürməsi**: Düstur kartlarındakı **"Redaktora Ötür / Insert to Editor"** düyməsi `VisualMathEditor` daxilinə boş redaktə olunan parametr yuvaları (`□` əmsal qutuları) ilə hazır AST şablonu yükləyir; həndəsə/cəbr modul düsturları isə birbaşa uyğun alt-vərəqə və fiqura yönləndirir.
+
+### 📌 Ağıllı Tarixçə: Bərkitmə, Xüsusi Etiket & Çoxmisallı Konspekt PNG İxracı
+- **`MathCore.HistoryStore` Yeniləməsi**: Hər tarixçə elementi `pinned: boolean` və `label: string` sahələri ilə `localStorage`-də saxlanılır; bərkidilmiş elementlər siyahının yuxarısında sabit qalır.
+- **Bərkitmə & Qeyd Modalı**: Hər tarixçə sətrində ulduz/pin və qeyd (`✎`) düymələri əlavə edildi (məs. `"DİM Sınaq №4 — Sual 18"`).
+- **Konspekt PNG İxracı (`math-engine-worksheet.png`)**: `Konspekt Seç` rejimi ilə 2–6 misal seçib `2x` HiDPI brendli konspekt şəklini `@capacitor/share` ilə paylaşmaq mümkündür.
+
+### 🤖 Avtomatik GitHub Actions Release Pipeline (`.apk` & Play Store `.aab`)
+- `.github/workflows/android-release.yml` əlavə edildi: `v*` teqləri itələndikdə **Node 20**, **Java 17 (Temurin)**, **Android SDK** qurulur, `npm test` və `npm run cap:sync` icra olunur, `KEYSTORE_BASE64` ilə imzalanaraq həm **`app-release.apk`**, həm də Google Play Store üçün **`app-release.aab`** avtomatik GitHub Release-ə yüklənir (`versionCode 5`).
+
+---
+
 ## [Mobile v1.3.0] - 2026-11-28 — "Native Android Experience Pack: Offline PNG Share, WebView Performance Lock & Zero-Browser OTA"
 
 ### 📤 Oflayn PNG İxracı & Doğma Paylaşım (`@capacitor/share` + `@capacitor/filesystem`)

@@ -17,6 +17,9 @@ android/.gradle/
 android/app/build/
 android/build/
 android/local.properties
+android/app/release.jks
+android/keystore.properties
 android/capacitor-cordova-android-plugins/build/
+release-artifacts/
 *.apk
 *.aab

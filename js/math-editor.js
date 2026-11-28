@@ -85,6 +85,8 @@
                     } else if (item.type === 'nthroot') {
                         if (item.deg) getLinearSlots(item.deg, list);
                         if (item.radicand) getLinearSlots(item.radicand, list);
+                    } else if (item.type === 'box') {
+                        if (item.inner) getLinearSlots(item.inner, list);
                     }
                 }
             }
@@ -388,6 +390,137 @@
         }
 
         /**
+         * Insert an editable boxed coefficient/parameter slot (□)
+         */
+        function insertParamBox(hint = '') {
+            const slot = getActiveSlot();
+            const boxId = nextId('box');
+            const innerSlot = createSlot(`${boxId}_inner`, boxId, 'box');
+            innerSlot.hint = hint ? String(hint) : '';
+            slotsMap[innerSlot.id] = innerSlot;
+
+            const node = {
+                type: 'box',
+                id: boxId,
+                parentSlotId: slot.id,
+                inner: innerSlot,
+                hint: innerSlot.hint
+            };
+
+            slot.items.push(node);
+            activeSlotId = innerSlot.id;
+            render();
+            notifyChange();
+            return node;
+        }
+
+        function buildTemplateItems(targetSlot, items, firstEditableRef) {
+            if (!Array.isArray(items)) return;
+            for (const entry of items) {
+                if (typeof entry === 'string') {
+                    if (entry.length > 0) {
+                        const prev = targetSlot.items[targetSlot.items.length - 1];
+                        if (typeof prev === 'string') {
+                            targetSlot.items[targetSlot.items.length - 1] = prev + entry;
+                        } else {
+                            targetSlot.items.push(entry);
+                        }
+                    }
+                } else if (entry && typeof entry === 'object') {
+                    if (entry.kind === 'box') {
+                        const boxId = nextId('box');
+                        const innerSlot = createSlot(`${boxId}_inner`, boxId, 'box');
+                        innerSlot.hint = entry.hint ? String(entry.hint) : '';
+                        slotsMap[innerSlot.id] = innerSlot;
+                        if (entry.value) innerSlot.items.push(String(entry.value));
+                        if (!firstEditableRef.slotId && isSlotEmpty(innerSlot)) {
+                            firstEditableRef.slotId = innerSlot.id;
+                        }
+                        targetSlot.items.push({
+                            type: 'box',
+                            id: boxId,
+                            parentSlotId: targetSlot.id,
+                            inner: innerSlot,
+                            hint: innerSlot.hint
+                        });
+                    } else if (entry.kind === 'frac') {
+                        const fracId = nextId('frac');
+                        const numSlot = createSlot(`${fracId}_num`, fracId, 'num');
+                        const denSlot = createSlot(`${fracId}_den`, fracId, 'den');
+                        slotsMap[numSlot.id] = numSlot;
+                        slotsMap[denSlot.id] = denSlot;
+                        buildTemplateItems(numSlot, entry.num || [], firstEditableRef);
+                        buildTemplateItems(denSlot, entry.den || [], firstEditableRef);
+                        if (!firstEditableRef.slotId && isSlotEmpty(numSlot)) firstEditableRef.slotId = numSlot.id;
+                        if (!firstEditableRef.slotId && isSlotEmpty(denSlot)) firstEditableRef.slotId = denSlot.id;
+                        targetSlot.items.push({
+                            type: 'frac',
+                            id: fracId,
+                            parentSlotId: targetSlot.id,
+                            num: numSlot,
+                            den: denSlot
+                        });
+                    } else if (entry.kind === 'pow') {
+                        const powId = nextId('pow');
+                        const expSlot = createSlot(`${powId}_exp`, powId, 'exp');
+                        slotsMap[expSlot.id] = expSlot;
+                        buildTemplateItems(expSlot, entry.exp || [], firstEditableRef);
+                        if (!firstEditableRef.slotId && isSlotEmpty(expSlot)) firstEditableRef.slotId = expSlot.id;
+                        targetSlot.items.push({
+                            type: 'pow',
+                            id: powId,
+                            parentSlotId: targetSlot.id,
+                            exp: expSlot
+                        });
+                    } else if (entry.kind === 'sqrt') {
+                        const sqrtId = nextId('sqrt');
+                        const radSlot = createSlot(`${sqrtId}_radicand`, sqrtId, 'radicand');
+                        slotsMap[radSlot.id] = radSlot;
+                        buildTemplateItems(radSlot, entry.rad || [], firstEditableRef);
+                        if (!firstEditableRef.slotId && isSlotEmpty(radSlot)) firstEditableRef.slotId = radSlot.id;
+                        targetSlot.items.push({
+                            type: 'sqrt',
+                            id: sqrtId,
+                            parentSlotId: targetSlot.id,
+                            radicand: radSlot
+                        });
+                    } else if (entry.kind === 'nthroot') {
+                        const nthId = nextId('nthroot');
+                        const degSlot = createSlot(`${nthId}_deg`, nthId, 'deg');
+                        const radSlot = createSlot(`${nthId}_radicand`, nthId, 'radicand');
+                        slotsMap[degSlot.id] = degSlot;
+                        slotsMap[radSlot.id] = radSlot;
+                        buildTemplateItems(degSlot, entry.deg || [], firstEditableRef);
+                        buildTemplateItems(radSlot, entry.rad || [], firstEditableRef);
+                        if (!firstEditableRef.slotId && isSlotEmpty(degSlot)) firstEditableRef.slotId = degSlot.id;
+                        if (!firstEditableRef.slotId && isSlotEmpty(radSlot)) firstEditableRef.slotId = radSlot.id;
+                        targetSlot.items.push({
+                            type: 'nthroot',
+                            id: nthId,
+                            parentSlotId: targetSlot.id,
+                            deg: degSlot,
+                            radicand: radSlot
+                        });
+                    }
+                }
+            }
+        }
+
+        /**
+         * Clear current editor and inject a structured AST template with empty parameter slots.
+         */
+        function loadTemplate(templateItems) {
+            rootSlot.items = [];
+            slotsMap = { 'root': rootSlot };
+            const firstEditableRef = { slotId: null };
+            buildTemplateItems(rootSlot, templateItems, firstEditableRef);
+            activeSlotId = firstEditableRef.slotId || 'root';
+            render();
+            notifyChange();
+            return serialize();
+        }
+
+        /**
          * Atomic Deletion (DEL & Backspace)
          * Deletes multi-letter function prefixes atomically,
          * or unwraps/removes empty nested slots without leaving orphan syntax.
@@ -505,6 +638,7 @@
             if (node.exp) res.push(node.exp);
             if (node.deg) res.push(node.deg);
             if (node.radicand) res.push(node.radicand);
+            if (node.inner) res.push(node.inner);
             return res;
         }
 
@@ -655,6 +789,9 @@
                         const degStr = serializeSlot(item.deg).trim() || '2';
                         const radStr = serializeSlot(item.radicand).trim() || '0';
                         out += `nthRoot(${radStr}, ${degStr})`;
+                    } else if (item.type === 'box') {
+                        const boxStr = serializeSlot(item.inner).trim();
+                        if (boxStr) out += `(${boxStr})`;
                     }
                 }
             }
@@ -727,6 +864,12 @@
                                 </span>
                             </span>
                         `;
+                    } else if (item.type === 'box') {
+                        innerHtml += `
+                            <span class="vmath-box-node" data-node-id="${item.id}">
+                                ${renderSlotHtml(item.inner)}
+                            </span>
+                        `;
                     }
                 }
             }
@@ -738,7 +881,10 @@
 
             const slotTypeClass = ` vmath-${slot.slotType || 'box'}`;
             const activeClass = isActive ? ' is-active-slot' : '';
-            return `<span class="vmath-slot${slotTypeClass}${activeClass}" data-slot-id="${slot.id}" onclick="VisualMathEditor.setActiveSlot('${slot.id}', event)">${innerHtml}</span>`;
+            const hintAttr = (slot.hint && isSlotEmpty(slot))
+                ? ` data-hint="${String(slot.hint).replace(/"/g, '&quot;')}"`
+                : '';
+            return `<span class="vmath-slot${slotTypeClass}${activeClass}" data-slot-id="${slot.id}"${hintAttr} onclick="VisualMathEditor.setActiveSlot('${slot.id}', event)">${innerHtml}</span>`;
         }
 
         function renderHtml() {
@@ -769,6 +915,8 @@
             insertExponent,
             insertRadical,
             insertNthRoot,
+            insertParamBox,
+            loadTemplate,
             deleteAtomic,
             navigateLeft,
             navigateRight,
@@ -800,6 +948,8 @@
         insertExponent: defaultInstance.insertExponent,
         insertRadical: defaultInstance.insertRadical,
         insertNthRoot: defaultInstance.insertNthRoot,
+        insertParamBox: defaultInstance.insertParamBox,
+        loadTemplate: defaultInstance.loadTemplate,
         deleteAtomic: defaultInstance.deleteAtomic,
         navigateLeft: defaultInstance.navigateLeft,
         navigateRight: defaultInstance.navigateRight,

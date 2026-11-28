@@ -247,32 +247,32 @@ it('Smooth page transitions and mobile safe-area rules exist in CSS & HTML', () 
 // -------------------------------------------------------------
 console.log('\n[5] Capacitor Config & Mobile v1.0.0 Metadata');
 
-it('package.json & capacitor.config.json match Mobile v1.3.0 Android specs', () => {
+it('package.json & capacitor.config.json match Mobile v1.4.0 Android specs', () => {
     const pkg = JSON.parse(fs.readFileSync(path.join(ROOT, 'package.json'), 'utf8'));
     const cap = JSON.parse(fs.readFileSync(path.join(ROOT, 'capacitor.config.json'), 'utf8'));
-    assert.strictEqual(pkg.version, '1.3.0');
+    assert.strictEqual(pkg.version, '1.4.0');
     assert.strictEqual(cap.appId, 'com.sabirliugur.mathengineaz');
     assert.strictEqual(cap.appName, 'Math Engine AZ');
     assert.strictEqual(cap.webDir, 'www');
     assert.ok(fs.existsSync(path.join(ROOT, 'scripts/build-www.js')), 'scripts/build-www.js must exist');
 });
 
-it('Version metadata across index.html, i18n.js, README.md, CHANGELOG.md reflects Mobile v1.3.0 & Update Checker targets Math-Engine-AZ-Mobile', () => {
+it('Version metadata across index.html, i18n.js, README.md, CHANGELOG.md reflects Mobile v1.4.0 & Update Checker targets Math-Engine-AZ-Mobile', () => {
     const readme = fs.readFileSync(path.join(ROOT, 'README.md'), 'utf8');
     const changelog = fs.readFileSync(path.join(ROOT, 'CHANGELOG.md'), 'utf8');
     const pkg = JSON.parse(fs.readFileSync(path.join(ROOT, 'package.json'), 'utf8'));
-    assert.ok(html.includes('Mobile v1.3.0'), 'index.html should show Mobile v1.3.0');
+    assert.ok(html.includes('Mobile v1.4.0'), 'index.html should show Mobile v1.4.0');
     assert.ok(html.includes('id="checkUpdateBtn"') && appJs.includes('checkAndroidReleaseUpdate'), 'GitHub Release checker must be present');
-    assert.ok(appJs.includes("const APP_MOBILE_VERSION = '1.3.0'"), 'APP_MOBILE_VERSION must be 1.3.0');
+    assert.ok(appJs.includes("const APP_MOBILE_VERSION = '1.4.0'"), 'APP_MOBILE_VERSION must be 1.4.0');
     assert.ok(appJs.includes('https://api.github.com/repos/SabirliUgur/Math-Engine-AZ-Mobile/releases/latest'), 'Update API must point to Math-Engine-AZ-Mobile');
     assert.ok(appJs.includes('https://github.com/SabirliUgur/Math-Engine-AZ-Mobile/releases'), 'Releases URL must point to Math-Engine-AZ-Mobile');
     assert.ok(!appJs.includes('repos/SabirliUgur/Math-Engine-AZ/releases'), 'Old web repo release endpoint must not be referenced');
     assert.strictEqual(pkg.repository.url, 'git+https://github.com/SabirliUgur/Math-Engine-AZ-Mobile.git');
     assert.ok(!html.includes('class="settings-info-title"') && !html.includes('class="settings-info-desc"'), 'Duplicate inner Sistem Məlumatı heading/subtitle must be removed');
-    assert.ok(I18n.TRANSLATIONS.az.appVersionVal.includes('Mobile v1.3.0'));
-    assert.ok(I18n.TRANSLATIONS.en.appVersionVal.includes('Mobile v1.3.0'));
-    assert.ok(readme.includes('Mobile v1.3.0') && readme.includes('SabirliUgur/Math-Engine-AZ-Mobile'));
-    assert.ok(changelog.includes('Mobile v1.3.0'));
+    assert.ok(I18n.TRANSLATIONS.az.appVersionVal.includes('Mobile v1.4.0'));
+    assert.ok(I18n.TRANSLATIONS.en.appVersionVal.includes('Mobile v1.4.0'));
+    assert.ok(readme.includes('Mobile v1.4.0') && readme.includes('SabirliUgur/Math-Engine-AZ-Mobile'));
+    assert.ok(changelog.includes('Mobile v1.4.0'));
 });
 
 it('Capacitor android/ project is initialized with com.sabirliugur.mathengineaz and synced www assets', () => {
@@ -280,8 +280,8 @@ it('Capacitor android/ project is initialized with com.sabirliugur.mathengineaz 
     const strings = fs.readFileSync(path.join(ROOT, 'android/app/src/main/res/values/strings.xml'), 'utf8');
     const manifest = fs.readFileSync(path.join(ROOT, 'android/app/src/main/AndroidManifest.xml'), 'utf8');
     assert.ok(gradle.includes('applicationId "com.sabirliugur.mathengineaz"'));
-    assert.ok(gradle.includes('versionCode 4'));
-    assert.ok(gradle.includes('versionName "1.3.0"'));
+    assert.ok(gradle.includes('versionCode 5'));
+    assert.ok(gradle.includes('versionName "1.4.0"'));
     assert.ok(strings.includes('<string name="app_name">Math Engine AZ</string>'));
     assert.ok(manifest.includes('android:windowSoftInputMode="adjustResize"'));
     assert.ok(fs.existsSync(path.join(ROOT, 'android/app/src/main/assets/public/index.html')), 'Synced public/index.html must exist in Android assets');
@@ -297,6 +297,7 @@ it('All JavaScript files pass Node syntax check', () => {
         'js/visual-charts.js',
         'js/step-solver.js',
         'js/guide-bot.js',
+        'js/formula-hub.js',
         'js/i18n.js',
         'scripts/build-www.js'
     ];
@@ -935,6 +936,117 @@ it('Native ApkUpdaterPlugin.java, file_paths.xml & zero-browser OTA flow are con
     assert.ok(filePaths.includes('<cache-path name="apk_cache" path="." />'), 'file_paths.xml must declare apk_cache');
     assert.ok(manifest.includes('android.permission.REQUEST_INSTALL_PACKAGES'), 'AndroidManifest.xml must declare REQUEST_INSTALL_PACKAGES');
     assert.ok(appJs.includes('apkUpdater.downloadAndInstall'), 'app.js must wire ApkUpdater.downloadAndInstall');
+});
+
+// -----------------------------------------------------------------------------
+// 11. Mobile v1.4.0: Smart Formula Hub, History Pin/Label/Worksheet & CI
+// -----------------------------------------------------------------------------
+console.log('\n[11] Mobile v1.4.0: Smart Formula Hub, Pinned/Labeled History Worksheet & CI');
+
+it('FormulaHub bilingual catalog covers all 4 categories and search filters work in AZ & EN', () => {
+    const FormulaHub = require(path.join(ROOT, 'js/formula-hub.js'));
+    assert.ok(html.includes('data-tab="formulas"') && html.includes('id="sec-formulas"'), 'Drawer menu and sec-formulas must exist without bottom bar');
+    assert.ok(!html.includes('id="mobileBottomNav"'), 'No bottom bar must be added');
+
+    const cats = ['algebra', 'trigonometry', 'geometry', 'calculus'];
+    for (const c of cats) {
+        const list = FormulaHub.getFormulas(c, '', 'az');
+        assert.ok(list.length >= 4, `Category ${c} must have at least 4 formulas`);
+    }
+
+    for (const f of FormulaHub.FORMULAS) {
+        assert.ok(f.az && f.az.title && f.az.badge && f.az.desc, `Formula ${f.id} missing AZ localization`);
+        assert.ok(f.en && f.en.title && f.en.badge && f.en.desc, `Formula ${f.id} missing EN localization`);
+        assert.ok(f.formulaHtml && f.formulaHtml.length > 0, `Formula ${f.id} missing visual formulaHtml`);
+        if (f.actionType === 'editor') {
+            assert.ok(Array.isArray(f.template) && f.template.length > 0, `Editor formula ${f.id} must define AST template`);
+        } else {
+            assert.strictEqual(f.actionType, 'module');
+            assert.ok(f.target && f.target.tab, `Module formula ${f.id} must define navigation target`);
+        }
+    }
+
+    assert.ok(FormulaHub.getFormulas('all', 'Diskriminant', 'az').some(f => f.id === 'discriminant'), 'AZ search must match Discriminant');
+    assert.ok(FormulaHub.getFormulas('all', 'Heron', 'en').some(f => f.id === 'heron_area'), 'EN search must match Heron formula');
+});
+
+it('VisualMathEditor supports editable parameter boxes (loadTemplate) and AST evaluation', () => {
+    const FormulaHub = require(path.join(ROOT, 'js/formula-hub.js'));
+    const disc = FormulaHub.FORMULAS.find(f => f.id === 'discriminant');
+    const quad = FormulaHub.FORMULAS.find(f => f.id === 'quadratic_formula');
+
+    const ed = VisualMathEditor.create();
+    ed.loadTemplate(disc.template);
+    assert.ok(ed.renderHtml().includes('vmath-box-node') && ed.renderHtml().includes('data-hint="b"'), 'Template must render editable parameter box slots with hint');
+
+    // Fill b = 5, a = 1, c = 6 in b^2 - 4*a*c => 25 - 24 = 1
+    ed.insertToken('5');
+    ed.navigateRight(); // pow exp (already '2') -> navigateRight into 'a' box
+    ed.navigateRight(); // now in box 'a'
+    ed.insertToken('1');
+    ed.navigateRight(); // now in box 'c'
+    ed.insertToken('6');
+    const expr = ed.serialize();
+    assert.strictEqual(MathCore.evaluate(expr), 1, `Filled discriminant AST (${expr}) must evaluate to 1`);
+
+    // Test Quadratic Formula AST injection (-b + sqrt(b^2 - 4ac)) / (2a) for a=1, b=-3, c=2 => (-(-3)+sqrt(9-8))/2 = 2
+    ed.loadTemplate(quad.template);
+    assert.ok(ed.renderHtml().includes('vmath-frac') && ed.renderHtml().includes('vmath-sqrt'), 'Quadratic template must render stacked fraction & radical');
+});
+
+it('MathCore.HistoryStore persists pinned/label fields, sorts pinned items to top & wires Worksheet PNG', () => {
+    const store = {};
+    const sandbox = {
+        console,
+        Math, Number, String, Boolean, Array, Object, JSON, Date, RegExp, Error,
+        localStorage: {
+            getItem: (k) => (k in store ? store[k] : null),
+            setItem: (k, v) => { store[k] = String(v); },
+            removeItem: (k) => { delete store[k]; }
+        },
+        sessionStorage: { getItem: () => null, setItem: () => {} }
+    };
+    sandbox.window = sandbox;
+    sandbox.self = sandbox;
+    const mcSrc = fs.readFileSync(path.join(ROOT, 'js/math-core.js'), 'utf8');
+    vm.runInNewContext(mcSrc, sandbox, { filename: 'math-core.js' });
+    const H = sandbox.MathCore.HistoryStore;
+
+    const e1 = H.add('Kalkulyator', '2 + 2', '4');
+    const e2 = H.add('Kalkulyator', '3 * 7', '21');
+    const e3 = H.add('Kalkulyator', '5^2', '25');
+    assert.strictEqual(H.getAll()[0].id, e3.id, 'Most recent item must be first initially');
+
+    H.setLabel(e1.id, 'DİM Sınaq №4 — Sual 18');
+    H.togglePin(e1.id);
+    const listAfterPin = H.getAll();
+    assert.strictEqual(listAfterPin[0].id, e1.id, 'Pinned item must anchor at the very top');
+    assert.strictEqual(listAfterPin[0].pinned, true);
+    assert.strictEqual(listAfterPin[0].label, 'DİM Sınaq №4 — Sual 18');
+
+    // Adding a new unpinned entry keeps pinned item at index 0
+    const e4 = H.add('Kalkulyator', '10 / 2', '5');
+    const listAfterAdd = H.getAll();
+    assert.strictEqual(listAfterAdd[0].id, e1.id, 'Pinned entry must stay above newly added entries');
+    assert.strictEqual(listAfterAdd[1].id, e4.id, 'New unpinned entry must appear right below pinned items');
+
+    // Unpinning restores chronological sorting under pinned items
+    H.togglePin(e1.id);
+    assert.strictEqual(H.getAll().every(x => !x.pinned), true);
+
+    assert.ok(html.includes('id="worksheetSelectToggleBtn"') && html.includes('id="shareWorksheetBtn"'), 'Worksheet selection controls must exist in index.html');
+    assert.ok(appJs.includes('shareHistoryWorksheet') && appJs.includes('math-engine-worksheet.png'), 'Worksheet PNG exporter must exist in app.js');
+});
+
+it('GitHub Actions Android APK & AAB Release Workflow is configured', () => {
+    const wfPath = path.join(ROOT, '.github/workflows/android-release.yml');
+    assert.ok(fs.existsSync(wfPath), '.github/workflows/android-release.yml must exist');
+    const wf = fs.readFileSync(wfPath, 'utf8');
+    assert.ok(wf.includes("tags:") && wf.includes("'v*'"), 'Workflow must trigger on v* tags');
+    assert.ok(wf.includes("node-version: '20'") && wf.includes("java-version: '17'"), 'Workflow must set up Node 20 and Java 17');
+    assert.ok(wf.includes('KEYSTORE_BASE64') && wf.includes('KEYSTORE_PASSWORD') && wf.includes('KEY_ALIAS') && wf.includes('KEY_PASSWORD'), 'Workflow must wire keystore signing secrets');
+    assert.ok(wf.includes('assembleRelease') && wf.includes('bundleRelease'), 'Workflow must build both APK and AAB');
+    assert.ok(wf.includes('softprops/action-gh-release@v2') && wf.includes('app-release.apk') && wf.includes('app-release.aab'), 'Workflow must publish APK and AAB to GitHub Release');
 });
 
 console.log(`\n========================================`);

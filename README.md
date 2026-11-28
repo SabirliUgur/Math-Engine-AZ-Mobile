@@ -1,13 +1,20 @@
-# 📱 Math-Engine-AZ-Mobile (`Mobile v1.3.0` — Standalone Android Application)
+# 📱 Math-Engine-AZ-Mobile (`Mobile v1.4.0` — Standalone Android Application)
 
 > [!IMPORTANT]
-> **Müstəqil Android Tətbiqi (`Math-Engine-AZ-Mobile`):** Layihə `v3.6.0` veb mərhələsindən tam müstəqil **Android tətbiqinə (`Mobile v1.3.0`)** keçid edib və [SabirliUgur/Math-Engine-AZ-Mobile](https://github.com/SabirliUgur/Math-Engine-AZ-Mobile) repozitoriyasında saxlanılır. Bütün riyazi mühərriklər (MathCore, VisualMathEditor, StepSolver, VisualCharts, GuideBot) 100% oflayn şəkildə **Capacitor** ilə paketlənir.
+> **Müstəqil Android Tətbiqi (`Math-Engine-AZ-Mobile`):** Layihə `v3.6.0` veb mərhələsindən tam müstəqil **Android tətbiqinə (`Mobile v1.4.0`)** keçid edib və [SabirliUgur/Math-Engine-AZ-Mobile](https://github.com/SabirliUgur/Math-Engine-AZ-Mobile) repozitoriyasında saxlanılır. Bütün riyazi mühərriklər (MathCore, VisualMathEditor, StepSolver, VisualCharts, GuideBot, FormulaHub) 100% oflayn şəkildə **Capacitor** ilə paketlənir.
 
-Müasir mobil klaviatura (ağıllı mötərizələr, uzun basış menyuları, yuva naviqasiyası), Windows Calculator üslublu çoxfunksiyalı **Qrafik (`Graphing`)** mərkəzi (`Funksiyalar`, `Koordinatlar Metodu`, `Müstəvi Vektorları`), dinamik parametr slayderləri, **Labs** ayarları, səlis səhifə keçidləri və 100% oflayn riyazi hesablamalı ikidilli (`Azərbaycan / English`) **Android Riyazi Mühərriki**.
+Müasir mobil klaviatura (ağıllı mötərizələr, uzun basış menyuları, yuva naviqasiyası), Windows Calculator üslublu çoxfunksiyalı **Qrafik (`Graphing`)** mərkəzi (`Funksiyalar`, `Koordinatlar Metodu`, `Müstəvi Vektorları`), dinamik parametr slayderləri, **Düsturlar Mərkəzi (`FormulaHub`)**, **Bərkidilən Tarixçə & Konspekt İxracı**, səlis səhifə keçidləri və 100% oflayn riyazi hesablamalı ikidilli (`Azərbaycan / English`) **Android Riyazi Mühərriki**.
 
 [![Platforma](https://img.shields.io/badge/Platforma-Android%20(Capacitor)-3DDC84?style=for-the-badge&logo=android&logoColor=white)](capacitor.config.json)
-[![Versiya](https://img.shields.io/badge/Versiya-Mobile%20v1.3.0-6366f1?style=for-the-badge)](CHANGELOG.md)
+[![Versiya](https://img.shields.io/badge/Versiya-Mobile%20v1.4.0-6366f1?style=for-the-badge)](CHANGELOG.md)
 [![Lisenziya](https://img.shields.io/badge/Lisenziya-MIT-green?style=for-the-badge)](LICENSE)
+
+---
+
+## ✨ Mobile v1.4.0 Yenilikləri
+- **Ağıllı Düstur Mərkəzi (`Düsturlar` / `js/formula-hub.js`)**: `Cəbr`, `Triqonometriya`, `Həndəsə` və `Analiz` kateqoriyalarında axtarışlı oflayn düsturlar kataloqu, `VisualMathEditor`-a boş `□` parametr yuvalı AST şablon ötürməsi və uyğun modullara birbaşa keçid.
+- **Ağıllı Tarixçə & Konspekt PNG İxracı**: Hesablamaları ulduzla yuxarı bərkitmə (`pinned`), xüsusi ad/qeyd vermə (`label`) və `Konspekt Seç` rejimi ilə 2–6 misalı `2x` HiDPI `math-engine-worksheet.png` konspekti kimi paylaşma.
+- **Avtomatik GitHub Actions Release Pipeline**: `v*` teqlərində avtomatik test, `cap:sync`, `app-release.apk` və Google Play `.aab` (`app-release.aab`) yığımı və buraxılışa əlavə edilməsi (`versionCode 5`).
 
 ---
 

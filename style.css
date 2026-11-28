@@ -2338,6 +2338,20 @@ select:focus, input:focus {
     color: var(--text-muted);
 }
 
+.vmath-slot[data-hint]:empty::before {
+    content: attr(data-hint);
+    font-style: italic;
+    font-weight: 600;
+    opacity: 0.7;
+    color: var(--accent);
+}
+
+.vmath-box-node {
+    display: inline-flex;
+    align-items: center;
+    vertical-align: middle;
+}
+
 .vmath-frac {
     display: inline-flex;
     flex-direction: column;
@@ -3280,6 +3294,368 @@ select:focus, input:focus {
     .guide-bot-container {
         bottom: calc(20px + env(safe-area-inset-bottom, 0px));
     }
+}
+
+/* ==========================================================================
+   v1.4.0: SMART FORMULA HUB & SMART HISTORY (PIN, LABEL & WORKSHEET EXPORT)
+   ========================================================================== */
+
+/* ---------- Formula Hub Section ---------- */
+.formula-hub-card {
+    gap: 0.85rem;
+}
+
+.formula-hub-header {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 0.75rem;
+}
+
+.formula-search-bar {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.5rem 0.75rem;
+    border-radius: 0.65rem;
+    border: 1px solid var(--border);
+    background: var(--bg-display);
+}
+
+.formula-search-bar input {
+    flex: 1;
+    min-width: 0;
+    border: none;
+    background: transparent;
+    color: var(--text);
+    font-size: 0.88rem;
+    outline: none;
+}
+
+.formula-category-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.45rem;
+}
+
+.formula-cat-chip {
+    padding: 0.36rem 0.82rem;
+    border-radius: 9999px;
+    border: 1px solid var(--border);
+    background: var(--bg-display);
+    color: var(--text-sec);
+    font-size: 0.78rem;
+    font-weight: 600;
+    cursor: pointer;
+    touch-action: manipulation;
+    transition: all 0.15s ease;
+}
+
+.formula-cat-chip.active {
+    background: var(--accent);
+    color: #FFFFFF;
+    border-color: var(--accent);
+}
+
+.formula-cards-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+    gap: 0.85rem;
+}
+
+.formula-card {
+    display: flex;
+    flex-direction: column;
+    gap: 0.55rem;
+    padding: 0.95rem 1rem;
+    border-radius: 0.85rem;
+    border: 1px solid var(--border);
+    background: var(--bg-display);
+    transition: border-color 0.15s ease, transform 0.15s ease;
+}
+
+.formula-card:hover {
+    border-color: var(--accent);
+}
+
+.formula-card-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.4rem;
+    flex-wrap: wrap;
+}
+
+.formula-cat-pill {
+    font-size: 0.68rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--accent);
+    background: var(--accent-glow);
+    padding: 0.15rem 0.5rem;
+    border-radius: 9999px;
+}
+
+.formula-badge-pill {
+    font-family: var(--font-mono);
+    font-size: 0.7rem;
+    color: var(--text-muted);
+}
+
+.formula-card-title {
+    font-size: 0.94rem;
+    font-weight: 700;
+    color: var(--text);
+    line-height: 1.3;
+}
+
+.formula-math-box {
+    padding: 0.7rem 0.8rem;
+    border-radius: 0.6rem;
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    font-family: var(--font-mono);
+    font-size: 0.95rem;
+    font-weight: 600;
+    color: var(--text);
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 0.2rem;
+    line-height: 1.5;
+    overflow-x: auto;
+}
+
+.fh-var {
+    font-style: italic;
+    color: var(--accent);
+}
+
+.fh-frac {
+    display: inline-flex;
+    flex-direction: column;
+    vertical-align: middle;
+    text-align: center;
+    margin: 0 0.15rem;
+    font-size: 0.86em;
+    line-height: 1.15;
+}
+
+.fh-frac-bar {
+    display: block;
+    height: 1.5px;
+    background: currentColor;
+    margin: 2px 0;
+}
+
+.fh-sqrt {
+    display: inline-flex;
+    align-items: stretch;
+    vertical-align: middle;
+}
+
+.fh-rad-sym {
+    font-size: 1.12em;
+    line-height: 1;
+    margin-right: 1px;
+}
+
+.fh-radicand {
+    border-top: 1.4px solid currentColor;
+    padding: 0 3px;
+}
+
+.formula-card-desc {
+    font-size: 0.77rem;
+    color: var(--text-sec);
+    line-height: 1.4;
+    flex: 1;
+}
+
+.formula-action-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.4rem;
+    padding: 0.52rem 0.85rem;
+    border-radius: 0.55rem;
+    border: none;
+    background: var(--accent);
+    color: #FFFFFF;
+    font-size: 0.8rem;
+    font-weight: 600;
+    cursor: pointer;
+    touch-action: manipulation;
+    transition: background 0.15s ease;
+}
+
+.formula-action-btn:hover {
+    background: var(--accent-hover);
+}
+
+.formula-action-btn.is-module {
+    background: var(--bg-card);
+    color: var(--accent);
+    border: 1px solid var(--accent);
+}
+
+.formula-empty-state {
+    grid-column: 1 / -1;
+    text-align: center;
+    padding: 2rem 1rem;
+    color: var(--text-muted);
+    font-size: 0.88rem;
+}
+
+/* ---------- Smart History: Pin, Label & Worksheet Mode ---------- */
+.history-action-btn.is-active {
+    background: var(--accent);
+    color: #FFFFFF;
+}
+
+.history-worksheet-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.4rem;
+    padding: 0.42rem 0.5rem;
+    margin-bottom: 0.45rem;
+    border-radius: 0.55rem;
+    background: var(--accent-glow);
+    border: 1px solid rgba(79, 70, 229, 0.35);
+}
+
+.history-worksheet-bar.hidden {
+    display: none;
+}
+
+.worksheet-count-info {
+    font-family: var(--font-mono);
+    font-size: 0.72rem;
+    font-weight: 700;
+    color: var(--accent);
+}
+
+.worksheet-share-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.3rem;
+    padding: 0.3rem 0.58rem;
+    border-radius: 0.42rem;
+    border: none;
+    background: var(--accent);
+    color: #FFFFFF;
+    font-size: 0.72rem;
+    font-weight: 600;
+    cursor: pointer;
+    touch-action: manipulation;
+}
+
+.worksheet-share-btn:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+}
+
+.history-item-card.is-pinned {
+    border-color: rgba(245, 158, 11, 0.55);
+    background: linear-gradient(135deg, var(--bg-card) 0%, rgba(245, 158, 11, 0.06) 100%);
+}
+
+.history-item-card.is-selected {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 2px var(--accent-glow);
+}
+
+.h-top-meta {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.32rem;
+}
+
+.h-top-right {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.25rem;
+}
+
+.h-row-icon-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 22px;
+    height: 22px;
+    border-radius: 4px;
+    border: 1px solid transparent;
+    background: transparent;
+    color: var(--text-muted);
+    cursor: pointer;
+    touch-action: manipulation;
+    transition: all 0.15s ease;
+}
+
+.h-row-icon-btn:hover {
+    background: var(--border);
+    color: var(--text);
+}
+
+.h-pin-btn svg {
+    fill: none;
+}
+
+.h-pin-btn.is-pinned {
+    color: #F59E0B;
+}
+
+.h-pin-btn.is-pinned svg {
+    fill: #F59E0B;
+    stroke: #F59E0B;
+}
+
+.h-custom-label {
+    font-family: var(--font-ui);
+    font-size: 0.72rem;
+    font-weight: 700;
+    color: var(--accent);
+    margin: 0.12rem 0 0.2rem;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.h-select-check {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 15px;
+    height: 15px;
+    border-radius: 4px;
+    border: 1.5px solid var(--border-strong);
+    background: var(--bg-display);
+    font-size: 10px;
+    font-weight: 700;
+    color: #FFFFFF;
+}
+
+.h-select-check.is-checked {
+    background: var(--accent);
+    border-color: var(--accent);
+}
+
+.history-label-input {
+    width: 100%;
+    padding: 0.6rem 0.75rem;
+    border-radius: 0.55rem;
+    border: 1px solid var(--border);
+    background: var(--bg-display);
+    color: var(--text);
+    font-size: 0.88rem;
+    outline: none;
+}
+
+.history-label-input:focus {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 2px var(--accent-glow);
 }
 
 

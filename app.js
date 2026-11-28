@@ -1,10 +1,10 @@
 /* ============================================================
-   ELMI KALKULYATOR — APP.JS (Mobile v1.3.0 — Capacitor Android Edition)
+   ELMI KALKULYATOR — APP.JS (Mobile v1.4.0 — Capacitor Android Edition)
    Bütün riyazi hesablamalar lokal olaraq MathCore mühərriki ilə icra olunur.
    Heç bir eval() və ya new Function() istifadə olunmur.
    ============================================================ */
 
-const APP_MOBILE_VERSION = '1.3.0';
+const APP_MOBILE_VERSION = '1.4.0';
 const GITHUB_RELEASES_API = 'https://api.github.com/repos/SabirliUgur/Math-Engine-AZ-Mobile/releases/latest';
 const GITHUB_RELEASES_URL = 'https://github.com/SabirliUgur/Math-Engine-AZ-Mobile/releases';
 
@@ -21,6 +21,9 @@ function isEnglish() {
 document.addEventListener('DOMContentLoaded', () => {
     if (window.GuideBot && typeof GuideBot.init === 'function') {
         GuideBot.init();
+    }
+    if (window.FormulaHub && typeof FormulaHub.init === 'function') {
+        FormulaHub.init();
     }
     initSettings();
     initSidebarDrawer();
@@ -304,7 +307,13 @@ function activateTab(tabId) {
 
     const splitGrid = document.querySelector('.split-workspace-grid');
     const rightCard = document.getElementById('rightWorkspaceCard');
-    if (tabId !== 'calculator') {
+    if (tabId === 'formulas') {
+        if (splitGrid) splitGrid.classList.add('is-calc-full');
+        if (rightCard) rightCard.classList.add('hidden');
+        if (window.FormulaHub && typeof FormulaHub.render === 'function') {
+            FormulaHub.render();
+        }
+    } else if (tabId !== 'calculator') {
         if (splitGrid) splitGrid.classList.remove('is-calc-full');
         if (rightCard) rightCard.classList.remove('hidden');
     }
@@ -317,6 +326,7 @@ function activateTab(tabId) {
     }
     closeMobileSidebar();
 }
+window.activateTab = activateTab;
 
 function initTabs() {
     document.querySelectorAll('.tab-btn').forEach(btn => {
@@ -384,6 +394,12 @@ function refreshLocalizedUI() {
 
     // 2. Refresh history list & section badges
     renderHistory();
+    if (typeof updateWorksheetToolbarUI === 'function') {
+        updateWorksheetToolbarUI();
+    }
+    if (window.FormulaHub && typeof FormulaHub.render === 'function') {
+        FormulaHub.render();
+    }
 
     // 3. Refresh Geometry dynamic inputs/modes while preserving entered values
     if (currentShape && shapes[currentShape]) {
@@ -1205,7 +1221,7 @@ window.checkAndroidReleaseUpdate = async function() {
 
         if (res.status === 404) {
             statusEl.classList.add('is-success');
-            statusEl.textContent = tr('updateNoRelease', isEn ? 'No GitHub .apk releases published yet — running Mobile v1.3.0.' : 'Hələ GitHub .apk buraxılışı dərc olunmayıb — Mobile v1.3.0 aktivdir.');
+            statusEl.textContent = tr('updateNoRelease', isEn ? 'No GitHub .apk releases published yet — running Mobile v1.4.0.' : 'Hələ GitHub .apk buraxılışı dərc olunmayıb — Mobile v1.4.0 aktivdir.');
             return;
         }
         if (!res.ok) {
@@ -1245,7 +1261,7 @@ window.checkAndroidReleaseUpdate = async function() {
             }
         } else {
             statusEl.classList.add('is-success');
-            statusEl.textContent = tr('updateLatest', isEn ? 'You are on the latest release (Mobile v1.3.0).' : 'Ən son versiyadan istifadə edirsiniz (Mobile v1.3.0).');
+            statusEl.textContent = tr('updateLatest', isEn ? 'You are on the latest release (Mobile v1.4.0).' : 'Ən son versiyadan istifadə edirsiniz (Mobile v1.4.0).');
         }
     } catch (err) {
         statusEl.classList.add('is-error');
@@ -1628,9 +1644,12 @@ function initVisualCardZoom() {
 }
 
 /* ==========================================================
-   7. PERSISTENT HISTORY & ANS MEMORY
+   7. PERSISTENT HISTORY, PINS, LABELS & WORKSHEET EXPORT
    ========================================================== */
 let historyData = [];
+let worksheetSelectMode = false;
+const selectedWorksheetIds = new Set();
+let editingHistoryLabelId = null;
 
 function loadHistory() {
     if (window.MathCore && MathCore.HistoryStore) {
@@ -1649,11 +1668,13 @@ function addToHistory(type, expression, result) {
         historyData = MathCore.HistoryStore.getAll();
     } else {
         historyData.unshift({
-            id: Date.now(),
+            id: Date.now() + '-' + Math.random().toString(36).substr(2, 5),
             type,
             expression,
             result: String(result),
-            time: new Date().toLocaleTimeString('az')
+            time: new Date().toLocaleTimeString('az'),
+            pinned: false,
+            label: ''
         });
         if (historyData.length > 100) historyData.pop();
         localStorage.setItem('math_engine_az_history_v1', JSON.stringify(historyData));
@@ -1668,6 +1689,9 @@ function clearHistory() {
         localStorage.removeItem('math_engine_az_history_v1');
     }
     historyData = [];
+    selectedWorksheetIds.clear();
+    worksheetSelectMode = false;
+    updateWorksheetToolbarUI();
     renderHistory();
 }
 
@@ -1676,6 +1700,266 @@ function exportHistory() {
         MathCore.HistoryStore.exportJSON();
     }
 }
+
+window.toggleHistoryPin = function(id, event) {
+    if (event && typeof event.stopPropagation === 'function') event.stopPropagation();
+    triggerHapticSelection();
+    if (window.MathCore && MathCore.HistoryStore && typeof MathCore.HistoryStore.togglePin === 'function') {
+        MathCore.HistoryStore.togglePin(id);
+        historyData = MathCore.HistoryStore.getAll();
+    } else {
+        const idx = historyData.findIndex(item => String(item.id) === String(id));
+        if (idx >= 0) {
+            historyData[idx].pinned = !historyData[idx].pinned;
+            historyData.sort((a, b) => (b.pinned ? 1 : 0) - (a.pinned ? 1 : 0));
+            localStorage.setItem('math_engine_az_history_v1', JSON.stringify(historyData));
+        }
+    }
+    renderHistory();
+};
+
+window.updateHistoryLabel = function(id, newLabel) {
+    const clean = String(newLabel || '').trim();
+    if (window.MathCore && MathCore.HistoryStore && typeof MathCore.HistoryStore.setLabel === 'function') {
+        MathCore.HistoryStore.setLabel(id, clean);
+        historyData = MathCore.HistoryStore.getAll();
+    } else {
+        const idx = historyData.findIndex(item => String(item.id) === String(id));
+        if (idx >= 0) {
+            historyData[idx].label = clean;
+            localStorage.setItem('math_engine_az_history_v1', JSON.stringify(historyData));
+        }
+    }
+    renderHistory();
+};
+
+window.openHistoryLabelModal = function(id, event) {
+    if (event && typeof event.stopPropagation === 'function') event.stopPropagation();
+    triggerHaptic();
+    const item = historyData.find(h => String(h.id) === String(id));
+    if (!item) return;
+    editingHistoryLabelId = String(id);
+    const modal = document.getElementById('historyLabelModal');
+    const preview = document.getElementById('historyLabelExprPreview');
+    const inp = document.getElementById('historyLabelInput');
+    if (preview) {
+        preview.textContent = `${item.expression} = ${item.result}`;
+    }
+    if (inp) {
+        inp.value = item.label || '';
+    }
+    if (modal) {
+        modal.classList.remove('hidden');
+        if (inp) setTimeout(() => inp.focus(), 40);
+    }
+};
+
+window.closeHistoryLabelModal = function() {
+    editingHistoryLabelId = null;
+    const modal = document.getElementById('historyLabelModal');
+    if (modal) modal.classList.add('hidden');
+};
+
+window.saveHistoryLabelModal = function() {
+    if (!editingHistoryLabelId) {
+        closeHistoryLabelModal();
+        return;
+    }
+    const inp = document.getElementById('historyLabelInput');
+    updateHistoryLabel(editingHistoryLabelId, inp ? inp.value : '');
+    triggerHaptic();
+    closeHistoryLabelModal();
+};
+
+function updateWorksheetToolbarUI() {
+    const toggleBtn = document.getElementById('worksheetSelectToggleBtn');
+    const bar = document.getElementById('historyWorksheetBar');
+    const countInfo = document.getElementById('worksheetCountInfo');
+    const shareBtn = document.getElementById('shareWorksheetBtn');
+    const shareLbl = document.getElementById('shareWorksheetBtnLabel');
+    const isEn = isEnglish();
+
+    // Prune stale IDs not in historyData
+    const validIds = new Set(historyData.map(h => String(h.id)));
+    for (const id of Array.from(selectedWorksheetIds)) {
+        if (!validIds.has(id)) selectedWorksheetIds.delete(id);
+    }
+
+    const n = selectedWorksheetIds.size;
+    if (toggleBtn) toggleBtn.classList.toggle('is-active', worksheetSelectMode);
+    if (bar) bar.classList.toggle('hidden', !worksheetSelectMode);
+    if (countInfo) countInfo.textContent = `${n} / 6`;
+    if (shareBtn) shareBtn.disabled = !(n >= 2 && n <= 6);
+    if (shareLbl) {
+        const base = window.I18n ? I18n.t('worksheetShareLabel', isEn ? 'Share Worksheet' : 'Konspekt Paylaş') : (isEn ? 'Share Worksheet' : 'Konspekt Paylaş');
+        shareLbl.textContent = `${base} (${n})`;
+    }
+}
+
+window.toggleWorksheetSelectMode = function() {
+    triggerHaptic();
+    worksheetSelectMode = !worksheetSelectMode;
+    if (!worksheetSelectMode) {
+        selectedWorksheetIds.clear();
+    }
+    updateWorksheetToolbarUI();
+    renderHistory();
+};
+
+window.toggleWorksheetItemSelection = function(id) {
+    const key = String(id);
+    if (selectedWorksheetIds.has(key)) {
+        selectedWorksheetIds.delete(key);
+        triggerHapticSelection();
+    } else if (selectedWorksheetIds.size < 6) {
+        selectedWorksheetIds.add(key);
+        triggerHapticSelection();
+    }
+    updateWorksheetToolbarUI();
+    renderHistory();
+};
+
+function wrapCanvasText(ctx, text, maxWidth) {
+    const raw = String(text || '');
+    if (!raw) return [''];
+    const words = raw.split(/\s+/);
+    const lines = [];
+    let current = '';
+    for (const w of words) {
+        const candidate = current ? `${current} ${w}` : w;
+        if (ctx.measureText(candidate).width <= maxWidth) {
+            current = candidate;
+        } else {
+            if (current) lines.push(current);
+            if (ctx.measureText(w).width > maxWidth) {
+                let chunk = '';
+                for (const ch of w) {
+                    if (ctx.measureText(chunk + ch).width > maxWidth && chunk) {
+                        lines.push(chunk);
+                        chunk = ch;
+                    } else {
+                        chunk += ch;
+                    }
+                }
+                current = chunk;
+            } else {
+                current = w;
+            }
+        }
+    }
+    if (current) lines.push(current);
+    return lines.length ? lines : [''];
+}
+
+window.shareHistoryWorksheet = async function() {
+    const selected = historyData.filter(h => selectedWorksheetIds.has(String(h.id)));
+    if (selected.length < 2 || selected.length > 6) return;
+    triggerHaptic();
+
+    const isEn = isEnglish();
+    const isDark = document.body && document.body.classList.contains('dark-theme');
+    const bg = isDark ? '#0B0F17' : '#F8FAFC';
+    const cardBg = isDark ? '#162032' : '#FFFFFF';
+    const borderCol = isDark ? '#334155' : '#E2E8F0';
+    const textCol = isDark ? '#F8FAFC' : '#0F172A';
+    const mutedCol = isDark ? '#94A3B8' : '#475569';
+    const accentCol = '#4F46E5';
+
+    const W = 520;
+    const scale = 2;
+    const measureCanvas = document.createElement('canvas');
+    const mctx = measureCanvas.getContext('2d');
+    mctx.font = '600 13px JetBrains Mono, monospace';
+
+    const cardsLayout = selected.map((item) => {
+        const exprText = translateHistoryField(item.expression, isEn);
+        const resText = `= ${translateHistoryField(String(item.result), isEn)}`;
+        const exprLines = wrapCanvasText(mctx, exprText, W - 72).slice(0, 3);
+        const hasLabel = Boolean(item.label && item.label.trim());
+        const cardH = 56 + (hasLabel ? 22 : 0) + exprLines.length * 18;
+        return { item, exprLines, resText, hasLabel, cardH };
+    });
+
+    const headerH = 74;
+    const footerH = 44;
+    const totalCardsH = cardsLayout.reduce((sum, c) => sum + c.cardH + 12, 0);
+    const H = headerH + 16 + totalCardsH + footerH;
+
+    const out = document.createElement('canvas');
+    out.width = W * scale;
+    out.height = H * scale;
+    const ctx = out.getContext('2d');
+    ctx.scale(scale, scale);
+
+    // Background
+    ctx.fillStyle = bg;
+    ctx.fillRect(0, 0, W, H);
+
+    // Header
+    ctx.fillStyle = accentCol;
+    ctx.fillRect(0, 0, W, headerH);
+    ctx.fillStyle = '#FFFFFF';
+    ctx.font = 'bold 18px Inter, sans-serif';
+    ctx.fillText(`Math Engine AZ · ${isEn ? 'Study Worksheet' : 'Riyaziyyat Konspekti'}`, 20, 32);
+
+    const dateStr = new Date().toLocaleDateString(isEn ? 'en-US' : 'az-AZ', {
+        year: 'numeric', month: 'short', day: 'numeric'
+    });
+    ctx.fillStyle = '#E0E7FF';
+    ctx.font = '500 12px Inter, sans-serif';
+    ctx.fillText(`${selected.length} ${isEn ? 'problems' : 'tapşırıq'}  •  ${dateStr}`, 20, 56);
+
+    let y = headerH + 16;
+    cardsLayout.forEach((layout, idx) => {
+        const { item, exprLines, resText, hasLabel, cardH } = layout;
+        ctx.fillStyle = cardBg;
+        ctx.strokeStyle = borderCol;
+        ctx.lineWidth = 1;
+        ctx.fillRect(16, y, W - 32, cardH);
+        ctx.strokeRect(16, y, W - 32, cardH);
+
+        // Top row: index + type + time
+        ctx.fillStyle = accentCol;
+        ctx.font = 'bold 11px Inter, sans-serif';
+        ctx.fillText(`#${idx + 1}  ${translateHistoryField(item.type, isEn).toUpperCase()}`, 28, y + 20);
+
+        ctx.fillStyle = mutedCol;
+        ctx.font = '11px JetBrains Mono, monospace';
+        ctx.fillText(String(item.time || ''), W - 82, y + 20);
+
+        let textY = y + 38;
+        if (hasLabel) {
+            ctx.fillStyle = accentCol;
+            ctx.font = 'bold 12px Inter, sans-serif';
+            ctx.fillText(String(item.label).slice(0, 52), 28, textY);
+            textY += 22;
+        }
+
+        ctx.fillStyle = textCol;
+        ctx.font = '600 13px JetBrains Mono, monospace';
+        exprLines.forEach((line) => {
+            ctx.fillText(line, 28, textY);
+            textY += 18;
+        });
+
+        ctx.fillStyle = accentCol;
+        ctx.font = 'bold 14px JetBrains Mono, monospace';
+        ctx.fillText(resText.slice(0, 56), 28, textY + 4);
+
+        y += cardH + 12;
+    });
+
+    // Footer
+    ctx.fillStyle = mutedCol;
+    ctx.font = '11px Inter, sans-serif';
+    ctx.fillText(`Math-Engine-AZ-Mobile v${APP_MOBILE_VERSION}`, 20, H - 16);
+
+    await sharePngDataUrl(
+        out.toDataURL('image/png'),
+        'math-engine-worksheet.png',
+        isEn ? 'Math Engine AZ — Study Worksheet' : 'Math Engine AZ — Konspekt'
+    );
+};
 
 const HISTORY_LABEL_MAP = [
     ['Kalkulyator', 'Calculator'],
@@ -1750,22 +2034,47 @@ function renderHistory() {
     const list = document.getElementById('historyList');
     if (!list) return;
     const isEn = isEnglish();
+    updateWorksheetToolbarUI();
     if (historyData.length === 0) {
         const emptyText = window.I18n ? I18n.t('historyEmpty', isEn ? 'No calculations yet' : 'Hələ hesablama yoxdur') : (isEn ? 'No calculations yet' : 'Hələ hesablama yoxdur');
         list.innerHTML = `<p class="history-empty-msg" data-i18n="historyEmpty">${escHtml(emptyText)}</p>`;
         return;
     }
     const insertTitle = window.I18n ? I18n.t('historyInsertTitle', isEn ? 'Click to insert result' : 'Klikləyin: Nəticəni daxil edin') : (isEn ? 'Click to insert result' : 'Klikləyin: Nəticəni daxil edin');
-    list.innerHTML = historyData.map((h, i) => `
-        <button class="history-item-btn" type="button" onclick="useHistoryItem(${i})" title="${escHtml(insertTitle)} (${escHtml(String(h.result))})">
-            <div class="h-top">
-                <span>${escHtml(translateHistoryField(h.type, isEn))}</span>
-                <span>${escHtml(h.time)}</span>
+    const pinTitle = window.I18n ? I18n.t('historyPinTitle', isEn ? 'Pin / Unpin item' : 'Bərkit / Bərkidilməni çıxar') : (isEn ? 'Pin / Unpin item' : 'Bərkit / Bərkidilməni çıxar');
+    const labelTitle = window.I18n ? I18n.t('historyLabelTitle', isEn ? 'Add note / label' : 'Qeyd / başlıq əlavə et') : (isEn ? 'Add note / label' : 'Qeyd / başlıq əlavə et');
+
+    const pinSvg = `<svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon></svg>`;
+    const editSvg = `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"></path><path d="M16.5 3.5a2.121 2.121 0 1 1 3 3L7 19l-4 1 1-4Z"></path></svg>`;
+
+    list.innerHTML = historyData.map((h, i) => {
+        const idStr = String(h.id !== undefined ? h.id : i);
+        const isPinned = Boolean(h.pinned);
+        const isSelected = worksheetSelectMode && selectedWorksheetIds.has(idStr);
+        const labelHtml = h.label ? `<div class="h-custom-label">${escHtml(h.label)}</div>` : '';
+        const checkboxHtml = worksheetSelectMode
+            ? `<span class="h-select-check${isSelected ? ' is-checked' : ''}" aria-hidden="true">${isSelected ? '✓' : ''}</span>`
+            : '';
+        const clickHandler = worksheetSelectMode
+            ? `toggleWorksheetItemSelection('${escHtml(idStr)}')`
+            : `useHistoryItem(${i})`;
+
+        return `
+            <div class="history-item-btn history-item-card${isPinned ? ' is-pinned' : ''}${isSelected ? ' is-selected' : ''}" role="button" tabindex="0" onclick="${clickHandler}" title="${escHtml(insertTitle)} (${escHtml(String(h.result))})">
+                <div class="h-top">
+                    <span class="h-top-meta">${checkboxHtml}${escHtml(translateHistoryField(h.type, isEn))}</span>
+                    <div class="h-top-right">
+                        <span class="h-time">${escHtml(h.time || '')}</span>
+                        <button type="button" class="h-row-icon-btn h-label-btn" title="${escHtml(labelTitle)}" onclick="openHistoryLabelModal('${escHtml(idStr)}', event)">${editSvg}</button>
+                        <button type="button" class="h-row-icon-btn h-pin-btn${isPinned ? ' is-pinned' : ''}" title="${escHtml(pinTitle)}" onclick="toggleHistoryPin('${escHtml(idStr)}', event)">${pinSvg}</button>
+                    </div>
+                </div>
+                ${labelHtml}
+                <div class="h-expr">${escHtml(translateHistoryField(h.expression, isEn))}</div>
+                <div class="h-res">= ${escHtml(translateHistoryField(String(h.result), isEn))}</div>
             </div>
-            <div class="h-expr">${escHtml(translateHistoryField(h.expression, isEn))}</div>
-            <div class="h-res">= ${escHtml(translateHistoryField(String(h.result), isEn))}</div>
-        </button>
-    `).join('');
+        `;
+    }).join('');
 }
 
 function useHistoryItem(index) {
@@ -3001,6 +3310,8 @@ function onInputModeChange() {
     document.getElementById('geoResults').innerHTML = '';
     updateGeometryDiagram();
 }
+window.onShapeSelect = onShapeSelect;
+window.onInputModeChange = onInputModeChange;
 
 function renderShapeInputs() {
     const shape = shapes[currentShape];
