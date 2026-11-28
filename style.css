@@ -9,6 +9,7 @@
     /* Light Mode (Default) */
     --bg-app: #F8FAFC;
     --bg-card: #FFFFFF;
+    --bg-card-sec: #FFFFFF;
     --bg-sidebar: #F1F5F9;
     --bg-display: #F8FAFC;
     --bg-input: #FFFFFF;
@@ -75,6 +76,7 @@ html.dark, body.dark-theme {
     /* Dark Mode */
     --bg-app: #0B0F17;
     --bg-card: #162032;
+    --bg-card-sec: #162032;
     --bg-sidebar: #161F30;
     --bg-display: #0B0F17;
     --bg-input: #0B0F17;
@@ -1946,6 +1948,7 @@ select:focus, input:focus {
 .step-deck-stage .deck-card {
     width: 100%;
     box-sizing: border-box;
+    background: var(--bg-card);
     transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.28s ease;
     will-change: transform, opacity;
 }

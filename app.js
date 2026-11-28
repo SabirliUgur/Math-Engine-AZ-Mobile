@@ -3557,7 +3557,7 @@ const graphingState = {
         xMax: 10,
         yMin: -10,
         yMax: 10,
-        autoY: true,
+        autoY: false,
         angleMode: 'RAD',
         lineWidth: 2.5,
         axisZoomLock: 'XY'
@@ -4126,6 +4126,17 @@ function redrawGraphForViewport() {
     const canvasContainer = document.getElementById('canvas-container');
     if (!canvasContainer || canvasContainer.classList.contains('hidden')) return;
     if (graphRenderState) {
+        const canvas = document.getElementById('graphCanvas');
+        const wrapper = canvas ? canvas.parentElement : null;
+        const w = (wrapper && wrapper.clientWidth > 50) ? wrapper.clientWidth : graphRenderState.w;
+        const h = (wrapper && wrapper.clientHeight > 50) ? wrapper.clientHeight : graphRenderState.h;
+        if (w > 0 && h > 0 && typeof graphingState !== 'undefined' && !graphingState.options.autoY && graphingState.options.axisZoomLock === 'XY') {
+            const xSpan = graphRenderState.xMax - graphRenderState.xMin;
+            const yCenter = (graphRenderState.yMin + graphRenderState.yMax) / 2;
+            const targetYSpan = xSpan * (h / w);
+            graphRenderState.yMin = yCenter - targetYSpan / 2;
+            graphRenderState.yMax = yCenter + targetYSpan / 2;
+        }
         drawGraphScene(graphRenderState, null);
     } else if (document.getElementById('sec-graphing')?.classList.contains('active')) {
         plotGraphingHub(true);
@@ -4529,7 +4540,7 @@ function plotGraphingHub(skipHistory = false) {
     let yMin = opts.yMin;
     let yMax = opts.yMax;
 
-    if (opts.autoY || !isFinite(yMin) || !isFinite(yMax) || yMax <= yMin) {
+    if (opts.autoY) {
         const samples = [];
         const step = (xMax - xMin) / w;
         for (let px = 0; px <= w; px++) {
@@ -4546,9 +4557,20 @@ function plotGraphingHub(skipHistory = false) {
             yMin -= yPad;
             yMax += yPad;
         } else {
-            yMin = -10;
-            yMax = 10;
+            const halfY = ((xMax - xMin) * (h / w)) / 2;
+            yMin = -halfY;
+            yMax = halfY;
         }
+    } else if (opts.axisZoomLock !== 'X' && opts.axisZoomLock !== 'Y') {
+        // Maintain 1:1 isotropic aspect ratio (1 unit on X === 1 unit on Y in pixels)
+        const yCenter = (isFinite(yMin) && isFinite(yMax) && yMax > yMin) ? (yMin + yMax) / 2 : 0;
+        const targetYSpan = (xMax - xMin) * (h / w);
+        yMin = yCenter - targetYSpan / 2;
+        yMax = yCenter + targetYSpan / 2;
+    } else if (!isFinite(yMin) || !isFinite(yMax) || yMax <= yMin) {
+        const halfY = ((xMax - xMin) * (h / w)) / 2;
+        yMin = -halfY;
+        yMax = halfY;
     }
 
     const poiResult = (window.VisualCharts && typeof VisualCharts.detectGraphPOIs === 'function')
@@ -4730,7 +4752,10 @@ function drawGraphScene(state, crosshair) {
         ctx.fillText(formatAxis(x), px + 3, h - 5);
     }
 
-    const yStep = niceStep(yMax - yMin, 6);
+    const pxPerUnitX = w / (xMax - xMin);
+    const pxPerUnitY = h / (yMax - yMin);
+    const isIsotropic = Math.abs(pxPerUnitX - pxPerUnitY) / Math.max(pxPerUnitX, pxPerUnitY) < 0.05;
+    const yStep = isIsotropic ? xStep : niceStep(yMax - yMin, 8);
     for (let y = Math.ceil(yMin / yStep) * yStep; y <= yMax; y += yStep) {
         const py = toCanvasY(y);
         ctx.beginPath(); ctx.moveTo(0, py); ctx.lineTo(w, py); ctx.stroke();
