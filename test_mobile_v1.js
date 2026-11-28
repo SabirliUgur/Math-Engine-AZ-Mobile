@@ -247,32 +247,32 @@ it('Smooth page transitions and mobile safe-area rules exist in CSS & HTML', () 
 // -------------------------------------------------------------
 console.log('\n[5] Capacitor Config & Mobile v1.0.0 Metadata');
 
-it('package.json & capacitor.config.json match Mobile v1.5.0 Android specs', () => {
+it('package.json & capacitor.config.json match Mobile v1.6.0 Android specs', () => {
     const pkg = JSON.parse(fs.readFileSync(path.join(ROOT, 'package.json'), 'utf8'));
     const cap = JSON.parse(fs.readFileSync(path.join(ROOT, 'capacitor.config.json'), 'utf8'));
-    assert.strictEqual(pkg.version, '1.5.0');
+    assert.strictEqual(pkg.version, '1.6.0');
     assert.strictEqual(cap.appId, 'com.sabirliugur.mathengineaz');
     assert.strictEqual(cap.appName, 'Math Engine AZ');
     assert.strictEqual(cap.webDir, 'www');
     assert.ok(fs.existsSync(path.join(ROOT, 'scripts/build-www.js')), 'scripts/build-www.js must exist');
 });
 
-it('Version metadata across index.html, i18n.js, README.md, CHANGELOG.md reflects Mobile v1.5.0 & Update Checker targets Math-Engine-AZ-Mobile', () => {
+it('Version metadata across index.html, i18n.js, README.md, CHANGELOG.md reflects Mobile v1.6.0 & Update Checker targets Math-Engine-AZ-Mobile', () => {
     const readme = fs.readFileSync(path.join(ROOT, 'README.md'), 'utf8');
     const changelog = fs.readFileSync(path.join(ROOT, 'CHANGELOG.md'), 'utf8');
     const pkg = JSON.parse(fs.readFileSync(path.join(ROOT, 'package.json'), 'utf8'));
-    assert.ok(html.includes('Mobile v1.5.0'), 'index.html should show Mobile v1.5.0');
+    assert.ok(html.includes('Mobile v1.6.0'), 'index.html should show Mobile v1.6.0');
     assert.ok(html.includes('id="checkUpdateBtn"') && appJs.includes('checkAndroidReleaseUpdate'), 'GitHub Release checker must be present');
-    assert.ok(appJs.includes("const APP_MOBILE_VERSION = '1.5.0'"), 'APP_MOBILE_VERSION must be 1.5.0');
+    assert.ok(appJs.includes("const APP_MOBILE_VERSION = '1.6.0'"), 'APP_MOBILE_VERSION must be 1.6.0');
     assert.ok(appJs.includes('https://api.github.com/repos/SabirliUgur/Math-Engine-AZ-Mobile/releases/latest'), 'Update API must point to Math-Engine-AZ-Mobile');
     assert.ok(appJs.includes('https://github.com/SabirliUgur/Math-Engine-AZ-Mobile/releases'), 'Releases URL must point to Math-Engine-AZ-Mobile');
     assert.ok(!appJs.includes('repos/SabirliUgur/Math-Engine-AZ/releases'), 'Old web repo release endpoint must not be referenced');
     assert.strictEqual(pkg.repository.url, 'git+https://github.com/SabirliUgur/Math-Engine-AZ-Mobile.git');
     assert.ok(!html.includes('class="settings-info-title"') && !html.includes('class="settings-info-desc"'), 'Duplicate inner Sistem Məlumatı heading/subtitle must be removed');
-    assert.ok(I18n.TRANSLATIONS.az.appVersionVal.includes('Mobile v1.5.0'));
-    assert.ok(I18n.TRANSLATIONS.en.appVersionVal.includes('Mobile v1.5.0'));
-    assert.ok(readme.includes('Mobile v1.5.0') && readme.includes('SabirliUgur/Math-Engine-AZ-Mobile'));
-    assert.ok(changelog.includes('Mobile v1.5.0'));
+    assert.ok(I18n.TRANSLATIONS.az.appVersionVal.includes('Mobile v1.6.0'));
+    assert.ok(I18n.TRANSLATIONS.en.appVersionVal.includes('Mobile v1.6.0'));
+    assert.ok(readme.includes('Mobile v1.6.0') && readme.includes('SabirliUgur/Math-Engine-AZ-Mobile'));
+    assert.ok(changelog.includes('Mobile v1.6.0'));
 });
 
 it('Capacitor android/ project is initialized with com.sabirliugur.mathengineaz and synced www assets', () => {
@@ -280,8 +280,8 @@ it('Capacitor android/ project is initialized with com.sabirliugur.mathengineaz 
     const strings = fs.readFileSync(path.join(ROOT, 'android/app/src/main/res/values/strings.xml'), 'utf8');
     const manifest = fs.readFileSync(path.join(ROOT, 'android/app/src/main/AndroidManifest.xml'), 'utf8');
     assert.ok(gradle.includes('applicationId "com.sabirliugur.mathengineaz"'));
-    assert.ok(gradle.includes('versionCode 6'));
-    assert.ok(gradle.includes('versionName "1.5.0"'));
+    assert.ok(gradle.includes('versionCode 7'));
+    assert.ok(gradle.includes('versionName "1.6.0"'));
     assert.ok(strings.includes('<string name="app_name">Math Engine AZ</string>'));
     assert.ok(manifest.includes('android:windowSoftInputMode="adjustResize"'));
     assert.ok(fs.existsSync(path.join(ROOT, 'android/app/src/main/assets/public/index.html')), 'Synced public/index.html must exist in Android assets');
@@ -1130,6 +1130,63 @@ it('GuideBot 2.0 detects angle mode mismatch (RAD vs DEG) and provides bilingual
     const errEn = GuideBot.buildSocraticErrorDiagnosis('Division by zero is undefined', '5 / 0', 'en');
     assert.ok(errAz.body.includes('0') && errEn.body.includes('0'));
     assert.ok(html.includes('id="calcErrorExplainBtn"') && html.includes('id="calcAngleWarning"') && appJs.includes('explainSolutionStep'), 'Socratic & Angle warning UI hooks must be wired');
+});
+
+// -----------------------------------------------------------------------------
+// 13. Mobile v1.6.0: GuideBot 2.1 (Draggable FAB, Bottom-Sheet UI, Smart Trig & Follow-Up Chips)
+// -----------------------------------------------------------------------------
+console.log('\n[13] Mobile v1.6.0: GuideBot 2.1 Draggable FAB, Bottom-Sheet UI & Smart Trig/Degree Parser');
+
+it('Elevated Bottom-Sheet UI, dimming backdrop, draggable FAB styles & short placeholders are configured', () => {
+    assert.ok(html.includes('id="guideBotBackdrop"'), 'Dimming backdrop #guideBotBackdrop must exist in index.html');
+    assert.ok(html.includes('class="guide-sheet-handle-bar"') && html.includes('class="guide-sheet-handle"'), 'Bottom-sheet drag handle pill must exist');
+    assert.ok(css.includes('.guide-bot-backdrop') && css.includes('z-index: 990') && css.includes('backdrop-filter: blur(4px)'), 'Backdrop must dim at z-index 990 with blur');
+    assert.ok(css.includes('.guide-bot-popover') && css.includes('z-index: 1000') && css.includes('rgba(99, 102, 241, 0.55)'), 'Elevated bottom sheet must use z-index 1000 and crisp indigo border');
+    assert.ok(css.includes('.guide-bot-trigger') && css.includes('touch-action: none') && css.includes('.guide-bot-trigger.is-dragging'), 'Draggable FAB styles must support pointer dragging');
+    assert.ok(I18n.TRANSLATIONS.az.guideBotSearchPlaceholder.includes('sin30°') && I18n.TRANSLATIONS.en.guideBotSearchPlaceholder.includes('sin30°'), 'Short input placeholder must include sin30° example in both languages');
+});
+
+it('Smart math normalizer evaluates "sin30", "SIN(30)", "sin30°" before formula lookup with DEG override and Calculator CTA', () => {
+    assert.strictEqual(GuideBot.normalizeMathExpression('SIN(30)'), 'sin(30)');
+    assert.strictEqual(GuideBot.normalizeMathExpression('sin30'), 'sin(30)');
+    assert.strictEqual(GuideBot.normalizeMathExpression('sin30°'), 'sin(30°)');
+    assert.strictEqual(GuideBot.normalizeMathExpression('SQRT25 + COS 60°'), 'sqrt(25) + cos(60°)');
+
+    // Even when active calculator angle mode is RAD, sin30° must evaluate accurately as 0.5
+    const degInRad = GuideBot.processQuery('sin30°', { lang: 'az', angleMode: 'RAD' });
+    assert.strictEqual(degInRad.intent, 'arithmetic');
+    assert.ok(Math.abs(degInRad.result - 0.5) < 1e-10, `sin30° in RAD mode must evaluate to 0.5, got ${degInRad.result}`);
+    const openCalcAct = degInRad.actions.find(a => a.type === 'openCalc');
+    assert.ok(openCalcAct && openCalcAct.payload.forceAngleMode === 'DEG', 'sin30° action must offer Open in Calculator with DEG mode');
+    assert.ok(degInRad.actions.some(a => a.type === 'relatedFormulas'), 'Math reply must offer compact Related Formulas chip');
+
+    // "sin30" in DEG mode must resolve as arithmetic (not formula lookup)
+    const sin30Deg = GuideBot.processQuery('sin30', { lang: 'en', angleMode: 'DEG' });
+    assert.strictEqual(sin30Deg.intent, 'arithmetic');
+    assert.ok(Math.abs(sin30Deg.result - 0.5) < 1e-10, `sin30 in DEG mode must equal 0.5, got ${sin30Deg.result}`);
+
+    // Uppercase SIN(30)
+    const upperSin = GuideBot.processQuery('SIN(30)', { lang: 'az', angleMode: 'DEG' });
+    assert.strictEqual(upperSin.intent, 'arithmetic');
+    assert.ok(Math.abs(upperSin.result - 0.5) < 1e-10);
+});
+
+it('Contextual follow-up chips & v1.6.0-accurate interface tour steps are present in AZ & EN', () => {
+    const trigRes = GuideBot.processQuery('sin30°', { lang: 'az', angleMode: 'RAD' });
+    const chipsAz = GuideBot.getFollowUpChips(trigRes, 'az');
+    assert.strictEqual(chipsAz.length, 3, 'Trig arithmetic reply should return 3 AZ follow-up chips');
+    assert.ok(chipsAz.every(c => typeof c === 'string' && c.trim().length > 0), 'Each follow-up chip must be a non-empty string');
+
+    const eqRes = GuideBot.processQuery('x^2 - 5x + 6 = 0', { lang: 'en' });
+    const chipsEn = GuideBot.getFollowUpChips(eqRes, 'en');
+    assert.strictEqual(chipsEn.length, 3, 'Equation reply should return 3 EN follow-up chips');
+    assert.ok(chipsEn.every(c => typeof c === 'string' && c.trim().length > 0), 'Each EN follow-up chip must be a non-empty string');
+
+    const guideSrc = fs.readFileSync(path.join(ROOT, 'js/guide-bot.js'), 'utf8');
+    assert.ok(guideSrc.includes("FAB_POS_KEY = 'math_engine_az_guide_fab_pos'"), 'Draggable FAB persistence key must be configured');
+    assert.ok(guideSrc.includes('#calcButtons') && guideSrc.includes('#rightWorkspaceCard') && guideSrc.includes('#visualViewport') && guideSrc.includes('#sec-formulas'), 'v1.6.0 tour steps must target real mobile UI elements');
+    assert.ok(guideSrc.includes('ensureVisibleSteps: true'), 'Tour step 2 must ensure Həll Addımları card deck is visible before highlighting');
+    assert.ok(!guideSrc.includes('#calc-main-card'), 'Legacy #calc-main-card selector must not exist in v1.6.0 tour');
 });
 
 console.log(`\n========================================`);

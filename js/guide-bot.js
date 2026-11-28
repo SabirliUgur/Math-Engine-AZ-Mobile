@@ -1,6 +1,7 @@
 /**
- * GuideBot 2.0 (Mobile v1.5.0) — 100% Offline Conversational Math Assistant,
- * Word-Problem Auto-Filler, FormulaHub Bridge, Angle Mode Diagnostics & Socratic Explainer.
+ * GuideBot 2.1 (Mobile v1.6.0) — 100% Offline Conversational Math Assistant,
+ * Draggable Edge-Snapping FAB, Elevated Bottom-Sheet UI, Smart Trig/Degree Parser,
+ * Word-Problem Auto-Filler, Contextual Follow-Up Chips & Socratic Diagnostics.
  * Zero external AI APIs or network calls. Deterministic AZ & EN support.
  */
 
@@ -337,31 +338,57 @@
         settings: ['fractions', 'graph', 'statistics']
     };
 
+    // v1.6.0-Aware Interactive Interface Tour
     const TOUR_STEPS = [
         {
-            target: '#calcExpression',
+            target: '#calcButtons',
             tab: 'calculator',
-            az: { title: '1. Vizual Kəsr və Yuva Redaktoru', desc: 'Kəsrlər (□/□), qarışıq kəsrlər (□ □/□), ⁿ√□ köklər və qüvvətlər burada canlı yuvalarla redaktə olunur.' },
-            en: { title: '1. Visual Fraction & Slot Editor', desc: 'Edit stacked fractions (□/□), mixed numbers (□ □/□), ⁿ√□ roots, and exponents in interactive slots.' }
+            az: {
+                title: '1. Vizual Redaktor & Slide-to-Select',
+                desc: 'Ekranı üfüqi sürüşdürərək yuvalar arasında keçid edin. □/□ (qarışıq kəsr) və √ (∛, ⁿ√□) düymələrini basılı saxlayıb sürüşdürərək seçin.'
+            },
+            en: {
+                title: '1. Visual Editor & Slide-to-Select',
+                desc: 'Swipe the display horizontally to navigate slots. Hold □/□ (mixed fraction) or √ (∛, ⁿ√□) and slide to select.'
+            }
         },
         {
             target: '#rightWorkspaceCard',
             tab: 'calculator',
-            az: { title: '2. Kart Desti Həll Addımları', desc: 'Hər bir addımı interaktiv kart destində vərəqləyin və "İzah et (?)" düyməsi ilə Sokratik izah alın.' },
-            en: { title: '2. Card-Deck Solution Steps', desc: 'Swipe through solution steps in the card deck and tap "Explain (?)" for Socratic explanations.' }
+            ensureVisibleSteps: true,
+            az: {
+                title: '2. Kart Desti Həll Addımları & PNG Paylaşım',
+                desc: 'Hesablamadan sonra açılan 《 1 / N 》 kart desti ilə addımları vərəqləyin, Sokratik izah alın və "Paylaş" düyməsi ilə PNG şəkil paylaşın.'
+            },
+            en: {
+                title: '2. Card-Deck Solution Steps & PNG Share',
+                desc: 'Swipe or tap 《 1 / N 》 to browse conditional step cards, ask for Socratic insights, and export as a PNG via "Share".'
+            }
         },
         {
             target: '#visualViewport',
             tab: 'graphing',
             subtab: 'functions',
-            az: { title: '3. Çoxfunksiyalı Qrafik Mühərriki', desc: 'Qrafik bölməsində çoxlu funksiyalar, 60fps parametr slayderləri, POI yapışma nöqtələri və PNG paylaşımı var.' },
-            en: { title: '3. Multi-Function Graphing Hub', desc: 'Plot multiple curves, tune 60fps parameter sliders, snap to 24px POIs, and share PNG charts.' }
+            az: {
+                title: '3. Qrafik Mühərriki (POI & Tam Ekran)',
+                desc: 'Qrafik bölməsində f₁(x), f₂(x) əyrisini qurun, 60fps parametr slayderlərini tənzimləyin, POI nöqtələrinə yapışın və tam ekran rejimindən yararlanın.'
+            },
+            en: {
+                title: '3. Graphing Hub (POI & Fullscreen)',
+                desc: 'Plot multiple functions, tune 60fps parameter sliders, snap within 24px to POIs, and switch to fullscreen canvas.'
+            }
         },
         {
-            target: '[data-tab="settings"]',
-            tab: 'settings',
-            az: { title: '4. Tema, Dil və Tətbiqdaxili OTA', desc: 'Açıq/Qaranlıq tema, AZ/EN dili, Bələdçi 2.0 və Android OTA yeniləyicisini buradan idarə edin.' },
-            en: { title: '4. Theme, Language & Native OTA', desc: 'Manage Light/Dark theme, AZ/EN language, GuideBot 2.0, and in-app Android OTA updates.' }
+            target: '#sec-formulas',
+            tab: 'formulas',
+            az: {
+                title: '4. Düsturlar Mərkəzi & Bələdçi 2.1',
+                desc: 'Düsturlar bölməsindən hazır AST şablonlarını kalkulyatora ötürün, "İzah et (?)" düyməsi və Bələdçi 2.1 ilə addımları araşdırın.'
+            },
+            en: {
+                title: '4. Formula Hub & GuideBot 2.1',
+                desc: 'Inject AST templates from Formulas directly into the Calculator, and tap "Explain (?)" or ask GuideBot 2.1 anytime.'
+            }
         }
     ];
 
@@ -402,18 +429,58 @@
     }
 
     /* =====================================================================
-       A. INPUT NORMALIZATION & AZ/EN TOKEN STEMMING
+       A. SMART MATH & NATURAL-LANGUAGE NORMALIZER (v1.6.0)
        ===================================================================== */
     function normalizeDecimalCommas(str) {
-        // Convert decimal commas like "7,2/5" or "3,14 + 2,5" while preserving lists like "3, 4, 5" or "3,4,5"
         return String(str || '').replace(/(^|[^\d,])(\d+),(\d+)(?=[^\d,]|$)/g, '$1$2.$3');
+    }
+
+    /**
+     * Normalize shorthand/uppercase math queries:
+     * - SIN(30) -> sin(30), SQRT25 -> sqrt(25), sin30 -> sin(30), cos 60° -> cos(60°)
+     * - Strips conversational filler words ("hesabla", "neçə edir", "calculate", "what is")
+     */
+    function normalizeMathExpression(raw) {
+        let s = normalizeDecimalCommas(String(raw || ''))
+            .trim()
+            .replace(/[?!.]+$/g, '')
+            .replace(/×/g, '*')
+            .replace(/÷/g, '/')
+            .replace(/−/g, '-')
+            .replace(/π/g, 'pi')
+            .trim();
+
+        // Strip polite filler command phrases surrounding a mathematical expression
+        s = s
+            .replace(/\b(neçə\s+edir|nə\s+qədərdir|hesabla|tapın|tap|calculate|evaluate|compute|solve|what\s+is)\b/gi, ' ')
+            .replace(/\s+/g, ' ')
+            .trim();
+
+        // Lowercase uppercase constants & function names (including glued like SIN30, SQRT25)
+        s = s.replace(/(^|[^a-zA-Z_])(pi)(?![a-zA-Z_])/gi, '$1pi');
+        s = s.replace(
+            /(^|[^a-zA-Z_])(asin|acos|atan|sqrt|cbrt|nthroot|log10|sin|cos|tan|cot|log|ln|abs|exp)(?=\s*[\d(πp-])/gi,
+            (m, pre, fn) => pre + fn.toLowerCase()
+        );
+        // Also lowercase function name right before space + anything
+        s = s.replace(
+            /(^|[^a-zA-Z_])(asin|acos|atan|sqrt|cbrt|nthroot|log10|sin|cos|tan|cot|log|ln|abs|exp)\s*\(/gi,
+            (m, pre, fn) => `${pre}${fn.toLowerCase()}(`
+        );
+
+        // Insert missing parentheses for shorthand function calls: sin30 -> sin(30), sin30° -> sin(30°), sqrt25 -> sqrt(25)
+        s = s.replace(
+            /(^|[^a-zA-Z_])(asin|acos|atan|sqrt|cbrt|log10|sin|cos|tan|cot|log|ln|abs|exp)\s*(-?\d+(?:\.\d+)?°?|pi\b(?:\s*\/\s*\d+)?)/gi,
+            (m, pre, fn, arg) => `${pre}${fn.toLowerCase()}(${arg.trim()})`
+        );
+
+        return s.trim();
     }
 
     function stemWord(word) {
         let w = String(word || '').toLowerCase().trim();
         if (!w) return '';
         w = w.replace(/['’]s$/g, '');
-        // Azerbaijani common suffix stripping
         const azSuffixes = [
             'ların', 'lərin', 'lar', 'lər',
             'dakı', 'dəki', 'dan', 'dən', 'da', 'də',
@@ -433,9 +500,7 @@
                 break;
             }
         }
-        // Consonant softening normalization (üçbucağ -> üçbucaq, ədəd -> ədəd)
         if (w.endsWith('ğ')) w = w.slice(0, -1) + 'q';
-        // Simple English plurals
         if (w.length > 4 && w.endsWith('s') && !w.endsWith('ss')) {
             w = w.slice(0, -1);
         }
@@ -450,10 +515,10 @@
             .replace(/÷/g, '/')
             .replace(/−/g, '-')
             .trim();
-        const exprReady = normalizeDecimalCommas(cleaned);
-        const rawWords = exprReady
+        const exprReady = normalizeMathExpression(raw);
+        const rawWords = normalizeDecimalCommas(cleaned)
             .toLowerCase()
-            .split(/[\s,;:=()+\-*/^]+/)
+            .split(/[\s,;:=()+\-*/^°]+/)
             .filter(Boolean);
         const stems = rawWords.map(stemWord).filter(Boolean);
         return {
@@ -480,12 +545,14 @@
         const q = String(rawQuery || expr || '').toLowerCase();
         const mode = String(activeAngleMode || 'DEG').toUpperCase();
 
-        // Check for natural-language "why is sin(90) not 1?" style questions
-        const embeddedTrig = q.match(/(sin|cos|tan|cot)\s*\(\s*([^)]+?)\s*\)/i);
+        const embeddedTrig = q.match(/(sin|cos|tan|cot)\s*\(?\s*([^()?!]+?)\s*\)?(?=$|\s|\?|!)/i);
         const askingWhyWrong = /(niyə|nəyə görə|why|not\s+1|vermir|səhv|düzgün deyil)/.test(q) && Boolean(embeddedTrig);
 
-        const targetExpr = expr || (embeddedTrig ? `${embeddedTrig[1]}(${embeddedTrig[2]})` : '');
+        const targetExpr = expr || (embeddedTrig ? `${embeddedTrig[1].toLowerCase()}(${embeddedTrig[2].trim()})` : '');
         if (!targetExpr) return null;
+
+        // If user explicitly marked degrees with '°', it's not an unintended mismatch error
+        if (/°/.test(targetExpr)) return null;
 
         const trigMatches = targetExpr.match(/(sin|cos|tan|cot|asin|acos|atan)\s*\(\s*([^()]+)\s*\)/gi);
         if (!trigMatches && !askingWhyWrong) return null;
@@ -646,8 +713,8 @@
     function analyzeWordProblem(rawQuery, lang = null) {
         const l = getActiveLang(lang);
         const isEn = l === 'en';
-        const qNorm = normalizeQuery(rawQuery);
-        const text = qNorm.exprReady.toLowerCase();
+        const norm = normalizeQuery(rawQuery);
+        const text = normalizeDecimalCommas(norm.cleaned).toLowerCase();
         const nums = extractNumbers(text);
         const mc = getMathCore();
         const clean = mc && mc.cleanPrecision ? mc.cleanPrecision : (n => n);
@@ -673,7 +740,7 @@
                     solText = `D = ${D} < 0 (${isEn ? 'complex roots' : 'kompleks köklər'})`;
                 }
                 return {
-                    category: 'quadratic',
+                    category: 'algebra',
                     title: isEn ? `Quadratic Equation: ${a}x² + ${b}x + ${c} = 0` : `Kvadrat Tənlik: ${a}x² + ${b}x + ${c} = 0`,
                     params: { a, b, c },
                     summary: solText,
@@ -708,7 +775,7 @@
             }
         }
 
-        // 3. Statistics Dataset (orta qiymət / mean / median / standart)
+        // 3. Statistics Dataset
         if (/(orta\s+qiymət|ədədi\s+orta|statistika|dispersiya|standart|\bmean\b|\baverage\b|\bmedian\b|\bstatistics\b|\bvariance\b)/.test(text) && nums.length >= 2) {
             const n = nums.length;
             const sum = clean(nums.reduce((s, v) => s + v, 0));
@@ -792,7 +859,7 @@
             }
         }
 
-        // 5. Cone (konus / cone)
+        // 5. Cone
         if (/(konus|cone)/.test(text) && nums.length >= 2) {
             const r = extractNamedParam(text, [/(?:radius\w*|r)\s*[:=]?\s*(\d+(?:\.\d+)?)/i]) || nums[0];
             const h = extractNamedParam(text, [/(?:hündür\w*|height|h)\s*[:=]?\s*(\d+(?:\.\d+)?)/i]) || nums[1];
@@ -812,7 +879,7 @@
             };
         }
 
-        // 6. Cylinder (silindr / cylinder)
+        // 6. Cylinder
         if (/(silindr|cylinder)/.test(text) && nums.length >= 2) {
             const r = extractNamedParam(text, [/(?:radius\w*|r)\s*[:=]?\s*(\d+(?:\.\d+)?)/i]) || nums[0];
             const h = extractNamedParam(text, [/(?:hündür\w*|height|h)\s*[:=]?\s*(\d+(?:\.\d+)?)/i]) || nums[1];
@@ -832,7 +899,7 @@
             };
         }
 
-        // 7. Circle (dairə / çevrə / circle)
+        // 7. Circle
         if (/(dairə|çevrə|circle)/.test(text) && nums.length >= 1) {
             const r = extractNamedParam(text, [/(?:radius\w*|r)\s*[:=]?\s*(\d+(?:\.\d+)?)/i]) || nums[0];
             return {
@@ -850,7 +917,7 @@
             };
         }
 
-        // 8. Sphere (kürə / sfera / sphere)
+        // 8. Sphere
         if (/(kürə|sfera|sphere)/.test(text) && nums.length >= 1) {
             const r = extractNamedParam(text, [/(?:radius\w*|r)\s*[:=]?\s*(\d+(?:\.\d+)?)/i]) || nums[0];
             return {
@@ -868,7 +935,7 @@
             };
         }
 
-        // 9. Cube (kub / cube)
+        // 9. Cube
         if (/(\bkub|\bcube\b)/.test(text) && nums.length >= 1) {
             const a = extractNamedParam(text, [/(?:tərəf\w*|til\w*|side|edge|a)\s*[:=]?\s*(\d+(?:\.\d+)?)/i]) || nums[0];
             const res = mc && mc.solidCube ? mc.solidCube(a) : null;
@@ -887,7 +954,7 @@
             };
         }
 
-        // 10. Rectangle (düzbucaqlı / rectangle)
+        // 10. Rectangle
         if (/(düzbucaqlı|rectangle)/.test(text) && nums.length >= 2) {
             const a = nums[0];
             const b = nums[1];
@@ -921,7 +988,7 @@
         if (stems.length === 0) return [];
 
         const catAliases = {
-            trigonometry: ['triqonometr', 'trigonometr', 'triqonometrik', 'trigonometric', 'sin', 'cos', 'bucaq', 'angle'],
+            trigonometry: ['triqonometr', 'trigonometr', 'triqonometrik', 'trigonometric', 'sin', 'cos', 'tan', 'cot', 'bucaq', 'angle'],
             algebra: ['cəbr', 'algebr', 'kvadrat', 'diskriminant', 'viyet', 'vieta', 'silsilə', 'quadratic', 'series'],
             geometry: ['həndəs', 'geometr', 'heron', 'dairə', 'silindr', 'konus', 'kürə', 'circle', 'cone', 'sphere', 'cylinder', 'triangle'],
             calculus: ['analiz', 'calcul', 'törəmə', 'inteqral', 'limit', 'euler', 'derivative', 'integral']
@@ -934,7 +1001,6 @@
             const other = l === 'en' ? f.az : f.en;
             const haystack = [loc.title, loc.badge, loc.desc, other.title, ...(f.keywords || [])].join(' ').toLowerCase();
 
-            // Check category match
             const aliases = catAliases[f.category] || [];
             for (const s of stems) {
                 if (aliases.some(al => s.includes(al) || al.includes(s))) {
@@ -959,7 +1025,65 @@
     }
 
     /* =====================================================================
-       MAIN INTENT PIPELINE
+       E. CONTEXTUAL FOLLOW-UP CHIPS GENERATOR (v1.6.0)
+       ===================================================================== */
+    function getFollowUpChips(responseObj, lang = null) {
+        const l = getActiveLang((responseObj && responseObj.lang) || lang);
+        const isEn = l === 'en';
+        const r = responseObj || {};
+        const intent = r.intent || '';
+        const textHint = `${r.normalizedQuery || ''} ${r.title || ''} ${r.replyText || ''}`.toLowerCase();
+
+        // 1. After angle mode explanation or conversion
+        if (intent === 'angle_diagnostic' || intent === 'angle_info' || r.diagnostic) {
+            return isEn
+                ? ['Difference between DEG and RAD?', 'What is sin(30°)?', 'How many degrees is π radians?']
+                : ['DEG və RAD fərqi nədir?', 'sin(30°) neçə edir?', 'π radian neçə dərəcədir?'];
+        }
+
+        // 2. After trigonometry evaluation or trig formula lookup
+        if (/(sin|cos|tan|cot|triqonometr|trigonometr)/.test(textHint)) {
+            return isEn
+                ? ['Calculate cos(60°)', 'Law of Sines', 'Pythagorean Identity']
+                : ['cos(60°) hesabla', 'Sinuslar teoremi', 'Əsas triqonometrik eynilik'];
+        }
+
+        // 3. Geometry responses
+        if (
+            (r.wordProblem && r.wordProblem.category === 'geometry') ||
+            /(üçbucaq|konus|silindr|dairə|kürə|heron|triangle|cone|sphere|circle|geometry)/.test(textHint)
+        ) {
+            return isEn
+                ? ['Cone volume formula', "Heron's area formula", 'Circle area formula']
+                : ['Konusun həcmi', 'Heron sahə düsturu', 'Dairənin sahəsi'];
+        }
+
+        // 4. Algebra / Equations / Quadratic
+        if (
+            intent === 'equation' ||
+            (r.wordProblem && r.wordProblem.category === 'algebra') ||
+            /(kvadrat|viyet|diskriminant|quadratic|vieta|discriminant)/.test(textHint)
+        ) {
+            return isEn
+                ? ["Vieta's formulas", 'Discriminant formula', 'quadratic a=1 b=-5 c=6']
+                : ['Viyet teoremi', 'Diskriminant düsturu', 'a=1, b=-5, c=6 kvadrat tənlik'];
+        }
+
+        // 5. Calculus
+        if (/(limit|törəmə|inteqral|derivative|integral|euler)/.test(textHint)) {
+            return isEn
+                ? ['First fundamental limit', 'Power derivative rule', 'Definite integral rule']
+                : ['Birinci görkəmli limit', 'Qüvvət funksiyasının törəməsi', 'Müəyyən inteqral'];
+        }
+
+        // 6. General / Arithmetic / Statistics fallback
+        return isEn
+            ? ['Calculate sin(30°)', 'mean of 10, 20, 30, 40', 'trigonometric formulas']
+            : ['sin(30°) hesabla', 'orta qiymət: 10, 20, 30, 40', 'triqonometrik düsturlar'];
+    }
+
+    /* =====================================================================
+       MAIN INTENT PIPELINE (v1.6.0: Math Eval Prioritized Before Keywords)
        ===================================================================== */
     function processQuery(rawQuery, context = {}) {
         const lang = getActiveLang(context.lang);
@@ -968,20 +1092,62 @@
         const norm = normalizeQuery(rawQuery);
         const mc = getMathCore();
 
+        const finalize = (obj) => {
+            if (!Array.isArray(obj.followUps)) {
+                obj.followUps = getFollowUpChips(obj, lang);
+            }
+            return obj;
+        };
+
         if (!norm.cleaned) {
-            return {
+            return finalize({
                 intent: 'fallback',
                 lang,
-                title: isEn ? 'GuideBot 2.0' : 'Bələdçi 2.0',
+                title: isEn ? 'GuideBot 2.1' : 'Bələdçi 2.1',
                 replyText: isEn ? 'Ask a math expression, word problem, or formula name.' : 'Riyazi misal, mətn məsələsi və ya düstur adı yazın.',
                 actions: []
-            };
+            });
         }
 
-        // 1. Check Angle Mode question ("niyə sin(90) 1 vermir?")
+        const lowCleaned = norm.cleaned.toLowerCase();
+
+        // 1A. Specific Angle Education Questions ("DEG və RAD fərqi nədir?", "π radian neçə dərəcədir?")
+        if (/(deg.*rad|rad.*deg).*(fərq|nədir|difference|what)|difference between deg and rad/i.test(lowCleaned)) {
+            return finalize({
+                intent: 'angle_info',
+                normalizedQuery: norm.cleaned,
+                lang,
+                title: isEn ? 'DEG vs RAD Angle Modes' : 'DEG və RAD Fərqi Nədir?',
+                replyText: isEn
+                    ? 'A full circle is 360° in Degrees (DEG) and 2π radians in Radians (RAD), so 180° = π rad. Use DEG for angles like sin(30°), and RAD for π expressions like sin(π/2).'
+                    : 'Tam çevrə Dərəcə (DEG) rejimində 360°, Radian (RAD) rejimində isə 2π radiandır (180° = π rad). sin(30°) üçün DEG, sin(π/2) üçün RAD seçin.',
+                actions: [
+                    {
+                        type: 'switchAngleMode',
+                        label: angleMode === 'RAD' ? (isEn ? 'Switch to DEG' : 'DEG rejiminə keç') : (isEn ? 'Switch to RAD' : 'RAD rejiminə keç'),
+                        payload: { mode: angleMode === 'RAD' ? 'DEG' : 'RAD' }
+                    }
+                ]
+            });
+        }
+
+        if (/(π|pi)\s*radian.*(dərəcə|degree)|(how many degrees|degrees is).*(π|pi)\s*rad/i.test(lowCleaned)) {
+            return finalize({
+                intent: 'angle_info',
+                normalizedQuery: 'pi rad -> 180 deg',
+                lang,
+                title: isEn ? 'π Radians in Degrees' : 'π Radian Neçə Dərəcədir?',
+                replyText: isEn
+                    ? 'π radians = 180° (exact half-circle). Formula: Degrees = Radians × (180 / π). Therefore π/2 = 90°, π/3 = 60°, π/6 = 30°.'
+                    : 'π radian tam olaraq 180°-dir (yarım çevrə). Çevirmə düsturu: Dərəcə = Radian × (180 / π). Məsələn: π/2 = 90°, π/3 = 60°, π/6 = 30°.',
+                actions: []
+            });
+        }
+
+        // 1B. Why didn't trig expression give expected answer ("niyə sin(90) 1 vermir?")
         const angleDiagQuestion = diagnoseAngleMode(null, angleMode, norm.cleaned, lang);
-        if (angleDiagQuestion && /(niyə|why|vermir|not\s+1|səhv|düzgün deyil)/i.test(norm.cleaned)) {
-            return {
+        if (angleDiagQuestion && /(niyə|why|vermir|not\s+1|səhv|düzgün deyil)/.test(lowCleaned)) {
+            return finalize({
                 intent: 'angle_diagnostic',
                 normalizedQuery: norm.exprReady,
                 lang,
@@ -995,13 +1161,13 @@
                         payload: { mode: angleDiagQuestion.suggestedMode, expr: angleDiagQuestion.expr }
                     }
                 ]
-            };
+            });
         }
 
-        // 2. Word-Problem Analyzer (Check before raw equation so "a=1, b=-5, c=6 kvadrat tənlik" hits Quadratic auto-filler)
+        // 2. Word-Problem Analyzer (Geometry / Quadratic / GCD-LCM / Statistics)
         const wp = analyzeWordProblem(rawQuery, lang);
         if (wp) {
-            return {
+            return finalize({
                 intent: 'word_problem',
                 normalizedQuery: norm.exprReady,
                 lang,
@@ -1015,7 +1181,7 @@
                         payload: wp.target
                     }
                 ]
-            };
+            });
         }
 
         // 3. Equation with '=' and variable x (e.g. "x^2 - 5x + 6 = 0")
@@ -1029,7 +1195,7 @@
                     payload: { a: eqRes.a, b: eqRes.b, c: eqRes.c }
                 });
             }
-            return {
+            return finalize({
                 intent: 'equation',
                 normalizedQuery: norm.exprReady,
                 lang,
@@ -1037,18 +1203,21 @@
                 replyText: eqRes.summary,
                 equation: eqRes,
                 actions
-            };
+            });
         }
 
-        // 4. Direct Arithmetic Evaluation ("7,2/5?", "sqrt(144) + 3^2")
-        const exprCandidate = norm.exprReady;
-        if (mc && typeof mc.evaluate === 'function' && /^[\d\s.+\-*/^()!%√πa-zA-Z_]+$/.test(exprCandidate)) {
-            // Avoid accidentally evaluating single English/Azerbaijani words like "limit" or "e" if user meant a topic,
-            // EXCEPT single constant/math expressions with digits/operators/functions.
-            const hasMathOpOrFunc = /[\d+\-*/^()√]/.test(exprCandidate);
+        // 4. Direct Math Evaluation (PRIORITIZED before keyword/FormulaHub lookup!)
+        // Handles: sin30, SIN(30), sin30°, cos(60°) hesabla, 7,2/5?, sqrt25, sqrt(144)+3^2
+        const rawCandidate = norm.exprReady;
+        const hasDegreeSymbol = /°/.test(rawCandidate);
+        const evalCandidate = rawCandidate.replace(/°/g, '').trim();
+
+        if (mc && typeof mc.evaluate === 'function' && /^[\d\s.+\-*/^()!%√πa-zA-Z_]+$/.test(evalCandidate)) {
+            const hasMathOpOrFunc = /[\d+\-*/^()√]/.test(evalCandidate);
             if (hasMathOpOrFunc) {
+                const effectiveMode = hasDegreeSymbol ? 'DEG' : angleMode;
                 try {
-                    const val = mc.evaluate(exprCandidate, { angleMode, lang });
+                    const val = mc.evaluate(evalCandidate, { angleMode: effectiveMode, lang });
                     if (typeof val === 'number' && isFinite(val)) {
                         let fracObj = null;
                         let fracStr = '';
@@ -1059,34 +1228,52 @@
                                 fracStr = `${f.n}/${f.d}`;
                             }
                         }
-                        const diag = diagnoseAngleMode(exprCandidate, angleMode, norm.cleaned, lang);
+                        const diag = hasDegreeSymbol ? null : diagnoseAngleMode(evalCandidate, angleMode, rawQuery, lang);
                         const actions = [
                             {
                                 type: 'openCalc',
-                                label: isEn ? 'Open in Calculator' : 'Kalkulyatorda aç',
-                                payload: { expr: exprCandidate }
+                                label: isEn ? 'Open in Calculator' : 'Kalkulyatorda Aç',
+                                payload: {
+                                    expr: evalCandidate,
+                                    forceAngleMode: hasDegreeSymbol ? 'DEG' : null
+                                }
                             }
                         ];
                         if (diag) {
-                            actions.unshift({
+                            actions.push({
                                 type: 'switchAngleMode',
                                 label: diag.buttonLabel,
-                                payload: { mode: diag.suggestedMode, expr: exprCandidate }
+                                payload: { mode: diag.suggestedMode, expr: evalCandidate }
                             });
                         }
-                        return {
+
+                        // Secondary related formulas chip if FormulaHub matches terms/functions in the expr
+                        const relatedTopicHint = /(sin|cos|tan|cot)/i.test(evalCandidate)
+                            ? (isEn ? 'trigonometric formulas' : 'triqonometrik düsturlar')
+                            : (/(sqrt|cbrt|nthroot)/i.test(evalCandidate) ? (isEn ? 'quadratic' : 'kvadrat') : null);
+                        if (relatedTopicHint) {
+                            actions.push({
+                                type: 'relatedFormulas',
+                                isSecondaryChip: true,
+                                label: isEn ? 'Related Formulas' : 'Əlaqəli düsturlar',
+                                payload: { query: relatedTopicHint }
+                            });
+                        }
+
+                        const dispInput = hasDegreeSymbol ? rawCandidate : evalCandidate;
+                        return finalize({
                             intent: 'arithmetic',
-                            normalizedQuery: exprCandidate,
+                            normalizedQuery: evalCandidate,
                             lang,
                             title: isEn ? 'Result' : 'Nəticə',
                             result: val,
                             fraction: fracObj,
                             diagnostic: diag,
                             replyText: fracStr
-                                ? `${exprCandidate} = ${val}  (${fracStr})`
-                                : `${exprCandidate} = ${val}`,
+                                ? `${dispInput} = ${val}  (${fracStr})`
+                                : `${dispInput} = ${val}`,
                             actions
-                        };
+                        });
                     }
                 } catch {
                     // Fall through to FormulaHub / Topic search
@@ -1097,7 +1284,7 @@
         // 5. FormulaHub Query Bridge
         const formulaMatches = findFormulaMatches(rawQuery, lang);
         if (formulaMatches.length > 0) {
-            return {
+            return finalize({
                 intent: 'formula_hub',
                 normalizedQuery: norm.exprReady,
                 lang,
@@ -1113,13 +1300,13 @@
                         : (isEn ? 'Open Module' : 'Modula Keç'),
                     payload: { id: f.id }
                 }))
-            };
+            });
         }
 
         // 6. Fallback to Offline Curriculum TOPICS Search
         const topics = searchTopics(norm.cleaned, lang);
         if (topics.length > 0) {
-            return {
+            return finalize({
                 intent: 'topic',
                 normalizedQuery: norm.exprReady,
                 lang,
@@ -1133,19 +1320,19 @@
                         payload: { tab: topics[0].tab, subtab: topics[0].subtab }
                     }
                 ]
-            };
+            });
         }
 
-        return {
+        return finalize({
             intent: 'fallback',
             normalizedQuery: norm.exprReady,
             lang,
             title: isEn ? 'No exact match found' : 'Uyğun nəticə tapılmadı',
             replyText: isEn
-                ? 'Try an expression (e.g. "7,2/5"), an equation ("x^2 - 5x + 6 = 0"), a word problem ("cone radius 4 height 9"), or "trigonometric formulas".'
-                : 'Misal ("7,2/5?"), tənlik ("x^2 - 5x + 6 = 0"), mətn məsələsi ("tərəfləri 3, 4, 5 olan üçbucaq") və ya "triqonometrik düsturlar" yazın.',
+                ? 'Try an expression (e.g. "sin30°", "7,2/5?"), an equation ("x^2 - 5x + 6 = 0"), a word problem ("cone radius 4 height 9"), or "trigonometric formulas".'
+                : 'Misal ("sin30°", "7,2/5?"), tənlik ("x^2 - 5x + 6 = 0"), mətn məsələsi ("tərəfləri 3, 4, 5 olan üçbucaq") və ya "triqonometrik düsturlar" yazın.',
             actions: []
-        };
+        });
     }
 
     /* =====================================================================
@@ -1269,12 +1456,14 @@
     }
 
     /* =====================================================================
-       BROWSER DOM CONTROLLER & CHAT THREAD
+       BROWSER DOM CONTROLLER: DRAGGABLE FAB + ELEVATED BOTTOM SHEET
        ===================================================================== */
+    const FAB_POS_KEY = 'math_engine_az_guide_fab_pos';
     let isOpen = false;
     let selectedTopicId = null;
     let tourIndex = -1;
     let chatMessages = [];
+    let suppressNextTriggerClick = false;
 
     function clearTourHighlight() {
         if (typeof document === 'undefined') return;
@@ -1327,6 +1516,9 @@
         }
 
         if (action.type === 'openCalc') {
+            if (payload.forceAngleMode && typeof window !== 'undefined' && typeof window.setAngleMode === 'function') {
+                window.setAngleMode(payload.forceAngleMode, false);
+            }
             navigateTo('calculator');
             const ed = getEditor();
             if (ed && typeof ed.setExpression === 'function') {
@@ -1335,6 +1527,13 @@
             if (typeof window !== 'undefined' && typeof window.evaluateCalc === 'function') {
                 window.evaluateCalc();
             }
+            return true;
+        }
+
+        if (action.type === 'relatedFormulas') {
+            const q = payload.query || '';
+            const res = processQuery(q, { angleMode: getCurrentAngleMode(), lang: getActiveLang() });
+            pushUserAndBotTurn(q, res);
             return true;
         }
 
@@ -1407,9 +1606,14 @@
     function openPopover(force = true) {
         isOpen = Boolean(force);
         if (typeof document === 'undefined') return;
+        const backdrop = document.getElementById('guideBotBackdrop');
         const popover = document.getElementById('guideBotPopover');
         const trigger = document.getElementById('guideBotTrigger');
-        if (popover) popover.classList.toggle('hidden', !isOpen);
+        if (backdrop) backdrop.classList.toggle('hidden', !isOpen);
+        if (popover) {
+            popover.classList.toggle('hidden', !isOpen);
+            popover.style.transform = '';
+        }
         if (trigger) trigger.setAttribute('aria-expanded', isOpen ? 'true' : 'false');
         if (!isOpen) {
             tourIndex = -1;
@@ -1432,6 +1636,14 @@
         openPopover(true);
     }
 
+    function submitQuery(rawText) {
+        const q = String(rawText || '').trim();
+        if (!q) return null;
+        const res = processQuery(q, { angleMode: getCurrentAngleMode(), lang: getActiveLang() });
+        pushUserAndBotTurn(q, res);
+        return res;
+    }
+
     function explainStep(stepObj, expression = '', lang = null) {
         const l = getActiveLang(lang);
         const socratic = buildSocraticStepExplanation(stepObj, expression, l);
@@ -1440,6 +1652,7 @@
             lang: l,
             title: socratic.title,
             replyText: socratic.body,
+            followUps: getFollowUpChips({ intent: 'socratic', title: socratic.title, replyText: socratic.body, lang: l }, l),
             actions: []
         });
         return socratic;
@@ -1453,6 +1666,7 @@
             lang: l,
             title: diag.title,
             replyText: diag.body,
+            followUps: getFollowUpChips({ intent: 'socratic_error', title: diag.title, replyText: diag.body, lang: l }, l),
             actions: []
         });
         return diag;
@@ -1487,17 +1701,26 @@
         const actionsHtml = (r.intent !== 'formula_hub' && Array.isArray(r.actions) && r.actions.length > 0)
             ? `<div class="guide-msg-actions">
                 ${r.actions.map((act, aIdx) =>
-                    `<button type="button" class="guide-open-btn" data-msg-idx="${idx}" data-action-idx="${aIdx}">${esc(act.label)}</button>`
+                    `<button type="button" class="guide-open-btn${act.isSecondaryChip ? ' is-secondary-chip' : ''}" data-msg-idx="${idx}" data-action-idx="${aIdx}">${esc(act.label)}</button>`
+                ).join('')}
+              </div>`
+            : '';
+
+        const followUpsHtml = (Array.isArray(r.followUps) && r.followUps.length > 0)
+            ? `<div class="guide-followup-chips">
+                ${r.followUps.slice(0, 3).map(q =>
+                    `<button type="button" class="guide-followup-chip" data-followup-query="${esc(q)}">${esc(q)}</button>`
                 ).join('')}
               </div>`
             : '';
 
         return `
             <div class="guide-msg guide-msg-bot">
-                <div class="guide-topic-title">${esc(r.title || 'GuideBot 2.0')}</div>
+                <div class="guide-topic-title">${esc(r.title || 'GuideBot 2.1')}</div>
                 <p class="guide-topic-desc">${esc(r.replyText || '')}</p>
                 ${extraHtml}
                 ${actionsHtml}
+                ${followUpsHtml}
             </div>
         `;
     }
@@ -1517,9 +1740,13 @@
         const chipsEl = document.getElementById('guideBotChips');
         const bodyEl = document.getElementById('guideBotBody');
 
-        if (titleEl) titleEl.textContent = isEn ? 'GuideBot 2.0' : 'Bələdçi 2.0';
+        if (titleEl) titleEl.textContent = isEn ? 'GuideBot 2.1' : 'Bələdçi 2.1';
         if (tourBtn) tourBtn.textContent = isEn ? 'Quick Tour' : 'İnterfeys turu';
-        if (inputEl) inputEl.placeholder = isEn ? 'Ask e.g. "7,2/5?", "cone radius 4 height 9"...' : 'Məs: "7,2/5?", "tərəfləri 3, 4, 5 olan üçbucaq"...';
+        if (inputEl) {
+            inputEl.placeholder = isEn
+                ? 'Ask a question or math (e.g. sin30°)...'
+                : 'Sual və ya misal yazın (məs: sin30°)...';
+        }
 
         if (tourIndex >= 0 && tourIndex < TOUR_STEPS.length) {
             const step = TOUR_STEPS[tourIndex];
@@ -1557,7 +1784,12 @@
                 const welcomeCard = `
                     <div class="guide-msg guide-msg-bot">
                         <div class="guide-topic-title">${isEn ? '100% Offline Math Assistant' : '100% Oflayn Riyazi Köməkçi'}</div>
-                        <p class="guide-topic-desc">${isEn ? 'Type expressions, equations, word problems (Heron, cone, GCD, mean), or search Formula Hub below.' : 'Aşağıya riyazi misal, tənlik, mətn məsələsi (üçbucaq, konus, ƏBOB, orta qiymət) və ya düstur adı yazın.'}</p>
+                        <p class="guide-topic-desc">${isEn ? 'Try "sin30°", "x^2 - 5x + 6 = 0", "cone radius 4 height 9", or "trigonometric formulas".' : '"sin30°", "x^2 - 5x + 6 = 0", "tərəfləri 3, 4, 5 olan üçbucaq" və ya "triqonometrik düsturlar" yazın.'}</p>
+                        <div class="guide-followup-chips">
+                            <button type="button" class="guide-followup-chip" data-followup-query="${isEn ? 'sin30°' : 'sin30°'}">sin30°</button>
+                            <button type="button" class="guide-followup-chip" data-followup-query="${isEn ? 'cone radius 4 height 9' : 'radiusu 4, hündürlüyü 9 olan konus'}">${isEn ? 'Cone r=4, h=9' : 'Konus r=4, h=9'}</button>
+                            <button type="button" class="guide-followup-chip" data-followup-query="${isEn ? 'trigonometric formulas' : 'triqonometrik düsturlar'}">${isEn ? 'Trig Formulas' : 'Triq. Düsturlar'}</button>
+                        </div>
                     </div>
                 `;
                 const topicCard = defaultTopic ? `
@@ -1585,6 +1817,20 @@
         }
         const step = TOUR_STEPS[tourIndex];
         navigateTo(step.tab, step.subtab);
+
+        // Conditional Həll Addımları auto-demo when Tour highlights Step 2
+        if (step.ensureVisibleSteps && typeof document !== 'undefined') {
+            const rightCard = document.getElementById('rightWorkspaceCard');
+            const isHidden = rightCard && rightCard.classList.contains('hidden');
+            const ed = getEditor();
+            if ((isHidden || (ed && typeof ed.isEmpty === 'function' && ed.isEmpty())) && ed && typeof ed.setExpression === 'function') {
+                ed.setExpression('5 * 5 1/2');
+                if (typeof window !== 'undefined' && typeof window.evaluateCalc === 'function') {
+                    window.evaluateCalc();
+                }
+            }
+        }
+
         setTimeout(() => {
             const el = document.querySelector(step.target);
             if (el) {
@@ -1594,7 +1840,171 @@
                 }
             }
             renderPopover();
-        }, 60);
+        }, 90);
+    }
+
+    /* =====================================================================
+       DRAGGABLE EDGE-SNAPPING FAB POSITION PERSISTENCE
+       ===================================================================== */
+    function readFabPosition() {
+        const def = { side: 'right', topPercent: 52 };
+        if (typeof localStorage === 'undefined') return def;
+        try {
+            const raw = localStorage.getItem(FAB_POS_KEY);
+            if (!raw) return def;
+            const parsed = JSON.parse(raw);
+            if (parsed && (parsed.side === 'left' || parsed.side === 'right') && typeof parsed.topPercent === 'number') {
+                return {
+                    side: parsed.side,
+                    topPercent: Math.max(12, Math.min(78, parsed.topPercent))
+                };
+            }
+        } catch {}
+        return def;
+    }
+
+    function saveFabPosition(pos) {
+        if (typeof localStorage === 'undefined') return;
+        try {
+            localStorage.setItem(FAB_POS_KEY, JSON.stringify(pos));
+        } catch {}
+    }
+
+    function applyFabPosition(trigger, pos) {
+        if (!trigger) return;
+        const winW = (typeof window !== 'undefined' && window.innerWidth) ? window.innerWidth : 390;
+        const winH = (typeof window !== 'undefined' && window.innerHeight) ? window.innerHeight : 800;
+        const btnSize = 46;
+        const margin = 10;
+        const minTop = 64;
+        const maxTop = Math.max(minTop, winH - btnSize - 72);
+        const topPx = Math.round(Math.max(minTop, Math.min(maxTop, (pos.topPercent / 100) * winH)));
+        const leftPx = pos.side === 'left' ? margin : Math.max(margin, winW - btnSize - margin);
+
+        trigger.style.top = `${topPx}px`;
+        trigger.style.left = `${leftPx}px`;
+        trigger.style.right = 'auto';
+        trigger.style.bottom = 'auto';
+    }
+
+    function initDraggableFab(trigger, onTap) {
+        if (!trigger || trigger.dataset.dragBound) return;
+        trigger.dataset.dragBound = '1';
+
+        const initialPos = readFabPosition();
+        applyFabPosition(trigger, initialPos);
+
+        let dragState = null;
+
+        trigger.addEventListener('pointerdown', (e) => {
+            if (e.button !== undefined && e.button !== 0) return;
+            const rect = trigger.getBoundingClientRect ? trigger.getBoundingClientRect() : { left: parseFloat(trigger.style.left) || 320, top: parseFloat(trigger.style.top) || 380 };
+            dragState = {
+                pointerId: e.pointerId,
+                startX: e.clientX,
+                startY: e.clientY,
+                origLeft: rect.left,
+                origTop: rect.top,
+                moved: false
+            };
+            trigger.classList.add('is-dragging');
+            if (typeof trigger.setPointerCapture === 'function' && e.pointerId !== undefined) {
+                try { trigger.setPointerCapture(e.pointerId); } catch {}
+            }
+        });
+
+        trigger.addEventListener('pointermove', (e) => {
+            if (!dragState) return;
+            const dx = e.clientX - dragState.startX;
+            const dy = e.clientY - dragState.startY;
+            if (!dragState.moved && Math.hypot(dx, dy) >= 6) {
+                dragState.moved = true;
+            }
+            if (!dragState.moved) return;
+            if (typeof e.preventDefault === 'function') e.preventDefault();
+
+            const winW = (typeof window !== 'undefined' && window.innerWidth) ? window.innerWidth : 390;
+            const winH = (typeof window !== 'undefined' && window.innerHeight) ? window.innerHeight : 800;
+            const btnSize = 46;
+            const nextLeft = Math.max(8, Math.min(winW - btnSize - 8, dragState.origLeft + dx));
+            const nextTop = Math.max(56, Math.min(winH - btnSize - 16, dragState.origTop + dy));
+            trigger.style.left = `${Math.round(nextLeft)}px`;
+            trigger.style.top = `${Math.round(nextTop)}px`;
+        });
+
+        const finishDrag = (e) => {
+            if (!dragState) return;
+            const wasMoved = dragState.moved;
+            dragState = null;
+            trigger.classList.remove('is-dragging');
+
+            if (!wasMoved) {
+                suppressNextTriggerClick = true;
+                onTap();
+                return;
+            }
+
+            const winW = (typeof window !== 'undefined' && window.innerWidth) ? window.innerWidth : 390;
+            const winH = (typeof window !== 'undefined' && window.innerHeight) ? window.innerHeight : 800;
+            const btnSize = 46;
+            const curLeft = parseFloat(trigger.style.left) || 0;
+            const curTop = parseFloat(trigger.style.top) || 0;
+            const centerX = curLeft + btnSize / 2;
+            const side = centerX < (winW / 2) ? 'left' : 'right';
+            const topPercent = Math.max(12, Math.min(78, Math.round((curTop / Math.max(1, winH)) * 1000) / 10));
+            const snappedPos = { side, topPercent };
+            saveFabPosition(snappedPos);
+            applyFabPosition(trigger, snappedPos);
+            suppressNextTriggerClick = true;
+        };
+
+        trigger.addEventListener('pointerup', finishDrag);
+        trigger.addEventListener('pointercancel', finishDrag);
+
+        if (typeof window !== 'undefined') {
+            window.addEventListener('resize', () => {
+                applyFabPosition(trigger, readFabPosition());
+            });
+        }
+    }
+
+    function initBottomSheetSwipe(popover) {
+        if (!popover || popover.dataset.swipeBound) return;
+        popover.dataset.swipeBound = '1';
+
+        let swipeStartY = null;
+        let currentDy = 0;
+
+        popover.addEventListener('pointerdown', (e) => {
+            if (!e.target || !e.target.closest('.guide-sheet-handle-bar, .guide-bot-header')) return;
+            if (e.target.closest('button')) return;
+            swipeStartY = e.clientY;
+            currentDy = 0;
+        });
+
+        popover.addEventListener('pointermove', (e) => {
+            if (swipeStartY === null) return;
+            const dy = e.clientY - swipeStartY;
+            if (dy > 0) {
+                currentDy = dy;
+                popover.style.transform = `translateY(${Math.min(dy, 240)}px)`;
+            }
+        });
+
+        const endSwipe = () => {
+            if (swipeStartY === null) return;
+            swipeStartY = null;
+            if (currentDy > 65) {
+                popover.style.transform = '';
+                openPopover(false);
+            } else {
+                popover.style.transform = '';
+            }
+            currentDy = 0;
+        };
+
+        popover.addEventListener('pointerup', endSwipe);
+        popover.addEventListener('pointercancel', endSwipe);
     }
 
     const LABS_GUIDE_KEY = 'math_engine_az_labs_guide';
@@ -1618,6 +2028,7 @@
         }
         if (typeof document !== 'undefined') {
             const container = document.getElementById('guideBotContainer');
+            const backdrop = document.getElementById('guideBotBackdrop');
             const popover = document.getElementById('guideBotPopover');
             const trigger = document.getElementById('guideBotTrigger');
             if (container) container.classList.toggle('hidden', !isEnabled);
@@ -1625,8 +2036,11 @@
                 isOpen = false;
                 tourIndex = -1;
                 clearTourHighlight();
+                if (backdrop) backdrop.classList.add('hidden');
                 if (popover) popover.classList.add('hidden');
                 if (trigger) trigger.setAttribute('aria-expanded', 'false');
+            } else if (trigger) {
+                applyFabPosition(trigger, readFabPosition());
             }
         }
         return isEnabled;
@@ -1710,6 +2124,7 @@
     function init() {
         if (typeof document === 'undefined') return;
         const container = document.getElementById('guideBotContainer');
+        const backdrop = document.getElementById('guideBotBackdrop');
         const trigger = document.getElementById('guideBotTrigger');
         const popover = document.getElementById('guideBotPopover');
         const closeBtn = document.getElementById('guideBotClose');
@@ -1731,7 +2146,18 @@
             openPopover(typeof force === 'boolean' ? force : !isOpen);
         };
 
-        trigger.addEventListener('click', () => toggle());
+        initDraggableFab(trigger, () => toggle());
+        initBottomSheetSwipe(popover);
+
+        trigger.addEventListener('click', () => {
+            if (suppressNextTriggerClick) {
+                suppressNextTriggerClick = false;
+                return;
+            }
+            toggle();
+        });
+
+        if (backdrop) backdrop.addEventListener('click', () => toggle(false));
         if (closeBtn) closeBtn.addEventListener('click', () => toggle(false));
 
         if (tourBtn) {
@@ -1753,8 +2179,7 @@
                 const q = inputEl.value.trim();
                 if (!q) return;
                 inputEl.value = '';
-                const res = processQuery(q, { angleMode: getCurrentAngleMode(), lang: getActiveLang() });
-                pushUserAndBotTurn(q, res);
+                submitQuery(q);
             });
         }
 
@@ -1772,6 +2197,7 @@
                             lang: getActiveLang(),
                             title: topic.title,
                             replyText: `${topic.formula} — ${topic.desc}`,
+                            followUps: getFollowUpChips({ intent: 'topic', title: topic.title, replyText: topic.desc, lang: getActiveLang() }),
                             actions: [
                                 {
                                     type: 'openModule',
@@ -1790,6 +2216,11 @@
 
         if (bodyEl) {
             bodyEl.addEventListener('click', (e) => {
+                const followBtn = e.target.closest('[data-followup-query]');
+                if (followBtn) {
+                    submitQuery(followBtn.dataset.followupQuery);
+                    return;
+                }
                 const formulaBtn = e.target.closest('[data-insert-formula]');
                 if (formulaBtn) {
                     executeAction({ type: 'insertFormula', payload: { id: formulaBtn.dataset.insertFormula } });
@@ -1804,7 +2235,7 @@
                     const act = msg && msg.response && msg.response.actions ? msg.response.actions[aIdx] : null;
                     if (act) {
                         executeAction(act);
-                        if (act.type !== 'switchAngleMode') {
+                        if (act.type !== 'switchAngleMode' && act.type !== 'relatedFormulas') {
                             toggle(false);
                         }
                     }
@@ -1847,12 +2278,15 @@
         TOPICS,
         CONTEXT_CHIPS,
         TOUR_STEPS,
+        normalizeMathExpression,
         normalizeQuery,
         diagnoseAngleMode,
         parsePolynomialEquation,
         analyzeWordProblem,
         findFormulaMatches,
+        getFollowUpChips,
         processQuery,
+        submitQuery,
         executeAction,
         buildSocraticStepExplanation,
         buildSocraticErrorDiagnosis,

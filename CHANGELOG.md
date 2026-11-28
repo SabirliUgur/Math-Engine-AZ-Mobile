@@ -7,6 +7,21 @@ Format [Keep a Changelog](https://keepachangelog.com/az/1.0.0/) standartına və
 
 ---
 
+## [Mobile v1.6.0] - 2026-11-29 — "GuideBot 2.1: Draggable Edge-Snapping FAB, Elevated Bottom-Sheet UI, Smart Trig/Degree Parser & Contextual Follow-Up Chips"
+
+### 🧲 Sürüşdürülən Kənar-Yapışan FAB & Yüksəldilmiş Bottom-Sheet (`style.css` & `js/guide-bot.js`)
+- **`=` Düyməsi Üst-Üstə Düşmə Həlli**: GuideBot üzən düyməsi (`#guideBotTrigger`) default olaraq sağ orta kənara (`side: 'right'`, `topPercent: 52`) yerləşdirildi ki, kalkulyator klaviaturasının `=` düyməsini örtməsin.
+- **Toxunuş / Sürüşdürmə (`Pointer Drag` + `Edge-Snap`)**: `6px`-dən az hərəkət klik kimi paneli açır; `>= 6px` sürüşdürdükdə düymə barmağı izləyir və buraxıldıqda təhlükəsiz sahə daxilində ən yaxın sol və ya sağ ekran kənarına (`cubic-bezier`) yapışaraq mövqeyini `localStorage`-da yadda saxlayır.
+- **Yüksəldilmiş Bottom-Sheet & Qaranlıq Arxa Fon İzolyasiyası**: Açıq GuideBot arxasında tam ekran `#guideBotBackdrop` (`z-index: 990`, `rgba(0,0,0,0.6)`, `backdrop-filter: blur(4px)`) göstərilir; panel (`z-index: 1000`, `1.5px` vurğu haşiyəli, üst dartma tutacaqlı `.guide-sheet-handle`) aşağı sürüşdürərək bağlana bilir.
+- **Qısaldılmış Mobil Placeholder**: AZ `"Sual və ya misal yazın (məs: sin30°)..."` / EN `"Ask a question or math (e.g. sin30°)..."`.
+
+### 🧭 Yenilənmiş `v1.6.0` İnterfeys Turu & Ağıllı Triqonometriya/Dərəcə Parseri
+- **Aktual `v1.6.0` Tur Addımları**: Köhnə veb panel istinadları silindi; tur Visual Math Editor + Slide-to-Select, şərti `Həll Addımları` kart dəstəsi (gizlidirsə nümunə ifadəni avtomatik hesablayır) + PNG paylaşımı, `Qrafik` mərkəzi və `Düsturlar` + `GuideBot 2.1` hissələrini vurğulayır.
+- **Prioritetləşdirilmiş Riyazi Normalizator**: `sin30`, `SIN(30)`, `sin30°`, `sqrt25`, `cos 60°` ifadələri avtomatik normallaşdırılır, dərəcə (`°`) simvolu olduqda aktiv rejimdən asılı olmayaraq `DEG` kimi hesablanır (`sin(30°) = 0.5`) və düstur axtarışından öndə tutulur.
+- **Birbaşa Fəaliyyət Düymələri & Kontekstli Davam Çipləri**: Hər cavabda **"Kalkulyatorda Aç / Open in Calculator"**, kompakt **"Əlaqəli düsturlar / Related Formulas"** çipi və mövzuya uyğun 3 kliklənən davam sual çipi göstərilir (`versionCode 7`).
+
+---
+
 ## [Mobile v1.5.0] - 2026-11-29 — "GuideBot 2.0: Offline Natural-Language Math Assistant, Word-Problem Auto-Filler & Socratic Diagnostics"
 
 ### 🤖 GuideBot 2.0 — Söhbət & İntent Mühərriki (`js/guide-bot.js`)

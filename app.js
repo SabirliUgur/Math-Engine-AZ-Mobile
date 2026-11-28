@@ -1,10 +1,10 @@
 /* ============================================================
-   ELMI KALKULYATOR — APP.JS (Mobile v1.5.0 — Capacitor Android Edition)
+   ELMI KALKULYATOR — APP.JS (Mobile v1.6.0 — Capacitor Android Edition)
    Bütün riyazi hesablamalar lokal olaraq MathCore mühərriki ilə icra olunur.
    Heç bir eval() və ya new Function() istifadə olunmur.
    ============================================================ */
 
-const APP_MOBILE_VERSION = '1.5.0';
+const APP_MOBILE_VERSION = '1.6.0';
 const GITHUB_RELEASES_API = 'https://api.github.com/repos/SabirliUgur/Math-Engine-AZ-Mobile/releases/latest';
 const GITHUB_RELEASES_URL = 'https://github.com/SabirliUgur/Math-Engine-AZ-Mobile/releases';
 
@@ -1232,7 +1232,7 @@ window.checkAndroidReleaseUpdate = async function() {
 
         if (res.status === 404) {
             statusEl.classList.add('is-success');
-            statusEl.textContent = tr('updateNoRelease', isEn ? 'No GitHub .apk releases published yet — running Mobile v1.5.0.' : 'Hələ GitHub .apk buraxılışı dərc olunmayıb — Mobile v1.5.0 aktivdir.');
+            statusEl.textContent = tr('updateNoRelease', isEn ? 'No GitHub .apk releases published yet — running Mobile v1.6.0.' : 'Hələ GitHub .apk buraxılışı dərc olunmayıb — Mobile v1.6.0 aktivdir.');
             return;
         }
         if (!res.ok) {
@@ -1272,7 +1272,7 @@ window.checkAndroidReleaseUpdate = async function() {
             }
         } else {
             statusEl.classList.add('is-success');
-            statusEl.textContent = tr('updateLatest', isEn ? 'You are on the latest release (Mobile v1.5.0).' : 'Ən son versiyadan istifadə edirsiniz (Mobile v1.5.0).');
+            statusEl.textContent = tr('updateLatest', isEn ? 'You are on the latest release (Mobile v1.6.0).' : 'Ən son versiyadan istifadə edirsiniz (Mobile v1.6.0).');
         }
     } catch (err) {
         statusEl.classList.add('is-error');

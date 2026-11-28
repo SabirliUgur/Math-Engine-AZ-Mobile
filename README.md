@@ -1,13 +1,19 @@
-# 📱 Math-Engine-AZ-Mobile (`Mobile v1.5.0` — Standalone Android Application)
+# 📱 Math-Engine-AZ-Mobile (`Mobile v1.6.0` — Standalone Android Application)
 
 > [!IMPORTANT]
-> **Müstəqil Android Tətbiqi (`Math-Engine-AZ-Mobile`):** Layihə `v3.6.0` veb mərhələsindən tam müstəqil **Android tətbiqinə (`Mobile v1.5.0`)** keçid edib və [SabirliUgur/Math-Engine-AZ-Mobile](https://github.com/SabirliUgur/Math-Engine-AZ-Mobile) repozitoriyasında saxlanılır. Bütün riyazi mühərriklər (MathCore, VisualMathEditor, StepSolver, VisualCharts, FormulaHub, GuideBot 2.0) 100% oflayn şəkildə **Capacitor** ilə paketlənir.
+> **Müstəqil Android Tətbiqi (`Math-Engine-AZ-Mobile`):** Layihə `v3.6.0` veb mərhələsindən tam müstəqil **Android tətbiqinə (`Mobile v1.6.0`)** keçid edib və [SabirliUgur/Math-Engine-AZ-Mobile](https://github.com/SabirliUgur/Math-Engine-AZ-Mobile) repozitoriyasında saxlanılır. Bütün riyazi mühərriklər (MathCore, VisualMathEditor, StepSolver, VisualCharts, FormulaHub, GuideBot 2.1) 100% oflayn şəkildə **Capacitor** ilə paketlənir.
 
-Müasir mobil klaviatura (ağıllı mötərizələr, uzun basış menyuları, yuva naviqasiyası), Windows Calculator üslublu çoxfunksiyalı **Qrafik (`Graphing`)** mərkəzi (`Funksiyalar`, `Koordinatlar Metodu`, `Müstəvi Vektorları`), dinamik parametr slayderləri, **Düsturlar Mərkəzi (`FormulaHub`)**, **GuideBot 2.0** oflayn söhbət köməkçisi, **Bərkidilən Tarixçə & Konspekt İxracı**, səlis səhifə keçidləri və 100% oflayn riyazi hesablamalı ikidilli (`Azərbaycan / English`) **Android Riyazi Mühərriki**.
+Müasir mobil klaviatura (ağıllı mötərizələr, uzun basış menyuları, yuva naviqasiyası), Windows Calculator üslublu çoxfunksiyalı **Qrafik (`Graphing`)** mərkəzi (`Funksiyalar`, `Koordinatlar Metodu`, `Müstəvi Vektorları`), dinamik parametr slayderləri, **Düsturlar Mərkəzi (`FormulaHub`)**, **GuideBot 2.1** (sürüşdürülən FAB, Bottom-Sheet interfeysi, ağıllı `sin30°` parseri & davam çipləri), **Bərkidilən Tarixçə & Konspekt İxracı**, səlis səhifə keçidləri və 100% oflayn riyazi hesablamalı ikidilli (`Azərbaycan / English`) **Android Riyazi Mühərriki**.
 
 [![Platforma](https://img.shields.io/badge/Platforma-Android%20(Capacitor)-3DDC84?style=for-the-badge&logo=android&logoColor=white)](capacitor.config.json)
-[![Versiya](https://img.shields.io/badge/Versiya-Mobile%20v1.5.0-6366f1?style=for-the-badge)](CHANGELOG.md)
+[![Versiya](https://img.shields.io/badge/Versiya-Mobile%20v1.6.0-6366f1?style=for-the-badge)](CHANGELOG.md)
 [![Lisenziya](https://img.shields.io/badge/Lisenziya-MIT-green?style=for-the-badge)](LICENSE)
+
+---
+
+## ✨ Mobile v1.6.0 Yenilikləri
+- **Sürüşdürülən Kənar-Yapışan FAB & Yüksəldilmiş Bottom-Sheet (`js/guide-bot.js`, `style.css`)**: GuideBot düyməsi artıq `=` düyməsini örtmür (default sağ orta kənar), sol/sağ ekran kənarlarına yapışır (`localStorage`-da saxlanır), açıldıqda `z-index: 990` bulanıq arxa fon + aşağı sürüşdürülən Bottom Sheet (`z-index: 1000`) açılır.
+- **Ağıllı `sin30` / `SIN(30)` / `sin30°` Parseri, `v1.6.0` Tur & Kontekstli Çiplər**: Riyazi hesab dərəcə (`°`) dəstəyi ilə formula axtarışından öndə tutulur, **"Kalkulyatorda Aç"** + **"Əlaqəli düsturlar"** çipi və 3 kliklənən davam çipi təqdim olunur (`versionCode 7`).
 
 ---
 
