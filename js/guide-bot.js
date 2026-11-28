@@ -1,21 +1,44 @@
 /**
- * GuideBot (Mobile v1.0.0) — 100% Offline Interactive Guide & Formula Assistant
- * Context-aware quick chips, bilingual (AZ/EN) curriculum search,
- * direct module navigation, and 4-step interactive Quick Tour.
- * Enabled via Parametrlər -> Labs (Disabled by default).
- * Zero external dependencies or network APIs.
+ * GuideBot 2.0 (Mobile v1.5.0) — 100% Offline Conversational Math Assistant,
+ * Word-Problem Auto-Filler, FormulaHub Bridge, Angle Mode Diagnostics & Socratic Explainer.
+ * Zero external AI APIs or network calls. Deterministic AZ & EN support.
  */
 
 (function (root, factory) {
     if (typeof define === 'function' && define.amd) {
-        define([], factory);
+        define(['./math-core', './formula-hub', './math-editor', './step-solver', './i18n'], factory);
     } else if (typeof module === 'object' && module.exports) {
-        module.exports = factory();
+        module.exports = factory(
+            require('./math-core'),
+            require('./formula-hub'),
+            require('./math-editor'),
+            require('./step-solver'),
+            require('./i18n')
+        );
     } else {
-        root.GuideBot = factory();
+        root.GuideBot = factory(
+            root.MathCore,
+            root.FormulaHub,
+            root.VisualMathEditor,
+            root.StepSolver,
+            root.I18n
+        );
     }
-}(typeof self !== 'undefined' ? self : this, function () {
+}(typeof self !== 'undefined' ? self : this, function (depMathCore, depFormulaHub, depVisualMathEditor, depStepSolver, depI18n) {
     'use strict';
+
+    function getMathCore() {
+        return depMathCore || (typeof window !== 'undefined' ? window.MathCore : null);
+    }
+    function getFormulaHub() {
+        return depFormulaHub || (typeof window !== 'undefined' ? window.FormulaHub : null);
+    }
+    function getEditor() {
+        return depVisualMathEditor || (typeof window !== 'undefined' ? window.VisualMathEditor : null);
+    }
+    function getI18n() {
+        return depI18n || (typeof window !== 'undefined' ? window.I18n : null);
+    }
 
     const TOPICS = [
         {
@@ -36,16 +59,16 @@
         {
             id: 'radicals',
             tab: 'calculator',
-            keywords: ['kök', 'qüvvət', 'radikal', 'sqrt', 'power', 'exponent', 'radical', 'x^n'],
+            keywords: ['kök', 'qüvvət', 'radikal', 'sqrt', 'nthroot', 'power', 'exponent', 'radical', 'x^n'],
             az: {
-                title: 'Kökaltı İfadələr və Qüvvət',
-                formula: '√(x)  ·  xⁿ  ·  x²',
-                desc: '√ düyməsi genişlənən kökaltı yuva açır, xⁿ isə üst indeks (eksponent) yuvası yaradır. DEL funksiyanı tək basışda atomik silir.'
+                title: 'Kökaltı İfadələr və ⁿ√□',
+                formula: '√(x)  ·  ∛(x)  ·  ⁿ√(x)  ·  xⁿ',
+                desc: '√ düyməsini basılı saxlayaraq √, ∛ və ⁿ√□ seçə, xⁿ ilə eksponent yuvası yarada bilərsiniz.'
             },
             en: {
-                title: 'Radicals & Exponents',
-                formula: '√(x)  ·  xⁿ  ·  x²',
-                desc: 'The √ key opens an expanding radical slot, and xⁿ creates a superscript exponent slot. DEL atomically removes prefixes in one press.'
+                title: 'Radicals, N-th Root & Exponents',
+                formula: '√(x)  ·  ∛(x)  ·  ⁿ√(x)  ·  xⁿ',
+                desc: 'Hold √ to pick √, ∛, or ⁿ√□, and use xⁿ for exponent slots. DEL atomically removes prefixes.'
             }
         },
         {
@@ -227,12 +250,12 @@
             subtab: 'limit',
             keywords: ['limit', 'kəsilmə', 'asimptot', 'sonsuzluq', 'inf', 'discontinuity', 'asymptote', 'infinity'],
             az: {
-                title: 'Funksiya Limiti (v3.5.0)',
+                title: 'Funksiya Limiti',
                 formula: 'lim (x → a) f(x)  ·  x → a⁻ / x → a⁺ / ±∞',
                 desc: 'Sol, sağ və ikitərəfli limitləri hesablayır, aradan qaldırıla bilən və sıçrayışlı kəsilmələri aşkarlayıb qrafikdə (a, L) nöqtəsini işarələyir.'
             },
             en: {
-                title: 'Function Limits (v3.5.0)',
+                title: 'Function Limits',
                 formula: 'lim (x → a) f(x)  ·  x → a⁻ / x → a⁺ / ±∞',
                 desc: 'Computes left, right, and two-sided limits, detects removable/jump discontinuities, and marks (a, L) on the plot.'
             }
@@ -245,12 +268,12 @@
             az: {
                 title: 'Çoxfunksiyalı Qrafik Mühərriki',
                 formula: 'f₁(x), f₂(x), ...  ·  y = k·x  ·  f = g',
-                desc: 'Qrafik bölməsində f₁(x), f₂(x), ... funksiyalarını rəng nişanları ilə əlavə edin, k kimi parametrləri canlı slayderlərlə tənzimləyin və kəsişmələri izləyin.'
+                desc: 'Qrafik bölməsində f₁(x), f₂(x), ... funksiyalarını əlavə edin, k kimi parametrləri 60fps slayderlərlə tənzimləyin və POI nöqtələrinə yapışın.'
             },
             en: {
                 title: 'Multi-Function Graphing Hub',
                 formula: 'f₁(x), f₂(x), ...  ·  y = k·x  ·  f = g',
-                desc: 'Plot dynamic curves f₁(x), f₂(x), ... with color badges, live parameter sliders (e.g. y = k*x), and customizable viewport bounds.'
+                desc: 'Plot dynamic curves f₁(x), f₂(x), ... with 60fps parameter sliders and 24px snap-to-point POIs.'
             }
         },
         {
@@ -310,6 +333,7 @@
         analysis: ['limit', 'derivative', 'integral'],
         graphing: ['graph', 'coordinate', 'vectors'],
         statistics: ['statistics', 'numbertheory', 'matrix'],
+        formulas: ['quadratic', 'triangles', 'limit'],
         settings: ['fractions', 'graph', 'statistics']
     };
 
@@ -317,34 +341,35 @@
         {
             target: '#calcExpression',
             tab: 'calculator',
-            az: { title: '1. Vizual Kəsr və Yuva Redaktoru', desc: 'Kəsrlər (□/□), qarışıq kəsrlər (□ □/□) və qüvvətlər burada canlı yuvalarla redaktə olunur.' },
-            en: { title: '1. Visual Fraction & Slot Editor', desc: 'Edit stacked fractions (□/□), mixed numbers (□ □/□), and exponents in interactive slots.' }
+            az: { title: '1. Vizual Kəsr və Yuva Redaktoru', desc: 'Kəsrlər (□/□), qarışıq kəsrlər (□ □/□), ⁿ√□ köklər və qüvvətlər burada canlı yuvalarla redaktə olunur.' },
+            en: { title: '1. Visual Fraction & Slot Editor', desc: 'Edit stacked fractions (□/□), mixed numbers (□ □/□), ⁿ√□ roots, and exponents in interactive slots.' }
         },
         {
             target: '#rightWorkspaceCard',
             tab: 'calculator',
-            az: { title: '2. Addım-addım Həll və Alternativ Formlar', desc: 'Sağ paneldə ifadənin PEMDAS addımları, düzgün/qarışıq kəsr və onluq formaları göstərilir.' },
-            en: { title: '2. Step-by-Step Solution & Alt Forms', desc: 'The right panel displays PEMDAS solution steps along with fraction, mixed, and decimal forms.' }
+            az: { title: '2. Kart Desti Həll Addımları', desc: 'Hər bir addımı interaktiv kart destində vərəqləyin və "İzah et (?)" düyməsi ilə Sokratik izah alın.' },
+            en: { title: '2. Card-Deck Solution Steps', desc: 'Swipe through solution steps in the card deck and tap "Explain (?)" for Socratic explanations.' }
         },
         {
             target: '#visualViewport',
             tab: 'graphing',
             subtab: 'functions',
-            az: { title: '3. Çoxfunksiyalı Qrafik Mühərriki', desc: 'Qrafik bölməsində çoxlu funksiyalar, parametr slayderləri, koordinatlar metodu və vektorlar göstərilir.' },
-            en: { title: '3. Multi-Function Graphing Hub', desc: 'Plot multiple curves, tune parameter sliders, and analyze coordinates and vectors in Graphing.' }
+            az: { title: '3. Çoxfunksiyalı Qrafik Mühərriki', desc: 'Qrafik bölməsində çoxlu funksiyalar, 60fps parametr slayderləri, POI yapışma nöqtələri və PNG paylaşımı var.' },
+            en: { title: '3. Multi-Function Graphing Hub', desc: 'Plot multiple curves, tune 60fps parameter sliders, snap to 24px POIs, and share PNG charts.' }
         },
         {
             target: '[data-tab="settings"]',
             tab: 'settings',
-            az: { title: '4. Labs, Tema və Sistem Məlumatı', desc: 'Açıq/Qaranlıq tema, AZ/EN dili, Labs alətləri və Android versiya yoxlayıcısını buradan idarə edin.' },
-            en: { title: '4. Labs, Theme & System Info', desc: 'Manage Light/Dark theme, AZ/EN language, Labs toggles, and Android release checks here.' }
+            az: { title: '4. Tema, Dil və Tətbiqdaxili OTA', desc: 'Açıq/Qaranlıq tema, AZ/EN dili, Bələdçi 2.0 və Android OTA yeniləyicisini buradan idarə edin.' },
+            en: { title: '4. Theme, Language & Native OTA', desc: 'Manage Light/Dark theme, AZ/EN language, GuideBot 2.0, and in-app Android OTA updates.' }
         }
     ];
 
     function getActiveLang(explicitLang) {
         if (explicitLang === 'az' || explicitLang === 'en') return explicitLang;
-        if (typeof window !== 'undefined' && window.I18n && typeof window.I18n.getLanguage === 'function') {
-            return window.I18n.getLanguage();
+        const i18n = getI18n();
+        if (i18n && typeof i18n.getLanguage === 'function') {
+            return i18n.getLanguage();
         }
         return 'az';
     }
@@ -355,83 +380,901 @@
         return (btn && btn.dataset && btn.dataset.tab) ? btn.dataset.tab : 'calculator';
     }
 
-    /**
-     * Get 3-4 context-aware topic objects for the active tab.
-     */
-    function getQuickChips(tabId, lang) {
-        const ids = CONTEXT_CHIPS[tabId] || CONTEXT_CHIPS.calculator;
-        const l = getActiveLang(lang);
-        return ids.map(id => {
-            const topic = TOPICS.find(t => t.id === id);
-            if (!topic) return null;
-            return {
-                id: topic.id,
-                tab: topic.tab,
-                subtab: topic.subtab || null,
-                title: topic[l].title,
-                formula: topic[l].formula,
-                desc: topic[l].desc
-            };
-        }).filter(Boolean);
+    function getCurrentAngleMode() {
+        if (typeof window !== 'undefined' && window.calcState && window.calcState.angleMode) {
+            return window.calcState.angleMode;
+        }
+        if (typeof document !== 'undefined') {
+            const btn = document.getElementById('angleModeBtn');
+            if (btn && (btn.textContent.trim() === 'RAD' || btn.textContent.trim() === 'DEG')) {
+                return btn.textContent.trim();
+            }
+        }
+        return 'DEG';
     }
 
-    /**
-     * Search offline curriculum knowledge base in AZ or EN.
-     */
-    function searchTopics(query, lang) {
+    function esc(str) {
+        return String(str || '')
+            .replace(/&/g, '&amp;')
+            .replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;')
+            .replace(/"/g, '&quot;');
+    }
+
+    /* =====================================================================
+       A. INPUT NORMALIZATION & AZ/EN TOKEN STEMMING
+       ===================================================================== */
+    function normalizeDecimalCommas(str) {
+        // Convert decimal commas like "7,2/5" or "3,14 + 2,5" while preserving lists like "3, 4, 5" or "3,4,5"
+        return String(str || '').replace(/(^|[^\d,])(\d+),(\d+)(?=[^\d,]|$)/g, '$1$2.$3');
+    }
+
+    function stemWord(word) {
+        let w = String(word || '').toLowerCase().trim();
+        if (!w) return '';
+        w = w.replace(/['’]s$/g, '');
+        // Azerbaijani common suffix stripping
+        const azSuffixes = [
+            'ların', 'lərin', 'lar', 'lər',
+            'dakı', 'dəki', 'dan', 'dən', 'da', 'də',
+            'nın', 'nin', 'nun', 'nün',
+            'yın', 'yin', 'yun', 'yün',
+            'ımız', 'imiz', 'umuz', 'ümüz',
+            'lıq', 'lik', 'luq', 'lük',
+            'lı', 'li', 'lu', 'lü',
+            'ın', 'in', 'un', 'ün',
+            'sı', 'si', 'su', 'sü',
+            'ları', 'ləri',
+            'ı', 'i', 'u', 'ü'
+        ];
+        for (const suf of azSuffixes) {
+            if (w.length > suf.length + 2 && w.endsWith(suf)) {
+                w = w.slice(0, -suf.length);
+                break;
+            }
+        }
+        // Consonant softening normalization (üçbucağ -> üçbucaq, ədəd -> ədəd)
+        if (w.endsWith('ğ')) w = w.slice(0, -1) + 'q';
+        // Simple English plurals
+        if (w.length > 4 && w.endsWith('s') && !w.endsWith('ss')) {
+            w = w.slice(0, -1);
+        }
+        return w;
+    }
+
+    function normalizeQuery(raw) {
+        const cleaned = String(raw || '')
+            .trim()
+            .replace(/[?!.]+$/g, '')
+            .replace(/×/g, '*')
+            .replace(/÷/g, '/')
+            .replace(/−/g, '-')
+            .trim();
+        const exprReady = normalizeDecimalCommas(cleaned);
+        const rawWords = exprReady
+            .toLowerCase()
+            .split(/[\s,;:=()+\-*/^]+/)
+            .filter(Boolean);
+        const stems = rawWords.map(stemWord).filter(Boolean);
+        return {
+            raw: String(raw || ''),
+            cleaned,
+            exprReady,
+            words: rawWords,
+            stems
+        };
+    }
+
+    function extractNumbers(text) {
+        const norm = normalizeDecimalCommas(String(text || '').replace(/−/g, '-'));
+        const matches = norm.match(/-?\d+(?:\.\d+)?/g);
+        return matches ? matches.map(Number).filter(n => !isNaN(n) && isFinite(n)) : [];
+    }
+
+    /* =====================================================================
+       B. ANGLE MODE MISMATCH DIAGNOSTICS
+       ===================================================================== */
+    function diagnoseAngleMode(expr, activeAngleMode = 'DEG', rawQuery = '', lang = null) {
         const l = getActiveLang(lang);
-        const q = String(query || '').trim().toLowerCase();
-        if (!q) return [];
+        const isEn = l === 'en';
+        const q = String(rawQuery || expr || '').toLowerCase();
+        const mode = String(activeAngleMode || 'DEG').toUpperCase();
+
+        // Check for natural-language "why is sin(90) not 1?" style questions
+        const embeddedTrig = q.match(/(sin|cos|tan|cot)\s*\(\s*([^)]+?)\s*\)/i);
+        const askingWhyWrong = /(niyə|nəyə görə|why|not\s+1|vermir|səhv|düzgün deyil)/.test(q) && Boolean(embeddedTrig);
+
+        const targetExpr = expr || (embeddedTrig ? `${embeddedTrig[1]}(${embeddedTrig[2]})` : '');
+        if (!targetExpr) return null;
+
+        const trigMatches = targetExpr.match(/(sin|cos|tan|cot|asin|acos|atan)\s*\(\s*([^()]+)\s*\)/gi);
+        if (!trigMatches && !askingWhyWrong) return null;
+
+        const hasPi = /\bpi\b|π/i.test(targetExpr);
+        if (mode === 'DEG' && hasPi && trigMatches) {
+            return {
+                kind: 'angle_mismatch',
+                currentMode: 'DEG',
+                suggestedMode: 'RAD',
+                expr: targetExpr,
+                buttonLabel: isEn ? 'Switch to RAD' : 'RAD rejiminə keç',
+                reason: isEn
+                    ? 'Your expression includes π inside a trigonometric function while DEG mode is active. Angles with π are typically in Radians.'
+                    : 'İfadədə triqonometrik funksiya daxilində π var, lakin hazırda DEG (dərəcə) rejimi aktivdir. π ilə verilən bucaqlar adətən Radian (RAD) ölçüsündə olur.'
+            };
+        }
+
+        if ((mode === 'RAD' || askingWhyWrong) && trigMatches && !hasPi) {
+            const commonDegAngles = new Set([0, 15, 30, 45, 60, 75, 90, 120, 135, 150, 180, 210, 225, 240, 270, 300, 315, 330, 360]);
+            for (const call of trigMatches) {
+                const m = call.match(/\(\s*([-+]?\d+(?:\.\d+)?)\s*\)/);
+                if (!m) continue;
+                const val = Math.abs(parseFloat(m[1]));
+                if (commonDegAngles.has(val) || (Number.isInteger(val) && val >= 10)) {
+                    const mc = getMathCore();
+                    let radVal = '';
+                    let degVal = '';
+                    try {
+                        if (mc && mc.evaluate) {
+                            radVal = mc.evaluate(targetExpr, { angleMode: 'RAD', lang: l });
+                            degVal = mc.evaluate(targetExpr, { angleMode: 'DEG', lang: l });
+                        }
+                    } catch {}
+                    return {
+                        kind: 'angle_mismatch',
+                        currentMode: mode,
+                        suggestedMode: 'DEG',
+                        expr: targetExpr,
+                        buttonLabel: isEn ? 'Switch to DEG' : 'DEG rejiminə keç',
+                        reason: isEn
+                            ? `In RAD mode, ${targetExpr} treats ${m[1]} as radians${radVal !== '' ? ` (≈ ${radVal})` : ''}. Switch to DEG mode for ${m[1]}°${degVal !== '' ? ` (= ${degVal})` : ''}.`
+                            : `RAD rejimində ${targetExpr} ifadəsindəki ${m[1]} radian kimi hesablanır${radVal !== '' ? ` (≈ ${radVal})` : ''}. ${m[1]}° dərəcə üçün DEG rejiminə keçin${degVal !== '' ? ` (= ${degVal})` : ''}.`
+                    };
+                }
+            }
+        }
+
+        return null;
+    }
+
+    /* =====================================================================
+       C. EQUATION SOLVER & WORD-PROBLEM AUTO-FILLER
+       ===================================================================== */
+    function parsePolynomialEquation(rawInput, lang = null) {
+        const mc = getMathCore();
+        if (!mc || typeof mc.evaluate !== 'function') return null;
+
+        const norm = normalizeDecimalCommas(String(rawInput || ''))
+            .replace(/×/g, '*')
+            .replace(/÷/g, '/')
+            .replace(/−/g, '-')
+            .replace(/[?!]+$/g, '')
+            .trim();
+
+        const eqParts = norm.split('=');
+        if (eqParts.length !== 2) return null;
+        const lhs = eqParts[0].trim();
+        const rhs = eqParts[1].trim();
+        if (!lhs || !rhs) return null;
+        if (!/\bx\b|\d\s*x|x\s*\^/i.test(norm)) return null;
+
+        const diffExpr = `(${lhs}) - (${rhs})`;
+        let f0, f1, fn1, f2;
+        try {
+            f0 = mc.evaluate(diffExpr, { x: 0, angleMode: 'RAD' });
+            f1 = mc.evaluate(diffExpr, { x: 1, angleMode: 'RAD' });
+            fn1 = mc.evaluate(diffExpr, { x: -1, angleMode: 'RAD' });
+            f2 = mc.evaluate(diffExpr, { x: 2, angleMode: 'RAD' });
+        } catch {
+            return null;
+        }
+        if (![f0, f1, fn1, f2].every(v => typeof v === 'number' && isFinite(v))) return null;
+
+        const c = mc.cleanPrecision(f0);
+        const a = mc.cleanPrecision((f1 + fn1) / 2 - c);
+        const b = mc.cleanPrecision((f1 - fn1) / 2);
+        const check2 = mc.cleanPrecision(4 * a + 2 * b + c);
+        if (Math.abs(f2 - check2) > 1e-6) return null;
+
+        const isEn = getActiveLang(lang) === 'en';
+        if (Math.abs(a) < 1e-12) {
+            if (Math.abs(b) < 1e-12) {
+                return {
+                    isEquation: true,
+                    degree: 0,
+                    a: 0, b: 0, c,
+                    solutions: [],
+                    summary: Math.abs(c) < 1e-12
+                        ? (isEn ? 'Identity: holds for all real x' : 'Eynilik: bütün həqiqi x-lər üçün doğrudur')
+                        : (isEn ? 'No solution (contradiction)' : 'Həlli yoxdur (ziddiyyət)')
+                };
+            }
+            const x = mc.cleanPrecision(-c / b);
+            return {
+                isEquation: true,
+                degree: 1,
+                a: 0, b, c,
+                solutions: [x],
+                summary: `x = ${x}`
+            };
+        }
+
+        const D = mc.cleanPrecision(b * b - 4 * a * c);
+        if (D > 0) {
+            const x1 = mc.cleanPrecision((-b + Math.sqrt(D)) / (2 * a));
+            const x2 = mc.cleanPrecision((-b - Math.sqrt(D)) / (2 * a));
+            return {
+                isEquation: true,
+                degree: 2,
+                a, b, c, discriminant: D,
+                solutions: [x1, x2],
+                summary: `D = ${D}  ⇒  x₁ = ${x1}, x₂ = ${x2}`
+            };
+        }
+        if (D === 0) {
+            const x = mc.cleanPrecision(-b / (2 * a));
+            return {
+                isEquation: true,
+                degree: 2,
+                a, b, c, discriminant: 0,
+                solutions: [x],
+                summary: `D = 0  ⇒  x = ${x}`
+            };
+        }
+        const re = mc.cleanPrecision(-b / (2 * a));
+        const im = mc.cleanPrecision(Math.sqrt(-D) / (2 * a));
+        return {
+            isEquation: true,
+            degree: 2,
+            a, b, c, discriminant: D,
+            solutions: [],
+            summary: `D = ${D} < 0 (${isEn ? 'complex' : 'kompleks'}): ${re} ± ${im}i`
+        };
+    }
+
+    function extractNamedParam(text, patterns) {
+        for (const pat of patterns) {
+            const m = text.match(pat);
+            if (m && m[1] !== undefined) {
+                const v = parseFloat(normalizeDecimalCommas(m[1]));
+                if (!isNaN(v) && isFinite(v)) return v;
+            }
+        }
+        return null;
+    }
+
+    function analyzeWordProblem(rawQuery, lang = null) {
+        const l = getActiveLang(lang);
+        const isEn = l === 'en';
+        const qNorm = normalizeQuery(rawQuery);
+        const text = qNorm.exprReady.toLowerCase();
+        const nums = extractNumbers(text);
+        const mc = getMathCore();
+        const clean = mc && mc.cleanPrecision ? mc.cleanPrecision : (n => n);
+
+        // 1. Quadratic Equation word problem: e.g. "a=1, b=-5, c=6 kvadrat tənlik"
+        if (/(kvadrat|diskriminant|quadratic|discriminant)/.test(text) && nums.length >= 3) {
+            const aNamed = extractNamedParam(text, [/\ba\s*[:=]\s*(-?\d+(?:\.\d+)?)/i]);
+            const bNamed = extractNamedParam(text, [/\bb\s*[:=]\s*(-?\d+(?:\.\d+)?)/i]);
+            const cNamed = extractNamedParam(text, [/\bc\s*[:=]\s*(-?\d+(?:\.\d+)?)/i]);
+            const a = aNamed !== null ? aNamed : nums[0];
+            const b = bNamed !== null ? bNamed : nums[1];
+            const c = cNamed !== null ? cNamed : nums[2];
+            if (a !== 0) {
+                const D = clean(b * b - 4 * a * c);
+                let solText = `D = ${D}`;
+                if (D > 0) {
+                    const x1 = clean((-b + Math.sqrt(D)) / (2 * a));
+                    const x2 = clean((-b - Math.sqrt(D)) / (2 * a));
+                    solText = `D = ${D}  ⇒  x₁ = ${x1}, x₂ = ${x2}`;
+                } else if (D === 0) {
+                    solText = `D = 0  ⇒  x = ${clean(-b / (2 * a))}`;
+                } else {
+                    solText = `D = ${D} < 0 (${isEn ? 'complex roots' : 'kompleks köklər'})`;
+                }
+                return {
+                    category: 'quadratic',
+                    title: isEn ? `Quadratic Equation: ${a}x² + ${b}x + ${c} = 0` : `Kvadrat Tənlik: ${a}x² + ${b}x + ${c} = 0`,
+                    params: { a, b, c },
+                    summary: solText,
+                    target: {
+                        tab: 'algebra',
+                        subtab: 'quadratic',
+                        inputs: { qa: a, qb: b, qc: c },
+                        solverFn: 'solveQuadratic'
+                    }
+                };
+            }
+        }
+
+        // 2. GCD & LCM (ƏBOB / ƏKOB)
+        if (/(əbob|əkob|\bgcd\b|\blcm\b)/.test(text) && nums.length >= 2) {
+            const ints = nums.map(n => Math.abs(Math.round(n))).filter(n => n > 0);
+            if (ints.length >= 2 && mc && mc.gcdMulti && mc.lcmMulti) {
+                const g = mc.gcdMulti(ints);
+                const lm = mc.lcmMulti(ints);
+                return {
+                    category: 'numbertheory',
+                    title: isEn ? `GCD & LCM (${ints.join(', ')})` : `ƏBOB və ƏKOB (${ints.join(', ')})`,
+                    params: { numbers: ints },
+                    summary: isEn ? `GCD = ${g}, LCM = ${lm}` : `ƏBOB = ${g}, ƏKOB = ${lm}`,
+                    target: {
+                        tab: 'statistics',
+                        subtab: 'numbertheory',
+                        inputs: { gcdLcmInput: ints.join(', ') },
+                        solverFn: 'calcGcdLcm'
+                    }
+                };
+            }
+        }
+
+        // 3. Statistics Dataset (orta qiymət / mean / median / standart)
+        if (/(orta\s+qiymət|ədədi\s+orta|statistika|dispersiya|standart|\bmean\b|\baverage\b|\bmedian\b|\bstatistics\b|\bvariance\b)/.test(text) && nums.length >= 2) {
+            const n = nums.length;
+            const sum = clean(nums.reduce((s, v) => s + v, 0));
+            const mean = clean(sum / n);
+            const sorted = [...nums].sort((a, b) => a - b);
+            const median = clean(n % 2 === 1 ? sorted[Math.floor(n / 2)] : (sorted[n / 2 - 1] + sorted[n / 2]) / 2);
+            return {
+                category: 'statistics',
+                title: isEn ? `Statistics (${n} values)` : `Statistika (${n} ədəd)`,
+                params: { data: nums, mean, median },
+                summary: isEn ? `Mean (x̄) = ${mean}, Median = ${median}` : `Ədədi orta (x̄) = ${mean}, Median = ${median}`,
+                target: {
+                    tab: 'statistics',
+                    subtab: 'stats',
+                    inputs: { statData: nums.join(', ') },
+                    solverFn: 'calcStatistics'
+                }
+            };
+        }
+
+        // 4. Triangle (Heron, Right, Base-Height)
+        if (/(üçbucaq|üçbucağ|triangle|heron)/.test(text) && nums.length >= 2) {
+            const isRight = /(düzbucaqlı|katet|right|leg)/.test(text);
+            const isBaseHeight = /(əsas|hündür|base|height)/.test(text) && nums.length === 2;
+            if (isBaseHeight) {
+                const base = extractNamedParam(text, [/(?:əsas\w*|base)\s*[:=]?\s*(\d+(?:\.\d+)?)/i]) || nums[0];
+                const h = extractNamedParam(text, [/(?:hündür\w*|height)\s*[:=]?\s*(\d+(?:\.\d+)?)/i]) || nums[1];
+                const area = clean(0.5 * base * h);
+                return {
+                    category: 'geometry',
+                    title: isEn ? `Triangle (base=${base}, h=${h})` : `Üçbucaq (əsas=${base}, h=${h})`,
+                    params: { shape: 'triangle', mode: 'bh', base, h },
+                    summary: `S = ${area}`,
+                    target: {
+                        tab: 'geometry',
+                        shape: 'triangle',
+                        mode: 'bh',
+                        inputs: { geo_base: base, geo_h: h },
+                        solverFn: 'calculateGeometry'
+                    }
+                };
+            }
+            if (isRight && nums.length === 2) {
+                const [a, b] = nums;
+                const c = clean(Math.sqrt(a * a + b * b));
+                const area = clean(0.5 * a * b);
+                return {
+                    category: 'geometry',
+                    title: isEn ? `Right Triangle (a=${a}, b=${b})` : `Düzbucaqlı Üçbucaq (a=${a}, b=${b})`,
+                    params: { shape: 'triangle', mode: 'right', a, b },
+                    summary: `c = ${c}, S = ${area}`,
+                    target: {
+                        tab: 'geometry',
+                        shape: 'triangle',
+                        mode: 'right',
+                        inputs: { geo_a: a, geo_b: b },
+                        solverFn: 'calculateGeometry'
+                    }
+                };
+            }
+            if (nums.length >= 3) {
+                const [a, b, c] = nums;
+                if (a + b > c && a + c > b && b + c > a) {
+                    const p = clean((a + b + c) / 2);
+                    const area = clean(Math.sqrt(p * (p - a) * (p - b) * (p - c)));
+                    const perim = clean(a + b + c);
+                    return {
+                        category: 'geometry',
+                        title: isEn ? `Triangle (sides ${a}, ${b}, ${c})` : `Üçbucaq (tərəfləri ${a}, ${b}, ${c})`,
+                        params: { shape: 'triangle', mode: 'heron', a, b, c },
+                        summary: `S = ${area}, P = ${perim}`,
+                        target: {
+                            tab: 'geometry',
+                            shape: 'triangle',
+                            mode: 'heron',
+                            inputs: { geo_a: a, geo_b: b, geo_c: c },
+                            solverFn: 'calculateGeometry'
+                        }
+                    };
+                }
+            }
+        }
+
+        // 5. Cone (konus / cone)
+        if (/(konus|cone)/.test(text) && nums.length >= 2) {
+            const r = extractNamedParam(text, [/(?:radius\w*|r)\s*[:=]?\s*(\d+(?:\.\d+)?)/i]) || nums[0];
+            const h = extractNamedParam(text, [/(?:hündür\w*|height|h)\s*[:=]?\s*(\d+(?:\.\d+)?)/i]) || nums[1];
+            const res = mc && mc.solidCone ? mc.solidCone(r, h) : null;
+            return {
+                category: 'geometry',
+                title: isEn ? `Cone (r=${r}, h=${h})` : `Konus (r=${r}, h=${h})`,
+                params: { shape: 'cone', mode: 'rh', r, h },
+                summary: res ? `V = ${clean(res.volume)}, S = ${clean(res.totalArea)}` : `r = ${r}, h = ${h}`,
+                target: {
+                    tab: 'geometry',
+                    shape: 'cone',
+                    mode: 'rh',
+                    inputs: { geo_r: r, geo_h: h },
+                    solverFn: 'calculateGeometry'
+                }
+            };
+        }
+
+        // 6. Cylinder (silindr / cylinder)
+        if (/(silindr|cylinder)/.test(text) && nums.length >= 2) {
+            const r = extractNamedParam(text, [/(?:radius\w*|r)\s*[:=]?\s*(\d+(?:\.\d+)?)/i]) || nums[0];
+            const h = extractNamedParam(text, [/(?:hündür\w*|height|h)\s*[:=]?\s*(\d+(?:\.\d+)?)/i]) || nums[1];
+            const res = mc && mc.solidCylinder ? mc.solidCylinder(r, h) : null;
+            return {
+                category: 'geometry',
+                title: isEn ? `Cylinder (r=${r}, h=${h})` : `Silindr (r=${r}, h=${h})`,
+                params: { shape: 'cylinder', mode: 'rh', r, h },
+                summary: res ? `V = ${clean(res.volume)}, S = ${clean(res.totalArea)}` : `r = ${r}, h = ${h}`,
+                target: {
+                    tab: 'geometry',
+                    shape: 'cylinder',
+                    mode: 'rh',
+                    inputs: { geo_r: r, geo_h: h },
+                    solverFn: 'calculateGeometry'
+                }
+            };
+        }
+
+        // 7. Circle (dairə / çevrə / circle)
+        if (/(dairə|çevrə|circle)/.test(text) && nums.length >= 1) {
+            const r = extractNamedParam(text, [/(?:radius\w*|r)\s*[:=]?\s*(\d+(?:\.\d+)?)/i]) || nums[0];
+            return {
+                category: 'geometry',
+                title: isEn ? `Circle (r=${r})` : `Dairə (r=${r})`,
+                params: { shape: 'circle', mode: 'r', r },
+                summary: `S = ${clean(Math.PI * r * r)}, C = ${clean(2 * Math.PI * r)}`,
+                target: {
+                    tab: 'geometry',
+                    shape: 'circle',
+                    mode: 'r',
+                    inputs: { geo_r: r },
+                    solverFn: 'calculateGeometry'
+                }
+            };
+        }
+
+        // 8. Sphere (kürə / sfera / sphere)
+        if (/(kürə|sfera|sphere)/.test(text) && nums.length >= 1) {
+            const r = extractNamedParam(text, [/(?:radius\w*|r)\s*[:=]?\s*(\d+(?:\.\d+)?)/i]) || nums[0];
+            return {
+                category: 'geometry',
+                title: isEn ? `Sphere (r=${r})` : `Kürə (r=${r})`,
+                params: { shape: 'sphere', mode: 'r', r },
+                summary: `V = ${clean((4 / 3) * Math.PI * r * r * r)}, S = ${clean(4 * Math.PI * r * r)}`,
+                target: {
+                    tab: 'geometry',
+                    shape: 'sphere',
+                    mode: 'r',
+                    inputs: { geo_r: r },
+                    solverFn: 'calculateGeometry'
+                }
+            };
+        }
+
+        // 9. Cube (kub / cube)
+        if (/(\bkub|\bcube\b)/.test(text) && nums.length >= 1) {
+            const a = extractNamedParam(text, [/(?:tərəf\w*|til\w*|side|edge|a)\s*[:=]?\s*(\d+(?:\.\d+)?)/i]) || nums[0];
+            const res = mc && mc.solidCube ? mc.solidCube(a) : null;
+            return {
+                category: 'geometry',
+                title: isEn ? `Cube (a=${a})` : `Kub (a=${a})`,
+                params: { shape: 'cube', mode: 'a', a },
+                summary: res ? `V = ${clean(res.volume)}, S = ${clean(res.totalArea)}` : `V = ${clean(a * a * a)}`,
+                target: {
+                    tab: 'geometry',
+                    shape: 'cube',
+                    mode: 'a',
+                    inputs: { geo_a: a },
+                    solverFn: 'calculateGeometry'
+                }
+            };
+        }
+
+        // 10. Rectangle (düzbucaqlı / rectangle)
+        if (/(düzbucaqlı|rectangle)/.test(text) && nums.length >= 2) {
+            const a = nums[0];
+            const b = nums[1];
+            return {
+                category: 'geometry',
+                title: isEn ? `Rectangle (${a} × ${b})` : `Düzbucaqlı (${a} × ${b})`,
+                params: { shape: 'rectangle', mode: 'ab', a, b },
+                summary: `S = ${clean(a * b)}, P = ${clean(2 * (a + b))}`,
+                target: {
+                    tab: 'geometry',
+                    shape: 'rectangle',
+                    mode: 'ab',
+                    inputs: { geo_a: a, geo_b: b },
+                    solverFn: 'calculateGeometry'
+                }
+            };
+        }
+
+        return null;
+    }
+
+    /* =====================================================================
+       D. FORMULA HUB FUZZY BRIDGE
+       ===================================================================== */
+    function findFormulaMatches(rawQuery, lang = null) {
+        const fh = getFormulaHub();
+        if (!fh || !Array.isArray(fh.FORMULAS)) return [];
+        const l = getActiveLang(lang);
+        const norm = normalizeQuery(rawQuery);
+        const stems = norm.stems;
+        if (stems.length === 0) return [];
+
+        const catAliases = {
+            trigonometry: ['triqonometr', 'trigonometr', 'triqonometrik', 'trigonometric', 'sin', 'cos', 'bucaq', 'angle'],
+            algebra: ['cəbr', 'algebr', 'kvadrat', 'diskriminant', 'viyet', 'vieta', 'silsilə', 'quadratic', 'series'],
+            geometry: ['həndəs', 'geometr', 'heron', 'dairə', 'silindr', 'konus', 'kürə', 'circle', 'cone', 'sphere', 'cylinder', 'triangle'],
+            calculus: ['analiz', 'calcul', 'törəmə', 'inteqral', 'limit', 'euler', 'derivative', 'integral']
+        };
 
         const scored = [];
-        for (const topic of TOPICS) {
-            const loc = topic[l];
+        for (const f of fh.FORMULAS) {
             let score = 0;
-            for (const kw of topic.keywords) {
-                const k = kw.toLowerCase();
-                if (k === q) score += 100;
-                else if (k.startsWith(q)) score += 60;
-                else if (k.includes(q) || q.includes(k)) score += 35;
+            const loc = f[l] || f.az;
+            const other = l === 'en' ? f.az : f.en;
+            const haystack = [loc.title, loc.badge, loc.desc, other.title, ...(f.keywords || [])].join(' ').toLowerCase();
+
+            // Check category match
+            const aliases = catAliases[f.category] || [];
+            for (const s of stems) {
+                if (aliases.some(al => s.includes(al) || al.includes(s))) {
+                    score += 30;
+                }
+                if (haystack.includes(s)) {
+                    score += 45;
+                }
+                for (const kw of (f.keywords || [])) {
+                    const k = kw.toLowerCase();
+                    if (k === s || s.startsWith(k) || k.startsWith(s)) score += 35;
+                }
             }
-            if (loc.title.toLowerCase().includes(q)) score += 40;
-            if (loc.desc.toLowerCase().includes(q)) score += 15;
-            if (loc.formula.toLowerCase().includes(q)) score += 10;
 
             if (score > 0) {
-                scored.push({
-                    score,
-                    id: topic.id,
-                    tab: topic.tab,
-                    subtab: topic.subtab || null,
-                    title: loc.title,
-                    formula: loc.formula,
-                    desc: loc.desc
-                });
+                scored.push({ score, formula: f });
             }
         }
 
         scored.sort((a, b) => b.score - a.score);
-        return scored.slice(0, 5);
+        return scored.slice(0, 4).map(s => s.formula);
     }
 
-    function getTopicById(id, lang) {
-        const l = getActiveLang(lang);
-        const topic = TOPICS.find(t => t.id === id);
-        if (!topic) return null;
+    /* =====================================================================
+       MAIN INTENT PIPELINE
+       ===================================================================== */
+    function processQuery(rawQuery, context = {}) {
+        const lang = getActiveLang(context.lang);
+        const isEn = lang === 'en';
+        const angleMode = (context.angleMode || getCurrentAngleMode() || 'DEG').toUpperCase();
+        const norm = normalizeQuery(rawQuery);
+        const mc = getMathCore();
+
+        if (!norm.cleaned) {
+            return {
+                intent: 'fallback',
+                lang,
+                title: isEn ? 'GuideBot 2.0' : 'Bələdçi 2.0',
+                replyText: isEn ? 'Ask a math expression, word problem, or formula name.' : 'Riyazi misal, mətn məsələsi və ya düstur adı yazın.',
+                actions: []
+            };
+        }
+
+        // 1. Check Angle Mode question ("niyə sin(90) 1 vermir?")
+        const angleDiagQuestion = diagnoseAngleMode(null, angleMode, norm.cleaned, lang);
+        if (angleDiagQuestion && /(niyə|why|vermir|not\s+1|səhv|düzgün deyil)/i.test(norm.cleaned)) {
+            return {
+                intent: 'angle_diagnostic',
+                normalizedQuery: norm.exprReady,
+                lang,
+                title: isEn ? 'Angle Mode Diagnostic' : 'Bucaq Rejimi Diaqnostikası',
+                replyText: angleDiagQuestion.reason,
+                diagnostic: angleDiagQuestion,
+                actions: [
+                    {
+                        type: 'switchAngleMode',
+                        label: angleDiagQuestion.buttonLabel,
+                        payload: { mode: angleDiagQuestion.suggestedMode, expr: angleDiagQuestion.expr }
+                    }
+                ]
+            };
+        }
+
+        // 2. Word-Problem Analyzer (Check before raw equation so "a=1, b=-5, c=6 kvadrat tənlik" hits Quadratic auto-filler)
+        const wp = analyzeWordProblem(rawQuery, lang);
+        if (wp) {
+            return {
+                intent: 'word_problem',
+                normalizedQuery: norm.exprReady,
+                lang,
+                title: wp.title,
+                replyText: wp.summary,
+                wordProblem: wp,
+                actions: [
+                    {
+                        type: 'fillModule',
+                        label: isEn ? 'Fill & Solve in Module' : 'Modulda Doldur və Həll Et',
+                        payload: wp.target
+                    }
+                ]
+            };
+        }
+
+        // 3. Equation with '=' and variable x (e.g. "x^2 - 5x + 6 = 0")
+        const eqRes = parsePolynomialEquation(rawQuery, lang);
+        if (eqRes) {
+            const actions = [];
+            if (eqRes.degree >= 1 && eqRes.a !== 0) {
+                actions.push({
+                    type: 'openAlgebra',
+                    label: isEn ? 'Open in Algebra' : 'Cəbr modulunda aç',
+                    payload: { a: eqRes.a, b: eqRes.b, c: eqRes.c }
+                });
+            }
+            return {
+                intent: 'equation',
+                normalizedQuery: norm.exprReady,
+                lang,
+                title: isEn ? 'Equation Solution' : 'Tənliyin Həlli',
+                replyText: eqRes.summary,
+                equation: eqRes,
+                actions
+            };
+        }
+
+        // 4. Direct Arithmetic Evaluation ("7,2/5?", "sqrt(144) + 3^2")
+        const exprCandidate = norm.exprReady;
+        if (mc && typeof mc.evaluate === 'function' && /^[\d\s.+\-*/^()!%√πa-zA-Z_]+$/.test(exprCandidate)) {
+            // Avoid accidentally evaluating single English/Azerbaijani words like "limit" or "e" if user meant a topic,
+            // EXCEPT single constant/math expressions with digits/operators/functions.
+            const hasMathOpOrFunc = /[\d+\-*/^()√]/.test(exprCandidate);
+            if (hasMathOpOrFunc) {
+                try {
+                    const val = mc.evaluate(exprCandidate, { angleMode, lang });
+                    if (typeof val === 'number' && isFinite(val)) {
+                        let fracObj = null;
+                        let fracStr = '';
+                        if (typeof mc.toFraction === 'function') {
+                            const f = mc.toFraction(val);
+                            if (f && f.d > 1 && f.d <= 10000) {
+                                fracObj = f;
+                                fracStr = `${f.n}/${f.d}`;
+                            }
+                        }
+                        const diag = diagnoseAngleMode(exprCandidate, angleMode, norm.cleaned, lang);
+                        const actions = [
+                            {
+                                type: 'openCalc',
+                                label: isEn ? 'Open in Calculator' : 'Kalkulyatorda aç',
+                                payload: { expr: exprCandidate }
+                            }
+                        ];
+                        if (diag) {
+                            actions.unshift({
+                                type: 'switchAngleMode',
+                                label: diag.buttonLabel,
+                                payload: { mode: diag.suggestedMode, expr: exprCandidate }
+                            });
+                        }
+                        return {
+                            intent: 'arithmetic',
+                            normalizedQuery: exprCandidate,
+                            lang,
+                            title: isEn ? 'Result' : 'Nəticə',
+                            result: val,
+                            fraction: fracObj,
+                            diagnostic: diag,
+                            replyText: fracStr
+                                ? `${exprCandidate} = ${val}  (${fracStr})`
+                                : `${exprCandidate} = ${val}`,
+                            actions
+                        };
+                    }
+                } catch {
+                    // Fall through to FormulaHub / Topic search
+                }
+            }
+        }
+
+        // 5. FormulaHub Query Bridge
+        const formulaMatches = findFormulaMatches(rawQuery, lang);
+        if (formulaMatches.length > 0) {
+            return {
+                intent: 'formula_hub',
+                normalizedQuery: norm.exprReady,
+                lang,
+                title: isEn ? 'Matching Formulas' : 'Uyğun Düsturlar',
+                replyText: isEn
+                    ? `Found ${formulaMatches.length} formula(s) from Formula Hub.`
+                    : `Düstur Mərkəzindən ${formulaMatches.length} uyğun düstur tapıldı.`,
+                formulas: formulaMatches,
+                actions: formulaMatches.map(f => ({
+                    type: 'insertFormula',
+                    label: f.actionType === 'editor'
+                        ? (isEn ? 'Insert to Editor' : 'Redaktora Ötür')
+                        : (isEn ? 'Open Module' : 'Modula Keç'),
+                    payload: { id: f.id }
+                }))
+            };
+        }
+
+        // 6. Fallback to Offline Curriculum TOPICS Search
+        const topics = searchTopics(norm.cleaned, lang);
+        if (topics.length > 0) {
+            return {
+                intent: 'topic',
+                normalizedQuery: norm.exprReady,
+                lang,
+                title: topics[0].title,
+                replyText: topics[0].desc,
+                topics,
+                actions: [
+                    {
+                        type: 'openModule',
+                        label: isEn ? 'Open Module' : 'Bölməyə keç',
+                        payload: { tab: topics[0].tab, subtab: topics[0].subtab }
+                    }
+                ]
+            };
+        }
+
         return {
-            id: topic.id,
-            tab: topic.tab,
-            subtab: topic.subtab || null,
-            title: topic[l].title,
-            formula: topic[l].formula,
-            desc: topic[l].desc
+            intent: 'fallback',
+            normalizedQuery: norm.exprReady,
+            lang,
+            title: isEn ? 'No exact match found' : 'Uyğun nəticə tapılmadı',
+            replyText: isEn
+                ? 'Try an expression (e.g. "7,2/5"), an equation ("x^2 - 5x + 6 = 0"), a word problem ("cone radius 4 height 9"), or "trigonometric formulas".'
+                : 'Misal ("7,2/5?"), tənlik ("x^2 - 5x + 6 = 0"), mətn məsələsi ("tərəfləri 3, 4, 5 olan üçbucaq") və ya "triqonometrik düsturlar" yazın.',
+            actions: []
         };
     }
 
-    // ---- Browser DOM Controller ----
+    /* =====================================================================
+       SOCRATIC DIAGNOSTICS (STEP EXPLAINER & ERROR DIAGNOSTICS)
+       ===================================================================== */
+    function buildSocraticStepExplanation(stepObj, expression = '', lang = null) {
+        const l = getActiveLang(lang);
+        const isEn = l === 'en';
+        const title = String((stepObj && stepObj.title) || '');
+        const low = title.toLowerCase();
+
+        if (/qarışıq|mixed/.test(low)) {
+            return {
+                title: isEn ? 'Why convert a mixed number first?' : 'Niyə əvvəlcə düzgün olmayan kəsrə çeviririk?',
+                body: isEn
+                    ? `Great question! Multiplication and division act on the entire quantity. By rewriting a whole number + fraction as one improper fraction (whole × denominator + numerator), we put both parts over a single denominator so every operation applies uniformly without splitting terms.`
+                    : `Əla sualdır! Vurma və bölmə əməlləri kəsrin bütün qiymətinə təsir edir. Qarışıq ədədi (tam × məxrəc + sürət) vahid düzgün olmayan kəsrə çevirdikdə bütün hissələr eyni məxrəcə gəlir və hesab xətası ehtimalı sıfıra enir.`
+            };
+        }
+        if (/ortaq məxrəc|common denominator|əbob|gcd|əkob|lcm|ixtisar|simplify/.test(low)) {
+            return {
+                title: isEn ? 'Why use LCM / GCD with fractions?' : 'Kəsrlərdə niyə ƏKOB / ƏBOB istifadə olunur?',
+                body: isEn
+                    ? `Think of fractions like slices of different sizes: you can only add or subtract halves and thirds once they share the same slice size (LCM). Simplifying by GCD keeps the ratio identical while reducing numbers to their cleanest form.`
+                    : `Kəsrləri müxtəlif ölçülü dilimlər kimi düşünün: 1/2 və 1/3-ü yalnız eyni ölçüyə (ortaq məxrəcə — ƏKOB) gətirdikdə toplamaq və ya çıxmaq olar. ƏBOB ilə ixtisar isə kəsrin qiymətini dəyişmədən ən sadə şəklinə salır.`
+            };
+        }
+        if (/pemdas|struktur|structure|ardıcıllıq|precedence|order of/.test(low)) {
+            return {
+                title: isEn ? 'Why follow PEMDAS order?' : 'Niyə PEMDAS ardıcıllığı tətbiq olunur?',
+                body: isEn
+                    ? `PEMDAS guarantees every mathematician gets the exact same answer for ${expression || 'this expression'}. Parentheses group priority parts first, then powers/roots (repeated multiplication), then ×/÷, and finally +/−.`
+                    : `PEMDAS qaydası ${expression || 'bu ifadə'} üçün bütün dünyada eyni nəticənin alınmasını təmin edir: əvvəlcə mötərizələr, sonra qüvvətlər/köklər, ardınca vurma/bölmə, sonda isə toplama/çıxma icra edilir.`
+            };
+        }
+        if (/kök|root|nth|dərəcədən/.test(low)) {
+            return {
+                title: isEn ? 'How does root degree control signs?' : 'Kök dərəcəsi işarəyə necə təsir edir?',
+                body: isEn
+                    ? `An even root (like √) requires a non-negative radicand in real numbers because any real number squared is ≥ 0. An odd root (like ∛) preserves negative signs because (−a)³ = −(a³)!`
+                    : `Cüt dərəcəli kök (məsələn √) həqiqi ədədlərdə mənfi ola bilməz, çünki hər hansı ədədin kvadratı ≥ 0 olur. Tək dərəcəli kök (∛) isə mənfini qoruyur, çünki (−2)³ = −8 edir!`
+            };
+        }
+        if (/triqonometrik|trig|angle|bucaq/.test(low)) {
+            return {
+                title: isEn ? 'Angle mode awareness (DEG vs RAD)' : 'Bucaq rejimi (DEG və RAD fərqi)',
+                body: isEn
+                    ? `Remember that 180° equals π radians. Always check whether the badge at the top of the display says DEG or RAD before evaluating trig functions.`
+                    : `Unutmayın ki, 180° = π radian deməkdir. Triqonometrik hesablamadan əvvəl ekranın yuxarısındakı DEG və ya RAD nişanını yoxlamaq vacibdir.`
+            };
+        }
+        if (/faiz|percentage/.test(low)) {
+            return {
+                title: isEn ? 'How does calculator percentage work?' : 'Kalkulyatorda faiz necə hesablanır?',
+                body: isEn
+                    ? `In "A + B%", B% means B percent of the base A (A × B / 100), so 100 + 20% adds 20 to get 120. When isolated like (20%), it evaluates simply as 0.2.`
+                    : `"A + B%" yazılışında B% əsas A ədədinin B faizi deməkdir (A × B / 100), məsələn 100 + 20% = 120. Tək (20%) yazıldıqda isə sadəcə 0.2 kimi hesablanır.`
+            };
+        }
+
+        return {
+            title: isEn ? (stepObj && stepObj.title ? stepObj.title : 'Step Insight') : (stepObj && stepObj.title ? stepObj.title : 'Addımın İzahı'),
+            body: (stepObj && stepObj.explanation)
+                ? stepObj.explanation
+                : (isEn
+                    ? 'Each step transforms the expression equivalently so the final numerical value stays exact.'
+                    : 'Hər bir addım ifadəni ekvivalent formada sadələşdirir və yekun qiymətin dəqiqliyini qoruyur.')
+        };
+    }
+
+    function buildSocraticErrorDiagnosis(errorMsg, expression = '', lang = null) {
+        const l = getActiveLang(lang);
+        const isEn = l === 'en';
+        const msg = String(errorMsg || '').toLowerCase();
+
+        if (/(sıfıra bölmə|division by zero|div_zero)/.test(msg)) {
+            return {
+                title: isEn ? 'Why is division by zero undefined?' : 'Niyə sıfıra bölmək olmaz?',
+                body: isEn
+                    ? `Think of a ÷ b = c as "what number c times b equals a?" If b = 0, then c × 0 is always 0 — so no finite number can ever work when a ≠ 0! Fix: check your denominator (${expression || 'expr'}) and make sure it is non-zero.`
+                    : `a ÷ b = c yazılışı "hansı c ədədini b-yə vursaq a alınar?" deməkdir. Əgər b = 0 olarsa, c × 0 həmişə 0 verər! İfadənin məxrəcini yoxlayın və sıfırdan fərqli qiymət daxil edin.`
+            };
+        }
+        if (/(diskriminant|discriminant|d < 0|d<0|complex)/.test(msg)) {
+            return {
+                title: isEn ? 'Negative Discriminant (D < 0)' : 'Mənfi Diskriminant (D < 0)',
+                body: isEn
+                    ? `When D = b² − 4ac < 0, √D requires the square root of a negative number. The parabola does not cross the x-axis, so there are two conjugate complex roots instead of real roots.`
+                    : `D = b² − 4ac < 0 olduqda √D mənfi ədəddən kök tələb edir. Bu zaman parabola x oxunu kəsmir — həqiqi kök yoxdur, əvəzində iki qoşma kompleks kök alınır.`
+            };
+        }
+        if (/(loqarifm|logarithm|log|ln)/.test(msg)) {
+            return {
+                title: isEn ? 'Logarithm Domain Error (x > 0)' : 'Loqarifmin Təyin Oblastı (x > 0)',
+                body: isEn
+                    ? `A logarithm asks "to what power must the base be raised to get x?" Positive bases raised to any real power are strictly positive, so the argument inside log(...) or ln(...) must be > 0.`
+                    : `Loqarifm "əsası neçənci qüvvətə yüksəltsək x alınar?" sualına cavab verir. Müsbət əsasın istənilən həqiqi qüvvəti həmişə > 0 olduğu üçün log/ln arqumenti müsbət olmalıdır.`
+            };
+        }
+        if (/(mənfi ədəddən|square root of a negative|sqrt)/.test(msg)) {
+            return {
+                title: isEn ? 'Even Root of a Negative Number' : 'Mənfi Ədəddən Cüt Kök',
+                body: isEn
+                    ? `In real numbers, squaring any value yields ≥ 0, so √(negative) is undefined here. Tip: for cube or odd roots of negative numbers, long-press √ and use ∛ or ⁿ√□ (e.g. ∛(-8) = −2)!`
+                    : `Həqiqi ədədlərdə kvadrat kökaltı ifadə ≥ 0 olmalıdır. Məsləhət: mənfi ədədin tək dərəcəli kökünü (məsələn ∛(-8) = −2) hesablamaq üçün √ düyməsini basılı saxlayıb ∛ və ya ⁿ√□ seçin!`
+            };
+        }
+        if (/(mötərizə|parenthes|sintaksis|syntax|operand|çatışmır|missing)/.test(msg)) {
+            return {
+                title: isEn ? 'Syntax or Slot Mismatch' : 'Sintaksis və ya Yuva Uyğunsuzluğu',
+                body: isEn
+                    ? `Check that every "(" has a matching ")", no operator (+, −, ×, ÷) is left hanging at the end, and every dashed parameter box (□) has a value filled in.`
+                    : `Hər "(" mötərizəsinin bağlandığını, sonda boş operator (+, −, ×, ÷) qalmadığını və bütün qırıq xətli parametr yuvalarının (□) doldurulduğunu yoxlayın.`
+            };
+        }
+
+        return {
+            title: isEn ? 'Error Diagnostic' : 'Xəta Diaqnostikası',
+            body: errorMsg || (isEn ? 'Check expression values and domain constraints.' : 'İfadənin qiymətlərini və təyin oblastını yoxlayın.')
+        };
+    }
+
+    /* =====================================================================
+       BROWSER DOM CONTROLLER & CHAT THREAD
+       ===================================================================== */
     let isOpen = false;
     let selectedTopicId = null;
     let tourIndex = -1;
+    let chatMessages = [];
 
     function clearTourHighlight() {
         if (typeof document === 'undefined') return;
@@ -455,12 +1298,208 @@
         }
     }
 
-    function esc(str) {
-        return String(str || '')
-            .replace(/&/g, '&amp;')
-            .replace(/</g, '&lt;')
-            .replace(/>/g, '&gt;')
-            .replace(/"/g, '&quot;');
+    function executeAction(action) {
+        if (!action || !action.type) return false;
+        const payload = action.payload || {};
+
+        if (typeof window !== 'undefined' && typeof window.triggerHaptic === 'function') {
+            window.triggerHaptic();
+        }
+
+        if (action.type === 'switchAngleMode') {
+            if (typeof window !== 'undefined' && typeof window.setAngleMode === 'function') {
+                window.setAngleMode(payload.mode || 'DEG', false);
+            } else if (typeof document !== 'undefined') {
+                const btn = document.getElementById('angleModeBtn');
+                if (btn && btn.textContent.trim() !== (payload.mode || 'DEG')) btn.click();
+            }
+            if (payload.expr) {
+                navigateTo('calculator');
+                const ed = getEditor();
+                if (ed && typeof ed.setExpression === 'function') {
+                    ed.setExpression(payload.expr);
+                }
+                if (typeof window !== 'undefined' && typeof window.evaluateCalc === 'function') {
+                    window.evaluateCalc();
+                }
+            }
+            return true;
+        }
+
+        if (action.type === 'openCalc') {
+            navigateTo('calculator');
+            const ed = getEditor();
+            if (ed && typeof ed.setExpression === 'function') {
+                ed.setExpression(payload.expr || '');
+            }
+            if (typeof window !== 'undefined' && typeof window.evaluateCalc === 'function') {
+                window.evaluateCalc();
+            }
+            return true;
+        }
+
+        if (action.type === 'openAlgebra') {
+            navigateTo('algebra', 'quadratic');
+            if (typeof document !== 'undefined') {
+                const qa = document.getElementById('qa');
+                const qb = document.getElementById('qb');
+                const qc = document.getElementById('qc');
+                if (qa) qa.value = String(payload.a ?? '');
+                if (qb) qb.value = String(payload.b ?? '');
+                if (qc) qc.value = String(payload.c ?? '');
+                if (typeof window !== 'undefined' && typeof window.solveQuadratic === 'function') {
+                    window.solveQuadratic();
+                }
+            }
+            return true;
+        }
+
+        if (action.type === 'fillModule') {
+            navigateTo(payload.tab, payload.subtab);
+            if (typeof document !== 'undefined') {
+                if (payload.tab === 'geometry' && payload.shape) {
+                    const shapeSel = document.getElementById('shapeSelect');
+                    if (shapeSel) {
+                        shapeSel.value = payload.shape;
+                        if (typeof window.onShapeSelect === 'function') window.onShapeSelect(false);
+                    }
+                    if (payload.mode) {
+                        const modeSel = document.getElementById('inputModeSelect');
+                        if (modeSel) {
+                            modeSel.value = payload.mode;
+                            if (typeof window.onInputModeChange === 'function') window.onInputModeChange();
+                        }
+                    }
+                }
+                const inputs = payload.inputs || {};
+                Object.keys(inputs).forEach(id => {
+                    const el = document.getElementById(id);
+                    if (el) {
+                        el.value = String(inputs[id]);
+                        if (typeof el.dispatchEvent === 'function') {
+                            el.dispatchEvent(new Event('input', { bubbles: true }));
+                        }
+                    }
+                });
+                if (payload.solverFn && typeof window !== 'undefined' && typeof window[payload.solverFn] === 'function') {
+                    window[payload.solverFn]();
+                }
+            }
+            return true;
+        }
+
+        if (action.type === 'insertFormula') {
+            const fh = getFormulaHub();
+            if (fh && typeof fh.applyFormula === 'function') {
+                fh.applyFormula(payload.id);
+                return true;
+            }
+        }
+
+        if (action.type === 'openModule') {
+            navigateTo(payload.tab, payload.subtab);
+            return true;
+        }
+
+        return false;
+    }
+
+    function openPopover(force = true) {
+        isOpen = Boolean(force);
+        if (typeof document === 'undefined') return;
+        const popover = document.getElementById('guideBotPopover');
+        const trigger = document.getElementById('guideBotTrigger');
+        if (popover) popover.classList.toggle('hidden', !isOpen);
+        if (trigger) trigger.setAttribute('aria-expanded', isOpen ? 'true' : 'false');
+        if (!isOpen) {
+            tourIndex = -1;
+            clearTourHighlight();
+        } else {
+            renderPopover();
+        }
+    }
+
+    function pushUserAndBotTurn(userText, responseObj) {
+        if (userText) {
+            chatMessages.push({ role: 'user', text: userText });
+        }
+        chatMessages.push({ role: 'bot', response: responseObj });
+        if (chatMessages.length > 24) {
+            chatMessages = chatMessages.slice(-24);
+        }
+        tourIndex = -1;
+        clearTourHighlight();
+        openPopover(true);
+    }
+
+    function explainStep(stepObj, expression = '', lang = null) {
+        const l = getActiveLang(lang);
+        const socratic = buildSocraticStepExplanation(stepObj, expression, l);
+        pushUserAndBotTurn(null, {
+            intent: 'socratic',
+            lang: l,
+            title: socratic.title,
+            replyText: socratic.body,
+            actions: []
+        });
+        return socratic;
+    }
+
+    function explainError(errorMsg, expression = '', lang = null) {
+        const l = getActiveLang(lang);
+        const diag = buildSocraticErrorDiagnosis(errorMsg, expression, l);
+        pushUserAndBotTurn(null, {
+            intent: 'socratic_error',
+            lang: l,
+            title: diag.title,
+            replyText: diag.body,
+            actions: []
+        });
+        return diag;
+    }
+
+    function renderChatMessageCard(msg, idx) {
+        if (msg.role === 'user') {
+            return `<div class="guide-msg guide-msg-user">${esc(msg.text)}</div>`;
+        }
+        const r = msg.response || {};
+        const isEn = r.lang === 'en';
+        let extraHtml = '';
+
+        if (Array.isArray(r.formulas) && r.formulas.length > 0) {
+            extraHtml = `<div class="guide-formula-list">
+                ${r.formulas.map(f => {
+                    const loc = f[r.lang] || f.az;
+                    const btnText = f.actionType === 'editor'
+                        ? (isEn ? 'Insert to Editor' : 'Redaktora Ötür')
+                        : (isEn ? 'Open Module' : 'Modula Keç');
+                    return `
+                        <div class="guide-mini-formula">
+                            <div class="guide-mini-title">${esc(loc.title)}</div>
+                            <div class="guide-topic-formula">${f.formulaHtml}</div>
+                            <button type="button" class="guide-open-btn" data-insert-formula="${esc(f.id)}">${esc(btnText)}</button>
+                        </div>
+                    `;
+                }).join('')}
+            </div>`;
+        }
+
+        const actionsHtml = (r.intent !== 'formula_hub' && Array.isArray(r.actions) && r.actions.length > 0)
+            ? `<div class="guide-msg-actions">
+                ${r.actions.map((act, aIdx) =>
+                    `<button type="button" class="guide-open-btn" data-msg-idx="${idx}" data-action-idx="${aIdx}">${esc(act.label)}</button>`
+                ).join('')}
+              </div>`
+            : '';
+
+        return `
+            <div class="guide-msg guide-msg-bot">
+                <div class="guide-topic-title">${esc(r.title || 'GuideBot 2.0')}</div>
+                <p class="guide-topic-desc">${esc(r.replyText || '')}</p>
+                ${extraHtml}
+                ${actionsHtml}
+            </div>
+        `;
     }
 
     function renderPopover() {
@@ -474,15 +1513,14 @@
 
         const titleEl = document.getElementById('guideBotTitle');
         const tourBtn = document.getElementById('guideBotTourBtn');
-        const searchInput = document.getElementById('guideBotSearch');
+        const inputEl = document.getElementById('guideBotInput');
         const chipsEl = document.getElementById('guideBotChips');
         const bodyEl = document.getElementById('guideBotBody');
 
-        if (titleEl) titleEl.textContent = isEn ? 'Interactive Guide' : 'İnteraktiv Bələdçi';
+        if (titleEl) titleEl.textContent = isEn ? 'GuideBot 2.0' : 'Bələdçi 2.0';
         if (tourBtn) tourBtn.textContent = isEn ? 'Quick Tour' : 'İnterfeys turu';
-        if (searchInput) searchInput.placeholder = isEn ? 'Search formula or topic (e.g. cone, limit)...' : 'Formula və ya mövzu axtar (məs: konus, limit)...';
+        if (inputEl) inputEl.placeholder = isEn ? 'Ask e.g. "7,2/5?", "cone radius 4 height 9"...' : 'Məs: "7,2/5?", "tərəfləri 3, 4, 5 olan üçbucaq"...';
 
-        // Tour mode
         if (tourIndex >= 0 && tourIndex < TOUR_STEPS.length) {
             const step = TOUR_STEPS[tourIndex];
             const loc = step[lang];
@@ -503,7 +1541,6 @@
             return;
         }
 
-        // Context-aware quick chips
         const chips = getQuickChips(activeTab, lang);
         if (chipsEl) {
             chipsEl.innerHTML = chips.map(c =>
@@ -511,32 +1548,29 @@
             ).join('');
         }
 
-        // Search results or selected chip card
-        const query = searchInput ? searchInput.value.trim() : '';
-        let items = [];
-        if (query) {
-            items = searchTopics(query, lang);
-        } else if (selectedTopicId) {
-            const t = getTopicById(selectedTopicId, lang);
-            if (t) items = [t];
-        } else if (chips.length > 0) {
-            items = [chips[0]];
-        }
-
         if (bodyEl) {
-            if (query && items.length === 0) {
-                bodyEl.innerHTML = `<div class="guide-empty">${isEn ? 'No matching topic found.' : 'Uyğun mövzu tapılmadı.'}</div>`;
+            if (chatMessages.length > 0) {
+                bodyEl.innerHTML = chatMessages.map((m, idx) => renderChatMessageCard(m, idx)).join('');
+                bodyEl.scrollTop = bodyEl.scrollHeight;
             } else {
-                bodyEl.innerHTML = items.map(item => `
+                const defaultTopic = selectedTopicId ? getTopicById(selectedTopicId, lang) : (chips[0] || null);
+                const welcomeCard = `
+                    <div class="guide-msg guide-msg-bot">
+                        <div class="guide-topic-title">${isEn ? '100% Offline Math Assistant' : '100% Oflayn Riyazi Köməkçi'}</div>
+                        <p class="guide-topic-desc">${isEn ? 'Type expressions, equations, word problems (Heron, cone, GCD, mean), or search Formula Hub below.' : 'Aşağıya riyazi misal, tənlik, mətn məsələsi (üçbucaq, konus, ƏBOB, orta qiymət) və ya düstur adı yazın.'}</p>
+                    </div>
+                `;
+                const topicCard = defaultTopic ? `
                     <div class="guide-topic-card">
-                        <div class="guide-topic-title">${esc(item.title)}</div>
-                        <div class="guide-topic-formula">${esc(item.formula)}</div>
-                        <p class="guide-topic-desc">${esc(item.desc)}</p>
-                        <button type="button" class="guide-open-btn" data-open-tab="${esc(item.tab)}" data-open-subtab="${esc(item.subtab || '')}">
+                        <div class="guide-topic-title">${esc(defaultTopic.title)}</div>
+                        <div class="guide-topic-formula">${esc(defaultTopic.formula)}</div>
+                        <p class="guide-topic-desc">${esc(defaultTopic.desc)}</p>
+                        <button type="button" class="guide-open-btn" data-open-tab="${esc(defaultTopic.tab)}" data-open-subtab="${esc(defaultTopic.subtab || '')}">
                             ${isEn ? 'Open Module' : 'Bölməyə keç'} →
                         </button>
                     </div>
-                `).join('');
+                ` : '';
+                bodyEl.innerHTML = welcomeCard + topicCard;
             }
         }
     }
@@ -602,6 +1636,77 @@
         return isEnabled;
     }
 
+    function getQuickChips(tabId, lang) {
+        const ids = CONTEXT_CHIPS[tabId] || CONTEXT_CHIPS.calculator;
+        const l = getActiveLang(lang);
+        return ids.map(id => {
+            const topic = TOPICS.find(t => t.id === id);
+            if (!topic) return null;
+            return {
+                id: topic.id,
+                tab: topic.tab,
+                subtab: topic.subtab || null,
+                title: topic[l].title,
+                formula: topic[l].formula,
+                desc: topic[l].desc
+            };
+        }).filter(Boolean);
+    }
+
+    function searchTopics(query, lang) {
+        const l = getActiveLang(lang);
+        const norm = normalizeQuery(query);
+        const q = norm.cleaned.toLowerCase();
+        if (!q) return [];
+
+        const scored = [];
+        for (const topic of TOPICS) {
+            const loc = topic[l];
+            let score = 0;
+            for (const kw of topic.keywords) {
+                const k = kw.toLowerCase();
+                if (k === q) score += 100;
+                else if (k.startsWith(q)) score += 60;
+                else if (k.includes(q) || q.includes(k)) score += 35;
+                for (const s of norm.stems) {
+                    if (k === s || k.startsWith(s) || s.startsWith(k)) score += 25;
+                }
+            }
+            if (loc.title.toLowerCase().includes(q)) score += 40;
+            if (loc.desc.toLowerCase().includes(q)) score += 15;
+            if (loc.formula.toLowerCase().includes(q)) score += 10;
+
+            if (score > 0) {
+                scored.push({
+                    score,
+                    id: topic.id,
+                    tab: topic.tab,
+                    subtab: topic.subtab || null,
+                    title: loc.title,
+                    formula: loc.formula,
+                    desc: loc.desc
+                });
+            }
+        }
+
+        scored.sort((a, b) => b.score - a.score);
+        return scored.slice(0, 5);
+    }
+
+    function getTopicById(id, lang) {
+        const l = getActiveLang(lang);
+        const topic = TOPICS.find(t => t.id === id);
+        if (!topic) return null;
+        return {
+            id: topic.id,
+            tab: topic.tab,
+            subtab: topic.subtab || null,
+            title: topic[l].title,
+            formula: topic[l].formula,
+            desc: topic[l].desc
+        };
+    }
+
     function init() {
         if (typeof document === 'undefined') return;
         const container = document.getElementById('guideBotContainer');
@@ -609,7 +1714,9 @@
         const popover = document.getElementById('guideBotPopover');
         const closeBtn = document.getElementById('guideBotClose');
         const tourBtn = document.getElementById('guideBotTourBtn');
-        const searchInput = document.getElementById('guideBotSearch');
+        const clearBtn = document.getElementById('guideBotClearBtn');
+        const formEl = document.getElementById('guideBotInputForm');
+        const inputEl = document.getElementById('guideBotInput');
         const chipsEl = document.getElementById('guideBotChips');
         const bodyEl = document.getElementById('guideBotBody');
 
@@ -621,15 +1728,7 @@
         if (!trigger || !popover) return;
 
         const toggle = (force) => {
-            isOpen = typeof force === 'boolean' ? force : !isOpen;
-            popover.classList.toggle('hidden', !isOpen);
-            trigger.setAttribute('aria-expanded', isOpen ? 'true' : 'false');
-            if (!isOpen) {
-                tourIndex = -1;
-                clearTourHighlight();
-            } else {
-                renderPopover();
-            }
+            openPopover(typeof force === 'boolean' ? force : !isOpen);
         };
 
         trigger.addEventListener('click', () => toggle());
@@ -641,11 +1740,21 @@
             });
         }
 
-        if (searchInput) {
-            searchInput.addEventListener('input', () => {
-                tourIndex = -1;
-                clearTourHighlight();
+        if (clearBtn) {
+            clearBtn.addEventListener('click', () => {
+                chatMessages = [];
                 renderPopover();
+            });
+        }
+
+        if (formEl && inputEl) {
+            formEl.addEventListener('submit', (e) => {
+                e.preventDefault();
+                const q = inputEl.value.trim();
+                if (!q) return;
+                inputEl.value = '';
+                const res = processQuery(q, { angleMode: getCurrentAngleMode(), lang: getActiveLang() });
+                pushUserAndBotTurn(q, res);
             });
         }
 
@@ -654,7 +1763,25 @@
                 const chip = e.target.closest('[data-topic-id]');
                 if (!chip) return;
                 selectedTopicId = chip.dataset.topicId;
-                if (searchInput) searchInput.value = '';
+                const topic = getTopicById(selectedTopicId, getActiveLang());
+                if (topic) {
+                    chatMessages.push({
+                        role: 'bot',
+                        response: {
+                            intent: 'topic',
+                            lang: getActiveLang(),
+                            title: topic.title,
+                            replyText: `${topic.formula} — ${topic.desc}`,
+                            actions: [
+                                {
+                                    type: 'openModule',
+                                    label: getActiveLang() === 'en' ? 'Open Module' : 'Bölməyə keç',
+                                    payload: { tab: topic.tab, subtab: topic.subtab }
+                                }
+                            ]
+                        }
+                    });
+                }
                 tourIndex = -1;
                 clearTourHighlight();
                 renderPopover();
@@ -663,6 +1790,26 @@
 
         if (bodyEl) {
             bodyEl.addEventListener('click', (e) => {
+                const formulaBtn = e.target.closest('[data-insert-formula]');
+                if (formulaBtn) {
+                    executeAction({ type: 'insertFormula', payload: { id: formulaBtn.dataset.insertFormula } });
+                    toggle(false);
+                    return;
+                }
+                const actBtn = e.target.closest('[data-action-idx]');
+                if (actBtn) {
+                    const mIdx = parseInt(actBtn.dataset.msgIdx, 10);
+                    const aIdx = parseInt(actBtn.dataset.actionIdx, 10);
+                    const msg = chatMessages[mIdx];
+                    const act = msg && msg.response && msg.response.actions ? msg.response.actions[aIdx] : null;
+                    if (act) {
+                        executeAction(act);
+                        if (act.type !== 'switchAngleMode') {
+                            toggle(false);
+                        }
+                    }
+                    return;
+                }
                 const openBtn = e.target.closest('[data-open-tab]');
                 if (openBtn) {
                     const tab = openBtn.dataset.openTab;
@@ -680,7 +1827,6 @@
             });
         }
 
-        // Refresh chips & labels on tab change or language change
         document.querySelectorAll('.tab-btn').forEach(btn => {
             btn.addEventListener('click', () => {
                 if (isOpen && tourIndex === -1) {
@@ -701,6 +1847,17 @@
         TOPICS,
         CONTEXT_CHIPS,
         TOUR_STEPS,
+        normalizeQuery,
+        diagnoseAngleMode,
+        parsePolynomialEquation,
+        analyzeWordProblem,
+        findFormulaMatches,
+        processQuery,
+        executeAction,
+        buildSocraticStepExplanation,
+        buildSocraticErrorDiagnosis,
+        explainStep,
+        explainError,
         getQuickChips,
         searchTopics,
         getTopicById,

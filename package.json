@@ -1,7 +1,7 @@
 {
   "name": "math-engine-az",
-  "version": "1.4.0",
-  "description": "Math-Engine-AZ — Standalone Android Application (Mobile v1.4.0) powered by Capacitor",
+  "version": "1.5.0",
+  "description": "Math-Engine-AZ — Standalone Android Application (Mobile v1.5.0) powered by Capacitor",
   "main": "app.js",
   "scripts": {
     "build:www": "node scripts/build-www.js",

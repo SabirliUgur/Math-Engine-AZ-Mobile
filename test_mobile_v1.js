@@ -247,32 +247,32 @@ it('Smooth page transitions and mobile safe-area rules exist in CSS & HTML', () 
 // -------------------------------------------------------------
 console.log('\n[5] Capacitor Config & Mobile v1.0.0 Metadata');
 
-it('package.json & capacitor.config.json match Mobile v1.4.0 Android specs', () => {
+it('package.json & capacitor.config.json match Mobile v1.5.0 Android specs', () => {
     const pkg = JSON.parse(fs.readFileSync(path.join(ROOT, 'package.json'), 'utf8'));
     const cap = JSON.parse(fs.readFileSync(path.join(ROOT, 'capacitor.config.json'), 'utf8'));
-    assert.strictEqual(pkg.version, '1.4.0');
+    assert.strictEqual(pkg.version, '1.5.0');
     assert.strictEqual(cap.appId, 'com.sabirliugur.mathengineaz');
     assert.strictEqual(cap.appName, 'Math Engine AZ');
     assert.strictEqual(cap.webDir, 'www');
     assert.ok(fs.existsSync(path.join(ROOT, 'scripts/build-www.js')), 'scripts/build-www.js must exist');
 });
 
-it('Version metadata across index.html, i18n.js, README.md, CHANGELOG.md reflects Mobile v1.4.0 & Update Checker targets Math-Engine-AZ-Mobile', () => {
+it('Version metadata across index.html, i18n.js, README.md, CHANGELOG.md reflects Mobile v1.5.0 & Update Checker targets Math-Engine-AZ-Mobile', () => {
     const readme = fs.readFileSync(path.join(ROOT, 'README.md'), 'utf8');
     const changelog = fs.readFileSync(path.join(ROOT, 'CHANGELOG.md'), 'utf8');
     const pkg = JSON.parse(fs.readFileSync(path.join(ROOT, 'package.json'), 'utf8'));
-    assert.ok(html.includes('Mobile v1.4.0'), 'index.html should show Mobile v1.4.0');
+    assert.ok(html.includes('Mobile v1.5.0'), 'index.html should show Mobile v1.5.0');
     assert.ok(html.includes('id="checkUpdateBtn"') && appJs.includes('checkAndroidReleaseUpdate'), 'GitHub Release checker must be present');
-    assert.ok(appJs.includes("const APP_MOBILE_VERSION = '1.4.0'"), 'APP_MOBILE_VERSION must be 1.4.0');
+    assert.ok(appJs.includes("const APP_MOBILE_VERSION = '1.5.0'"), 'APP_MOBILE_VERSION must be 1.5.0');
     assert.ok(appJs.includes('https://api.github.com/repos/SabirliUgur/Math-Engine-AZ-Mobile/releases/latest'), 'Update API must point to Math-Engine-AZ-Mobile');
     assert.ok(appJs.includes('https://github.com/SabirliUgur/Math-Engine-AZ-Mobile/releases'), 'Releases URL must point to Math-Engine-AZ-Mobile');
     assert.ok(!appJs.includes('repos/SabirliUgur/Math-Engine-AZ/releases'), 'Old web repo release endpoint must not be referenced');
     assert.strictEqual(pkg.repository.url, 'git+https://github.com/SabirliUgur/Math-Engine-AZ-Mobile.git');
     assert.ok(!html.includes('class="settings-info-title"') && !html.includes('class="settings-info-desc"'), 'Duplicate inner Sistem Məlumatı heading/subtitle must be removed');
-    assert.ok(I18n.TRANSLATIONS.az.appVersionVal.includes('Mobile v1.4.0'));
-    assert.ok(I18n.TRANSLATIONS.en.appVersionVal.includes('Mobile v1.4.0'));
-    assert.ok(readme.includes('Mobile v1.4.0') && readme.includes('SabirliUgur/Math-Engine-AZ-Mobile'));
-    assert.ok(changelog.includes('Mobile v1.4.0'));
+    assert.ok(I18n.TRANSLATIONS.az.appVersionVal.includes('Mobile v1.5.0'));
+    assert.ok(I18n.TRANSLATIONS.en.appVersionVal.includes('Mobile v1.5.0'));
+    assert.ok(readme.includes('Mobile v1.5.0') && readme.includes('SabirliUgur/Math-Engine-AZ-Mobile'));
+    assert.ok(changelog.includes('Mobile v1.5.0'));
 });
 
 it('Capacitor android/ project is initialized with com.sabirliugur.mathengineaz and synced www assets', () => {
@@ -280,8 +280,8 @@ it('Capacitor android/ project is initialized with com.sabirliugur.mathengineaz 
     const strings = fs.readFileSync(path.join(ROOT, 'android/app/src/main/res/values/strings.xml'), 'utf8');
     const manifest = fs.readFileSync(path.join(ROOT, 'android/app/src/main/AndroidManifest.xml'), 'utf8');
     assert.ok(gradle.includes('applicationId "com.sabirliugur.mathengineaz"'));
-    assert.ok(gradle.includes('versionCode 5'));
-    assert.ok(gradle.includes('versionName "1.4.0"'));
+    assert.ok(gradle.includes('versionCode 6'));
+    assert.ok(gradle.includes('versionName "1.5.0"'));
     assert.ok(strings.includes('<string name="app_name">Math Engine AZ</string>'));
     assert.ok(manifest.includes('android:windowSoftInputMode="adjustResize"'));
     assert.ok(fs.existsSync(path.join(ROOT, 'android/app/src/main/assets/public/index.html')), 'Synced public/index.html must exist in Android assets');
@@ -1047,6 +1047,89 @@ it('GitHub Actions Android APK & AAB Release Workflow is configured', () => {
     assert.ok(wf.includes('KEYSTORE_BASE64') && wf.includes('KEYSTORE_PASSWORD') && wf.includes('KEY_ALIAS') && wf.includes('KEY_PASSWORD'), 'Workflow must wire keystore signing secrets');
     assert.ok(wf.includes('assembleRelease') && wf.includes('bundleRelease'), 'Workflow must build both APK and AAB');
     assert.ok(wf.includes('softprops/action-gh-release@v2') && wf.includes('app-release.apk') && wf.includes('app-release.aab'), 'Workflow must publish APK and AAB to GitHub Release');
+});
+
+// -----------------------------------------------------------------------------
+// 12. Mobile v1.5.0: GuideBot 2.0 (Conversational, Word-Problem Auto-Filler & Socratic)
+// -----------------------------------------------------------------------------
+console.log('\n[12] Mobile v1.5.0: GuideBot 2.0 Offline Assistant & Socratic Diagnostics');
+
+it('GuideBot 2.0 evaluates decimal-comma expressions ("7,2/5?" -> 1.44) & quadratic equations ("x^2 - 5x + 6 = 0")', () => {
+    assert.ok(html.includes('id="guideBotInputForm"') && html.includes('id="guideBotInput"'), 'Conversational bottom input bar must exist in GuideBot popover');
+    const res1 = GuideBot.processQuery('7,2/5?', { lang: 'az', angleMode: 'DEG' });
+    assert.strictEqual(res1.intent, 'arithmetic');
+    assert.strictEqual(res1.result, 1.44);
+    assert.ok(res1.fraction && res1.fraction.n === 36 && res1.fraction.d === 25, 'Decimal 1.44 must simplify to 36/25');
+    assert.ok(res1.actions.some(a => a.type === 'openCalc'), 'Arithmetic reply must offer Open in Calculator action');
+
+    const res2 = GuideBot.processQuery('sqrt(144) + 3^2', { lang: 'en', angleMode: 'DEG' });
+    assert.strictEqual(res2.intent, 'arithmetic');
+    assert.strictEqual(res2.result, 21);
+
+    const eqRes = GuideBot.processQuery('x^2 - 5x + 6 = 0', { lang: 'az' });
+    assert.strictEqual(eqRes.intent, 'equation');
+    assert.deepStrictEqual(eqRes.equation.solutions, [3, 2]);
+    assert.ok(eqRes.actions.some(a => a.type === 'openAlgebra'), 'Equation reply must offer Open in Algebra action');
+});
+
+it('GuideBot 2.0 extracts word-problem parameters in AZ & EN and bridges FormulaHub queries', () => {
+    const tri = GuideBot.processQuery('tərəfləri 3, 4, 5 olan üçbucaq', { lang: 'az' });
+    assert.strictEqual(tri.intent, 'word_problem');
+    assert.strictEqual(tri.wordProblem.params.shape, 'triangle');
+    assert.strictEqual(tri.wordProblem.params.mode, 'heron');
+    assert.strictEqual(tri.wordProblem.target.inputs.geo_a, 3);
+    assert.strictEqual(tri.wordProblem.target.inputs.geo_b, 4);
+    assert.strictEqual(tri.wordProblem.target.inputs.geo_c, 5);
+
+    const cone = GuideBot.processQuery('radiusu 4, hündürlüyü 9 olan konus', { lang: 'az' });
+    assert.strictEqual(cone.intent, 'word_problem');
+    assert.strictEqual(cone.wordProblem.params.shape, 'cone');
+    assert.strictEqual(cone.wordProblem.params.r, 4);
+    assert.strictEqual(cone.wordProblem.params.h, 9);
+
+    const quadWp = GuideBot.processQuery('quadratic a=1 b=-5 c=6', { lang: 'en' });
+    assert.strictEqual(quadWp.intent, 'word_problem');
+    assert.strictEqual(quadWp.wordProblem.target.inputs.qa, 1);
+    assert.strictEqual(quadWp.wordProblem.target.inputs.qb, -5);
+    assert.strictEqual(quadWp.wordProblem.target.inputs.qc, 6);
+
+    const gcdWp = GuideBot.processQuery('24, 36 və 60 əbob əkob', { lang: 'az' });
+    assert.strictEqual(gcdWp.intent, 'word_problem');
+    assert.strictEqual(gcdWp.wordProblem.target.inputs.gcdLcmInput, '24, 36, 60');
+
+    const statWp = GuideBot.processQuery('mean of 10, 20, 30, 40', { lang: 'en' });
+    assert.strictEqual(statWp.intent, 'word_problem');
+    assert.strictEqual(statWp.wordProblem.params.mean, 25);
+
+    const trigAz = GuideBot.processQuery('triqonometrik düsturlar', { lang: 'az' });
+    assert.strictEqual(trigAz.intent, 'formula_hub');
+    assert.ok(trigAz.formulas.length >= 3, 'FormulaHub query "triqonometrik düsturlar" must return trigonometry formulas');
+
+    const trigEn = GuideBot.processQuery('trigonometric formulas', { lang: 'en' });
+    assert.strictEqual(trigEn.intent, 'formula_hub');
+    assert.strictEqual(trigEn.formulas.length, trigAz.formulas.length, 'AZ and EN FormulaHub query parity');
+});
+
+it('GuideBot 2.0 detects angle mode mismatch (RAD vs DEG) and provides bilingual Socratic diagnostics', () => {
+    const diagRad = GuideBot.diagnoseAngleMode('sin(90)', 'RAD', '', 'az');
+    assert.ok(diagRad && diagRad.suggestedMode === 'DEG', 'Must detect sin(90) in RAD mode and suggest DEG');
+
+    const diagDegPi = GuideBot.diagnoseAngleMode('sin(pi/2)', 'DEG', '', 'en');
+    assert.ok(diagDegPi && diagDegPi.suggestedMode === 'RAD', 'Must detect sin(pi/2) in DEG mode and suggest RAD');
+
+    const whyRes = GuideBot.processQuery('niyə sin(90) 1 vermir?', { lang: 'az', angleMode: 'RAD' });
+    assert.strictEqual(whyRes.intent, 'angle_diagnostic');
+    assert.strictEqual(whyRes.actions[0].payload.mode, 'DEG');
+
+    const sStepAz = GuideBot.buildSocraticStepExplanation({ title: '1. Qarışıq kəsri düzgün olmayan kəsrə çevirin' }, '5 * 5 1/2', 'az');
+    const sStepEn = GuideBot.buildSocraticStepExplanation({ title: '1. Convert mixed number to improper fraction' }, '5 * 5 1/2', 'en');
+    assert.ok(sStepAz.title.length > 0 && sStepAz.body.length > 10);
+    assert.ok(sStepEn.title.length > 0 && sStepEn.body.length > 10);
+
+    const errAz = GuideBot.buildSocraticErrorDiagnosis('Sıfıra bölmə yolverilməzdir', '5 / 0', 'az');
+    const errEn = GuideBot.buildSocraticErrorDiagnosis('Division by zero is undefined', '5 / 0', 'en');
+    assert.ok(errAz.body.includes('0') && errEn.body.includes('0'));
+    assert.ok(html.includes('id="calcErrorExplainBtn"') && html.includes('id="calcAngleWarning"') && appJs.includes('explainSolutionStep'), 'Socratic & Angle warning UI hooks must be wired');
 });
 
 console.log(`\n========================================`);

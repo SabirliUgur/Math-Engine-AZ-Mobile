@@ -7,6 +7,20 @@ Format [Keep a Changelog](https://keepachangelog.com/az/1.0.0/) standartına və
 
 ---
 
+## [Mobile v1.5.0] - 2026-11-29 — "GuideBot 2.0: Offline Natural-Language Math Assistant, Word-Problem Auto-Filler & Socratic Diagnostics"
+
+### 🤖 GuideBot 2.0 — Söhbət & İntent Mühərriki (`js/guide-bot.js`)
+- **Tam Oflayn İkidilli Köməkçi (`AZ` & `EN`)**: Bələdçi pəncərəsi aşağı mətn daxiletmə qutusu (`inputmode="text"`) + Göndər düyməsi və kontekstə uyğun çiplərlə interaktiv söhbət köməkçisinə çevrildi.
+- **Birbaşa Riyazi Hesab və Tənliklər**: `"7,2/5?"` (`7.2/5 = 1.44`, kəsrlə `36/25`), `"sqrt(144) + 3^2"` və ya `"x^2 - 5x + 6 = 0"` kimi sorğuları tanıyır, həll edir və **"Kalkulyatorda aç"** / **"Cəbr modulunda aç"** düymələri yaradır.
+- **Mətn Məsələsi Analizatoru & Modul Doldurucu**: `"tərəfləri 3, 4, 5 olan üçbucaq"`, `"radiusu 4, hündürlüyü 9 olan konus"`, `"a=1, b=-5, c=6 kvadrat tənlik"`, `"24, 36 və 60 əbob əkob"`, `"orta qiymət: 10, 20, 30, 40"` sorğularında parametrləri avtomatik çıxararaq **"Modulda Doldur və Həll Et"** ilə uyğun modulu doldurur və hesablayır.
+- **`FormulaHub` Körpüsü**: `"triqonometrik düsturlar"` / `"trigonometric formulas"`, `"konusun həcmi"`, `"viyet"` kimi sorğulara kompakt düstur kartları və **"Redaktora Ötür / Insert to Editor"** düyməsi göstərir.
+
+### 💡 Kontekstli Bucaq Diaqnostikası & Sokratik `"İzah et (?)"` Rejimi
+- **DEG / RAD Uyğunsuzluq Aşkarlanması**: `RAD` rejimində `sin(90)` və ya `DEG` rejimində `sin(pi/2)` daxil edildikdə tək toxunuşlu **"DEG rejiminə keç / Switch to DEG"** (`RAD`) düyməsi göstərilir.
+- **Sokratik İzah (`İzah et (?) / Explain (?)`)**: `GuideBot` aktiv olduqda `Həll Addımları` kartlarında, kalkulyator xəta zolağında və mənfi diskriminant (`D < 0`) xətalarında addımın niyə tətbiq olunduğunu və ya xətanın səbəbini izah edən düymə görünür (`versionCode 6`).
+
+---
+
 ## [Mobile v1.4.0] - 2026-11-28 — "Smart Formula Hub, Pinned History & Worksheet Export, and GitHub Actions APK/AAB CI"
 
 ### 📚 Ağıllı Düstur Mərkəzi (`js/formula-hub.js` & Yan Menyu)

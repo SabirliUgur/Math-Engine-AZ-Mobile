@@ -1168,8 +1168,8 @@ body.graph-fullscreen-open {
 }
 
 .guide-bot-popover {
-    width: min(360px, calc(100vw - 32px));
-    max-height: 460px;
+    width: min(370px, calc(100vw - 28px));
+    max-height: 490px;
     background: var(--bg-card, #ffffff);
     color: var(--text, #0F172A);
     border: 1px solid var(--border, #E2E8F0);
@@ -1278,11 +1278,162 @@ body.graph-fullscreen-open {
 }
 
 .guide-bot-body {
-    padding: 8px 12px 12px;
+    flex: 1;
+    min-height: 170px;
+    padding: 8px 12px 10px;
     overflow-y: auto;
     display: flex;
     flex-direction: column;
     gap: 8px;
+}
+
+.guide-bot-input-bar {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 8px 10px;
+    border-top: 1px solid var(--border, #E2E8F0);
+    background: var(--bg-display, #F8FAFC);
+}
+
+.guide-bot-input {
+    flex: 1;
+    min-width: 0;
+    padding: 7px 10px;
+    border-radius: 10px;
+    border: 1px solid var(--border, #CBD5E1);
+    background: var(--bg-card, #ffffff);
+    color: var(--text, #0F172A);
+    font-size: 0.82rem;
+    outline: none;
+}
+
+.guide-bot-input:focus {
+    border-color: var(--accent, #4F46E5);
+}
+
+.guide-send-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 34px;
+    height: 34px;
+    border-radius: 10px;
+    border: none;
+    background: var(--accent, #4F46E5);
+    color: #ffffff;
+    cursor: pointer;
+    flex-shrink: 0;
+    touch-action: manipulation;
+}
+
+.guide-msg {
+    padding: 9px 11px;
+    border-radius: 12px;
+    font-size: 0.8rem;
+    line-height: 1.45;
+}
+
+.guide-msg-user {
+    align-self: flex-end;
+    max-width: 85%;
+    background: var(--accent, #4F46E5);
+    color: #ffffff;
+    font-weight: 500;
+}
+
+.guide-msg-bot {
+    align-self: stretch;
+    background: var(--bg-display, #F8FAFC);
+    border: 1px solid var(--border, #E2E8F0);
+}
+
+.guide-msg-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-top: 6px;
+}
+
+.guide-formula-list {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin-top: 6px;
+}
+
+.guide-mini-formula {
+    padding: 8px 9px;
+    border-radius: 9px;
+    background: var(--bg-card, #ffffff);
+    border: 1px solid var(--border, #E2E8F0);
+}
+
+.guide-mini-title {
+    font-size: 0.76rem;
+    font-weight: 700;
+    margin-bottom: 4px;
+}
+
+.socratic-explain-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 3px;
+    margin-left: auto;
+    padding: 3px 9px;
+    border-radius: 9999px;
+    border: 1px solid rgba(79, 70, 229, 0.35);
+    background: rgba(79, 70, 229, 0.08);
+    color: var(--accent, #4F46E5);
+    font-size: 0.72rem;
+    font-weight: 600;
+    cursor: pointer;
+    touch-action: manipulation;
+    white-space: nowrap;
+}
+
+.socratic-explain-btn:hover {
+    background: var(--accent, #4F46E5);
+    color: #ffffff;
+}
+
+.socratic-explain-btn.hidden {
+    display: none;
+}
+
+.calc-err-explain-btn {
+    align-self: flex-end;
+    margin-top: 4px;
+}
+
+.calc-angle-warning {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 8px;
+    margin-top: 4px;
+    font-size: 0.75rem;
+}
+
+.calc-angle-warning.hidden {
+    display: none;
+}
+
+.calc-angle-warn-text {
+    color: #F59E0B;
+    font-weight: 700;
+}
+
+.calc-angle-switch-btn {
+    padding: 3px 9px;
+    border-radius: 9999px;
+    border: 1px solid rgba(245, 158, 11, 0.55);
+    background: rgba(245, 158, 11, 0.14);
+    color: #D97706;
+    font-size: 0.72rem;
+    font-weight: 700;
+    cursor: pointer;
+    touch-action: manipulation;
 }
 
 .guide-topic-card {

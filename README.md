@@ -1,13 +1,19 @@
-# 📱 Math-Engine-AZ-Mobile (`Mobile v1.4.0` — Standalone Android Application)
+# 📱 Math-Engine-AZ-Mobile (`Mobile v1.5.0` — Standalone Android Application)
 
 > [!IMPORTANT]
-> **Müstəqil Android Tətbiqi (`Math-Engine-AZ-Mobile`):** Layihə `v3.6.0` veb mərhələsindən tam müstəqil **Android tətbiqinə (`Mobile v1.4.0`)** keçid edib və [SabirliUgur/Math-Engine-AZ-Mobile](https://github.com/SabirliUgur/Math-Engine-AZ-Mobile) repozitoriyasında saxlanılır. Bütün riyazi mühərriklər (MathCore, VisualMathEditor, StepSolver, VisualCharts, GuideBot, FormulaHub) 100% oflayn şəkildə **Capacitor** ilə paketlənir.
+> **Müstəqil Android Tətbiqi (`Math-Engine-AZ-Mobile`):** Layihə `v3.6.0` veb mərhələsindən tam müstəqil **Android tətbiqinə (`Mobile v1.5.0`)** keçid edib və [SabirliUgur/Math-Engine-AZ-Mobile](https://github.com/SabirliUgur/Math-Engine-AZ-Mobile) repozitoriyasında saxlanılır. Bütün riyazi mühərriklər (MathCore, VisualMathEditor, StepSolver, VisualCharts, FormulaHub, GuideBot 2.0) 100% oflayn şəkildə **Capacitor** ilə paketlənir.
 
-Müasir mobil klaviatura (ağıllı mötərizələr, uzun basış menyuları, yuva naviqasiyası), Windows Calculator üslublu çoxfunksiyalı **Qrafik (`Graphing`)** mərkəzi (`Funksiyalar`, `Koordinatlar Metodu`, `Müstəvi Vektorları`), dinamik parametr slayderləri, **Düsturlar Mərkəzi (`FormulaHub`)**, **Bərkidilən Tarixçə & Konspekt İxracı**, səlis səhifə keçidləri və 100% oflayn riyazi hesablamalı ikidilli (`Azərbaycan / English`) **Android Riyazi Mühərriki**.
+Müasir mobil klaviatura (ağıllı mötərizələr, uzun basış menyuları, yuva naviqasiyası), Windows Calculator üslublu çoxfunksiyalı **Qrafik (`Graphing`)** mərkəzi (`Funksiyalar`, `Koordinatlar Metodu`, `Müstəvi Vektorları`), dinamik parametr slayderləri, **Düsturlar Mərkəzi (`FormulaHub`)**, **GuideBot 2.0** oflayn söhbət köməkçisi, **Bərkidilən Tarixçə & Konspekt İxracı**, səlis səhifə keçidləri və 100% oflayn riyazi hesablamalı ikidilli (`Azərbaycan / English`) **Android Riyazi Mühərriki**.
 
 [![Platforma](https://img.shields.io/badge/Platforma-Android%20(Capacitor)-3DDC84?style=for-the-badge&logo=android&logoColor=white)](capacitor.config.json)
-[![Versiya](https://img.shields.io/badge/Versiya-Mobile%20v1.4.0-6366f1?style=for-the-badge)](CHANGELOG.md)
+[![Versiya](https://img.shields.io/badge/Versiya-Mobile%20v1.5.0-6366f1?style=for-the-badge)](CHANGELOG.md)
 [![Lisenziya](https://img.shields.io/badge/Lisenziya-MIT-green?style=for-the-badge)](LICENSE)
+
+---
+
+## ✨ Mobile v1.5.0 Yenilikləri
+- **GuideBot 2.0 (`js/guide-bot.js`)**: Söhbət interfeysi, ikidilli (`AZ`/`EN`) NLP normalizasiya, birbaşa misal (`7,2/5?`) və tənlik (`x^2 - 5x + 6 = 0`) həlli, mətn məsələlərindən (`üçbucaq`, `konus`, `kvadrat tənlik`, `əbob/əkob`, `statistika`) avtomatik modul doldurma və `FormulaHub` körpüsü.
+- **Bucaq Rejimi Diaqnostikası & Sokratik `"İzah et (?)"` Düymələri**: `DEG`/`RAD` uyğunsuzluğu üçün 1 toxunuşlu keçid, addım kartlarında və xətalarda izah düymələri (`versionCode 6`).
 
 ---
 

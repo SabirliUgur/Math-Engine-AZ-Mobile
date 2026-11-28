@@ -1,10 +1,10 @@
 /* ============================================================
-   ELMI KALKULYATOR — APP.JS (Mobile v1.4.0 — Capacitor Android Edition)
+   ELMI KALKULYATOR — APP.JS (Mobile v1.5.0 — Capacitor Android Edition)
    Bütün riyazi hesablamalar lokal olaraq MathCore mühərriki ilə icra olunur.
    Heç bir eval() və ya new Function() istifadə olunmur.
    ============================================================ */
 
-const APP_MOBILE_VERSION = '1.4.0';
+const APP_MOBILE_VERSION = '1.5.0';
 const GITHUB_RELEASES_API = 'https://api.github.com/repos/SabirliUgur/Math-Engine-AZ-Mobile/releases/latest';
 const GITHUB_RELEASES_URL = 'https://github.com/SabirliUgur/Math-Engine-AZ-Mobile/releases';
 
@@ -175,6 +175,12 @@ function initSettings() {
                 localStorage.setItem('math_engine_az_labs_guide', enabled ? '1' : '0');
                 const guideContainer = document.getElementById('guideBotContainer');
                 if (guideContainer) guideContainer.classList.toggle('hidden', !enabled);
+            }
+            if (typeof updateCalcDisplay === 'function') {
+                updateCalcDisplay(lastCalcIsError);
+            }
+            if (calcState && calcState.expression) {
+                updateSolverOrGraph(calcState.expression);
             }
             triggerHaptic();
         });
@@ -726,10 +732,12 @@ function renderSolutionSteps(data) {
     const stepWord = isEn ? 'Step' : 'Addım';
 
     if (data.error) {
+        const guideEnabled = window.GuideBot && typeof GuideBot.isEnabled === 'function' && GuideBot.isEnabled();
         html += `
             <div class="step-card">
                 <div class="step-header">
                     <span class="step-badge" style="background: rgba(239, 68, 68, 0.15); color: #ef4444; border-color: rgba(239, 68, 68, 0.3);">${errorBadgeText}</span>
+                    ${guideEnabled ? `<button type="button" class="socratic-explain-btn" onclick="explainActiveError()">${isEn ? 'Explain (?)' : 'İzah et (?)'}</button>` : ''}
                 </div>
                 <div class="step-explanation" style="color: #ef4444;">${escHtml(data.error)}</div>
             </div>
@@ -739,6 +747,8 @@ function renderSolutionSteps(data) {
     }
 
     const deckCards = [];
+    const guideEnabled = window.GuideBot && typeof GuideBot.isEnabled === 'function' && GuideBot.isEnabled();
+    const explainLabel = isEn ? 'Explain (?)' : 'İzah et (?)';
 
     // Render Steps with Expandable Sub-steps Accordion into Stacked Card Deck
     if (Array.isArray(data.steps)) {
@@ -769,6 +779,7 @@ function renderSolutionSteps(data) {
                     <div class="step-header">
                         <span class="step-badge">${stepWord} ${idx + 1}</span>
                         <span class="step-title">${escHtml(step.title || '')}</span>
+                        ${guideEnabled ? `<button type="button" class="socratic-explain-btn" onclick="explainSolutionStep(${idx})">${explainLabel}</button>` : ''}
                     </div>
                     ${step.formula ? `<div class="step-formula">${step.formula}</div>` : ''}
                     ${step.explanation ? `<div class="step-explanation">${escHtml(step.explanation)}</div>` : ''}
@@ -1221,7 +1232,7 @@ window.checkAndroidReleaseUpdate = async function() {
 
         if (res.status === 404) {
             statusEl.classList.add('is-success');
-            statusEl.textContent = tr('updateNoRelease', isEn ? 'No GitHub .apk releases published yet — running Mobile v1.4.0.' : 'Hələ GitHub .apk buraxılışı dərc olunmayıb — Mobile v1.4.0 aktivdir.');
+            statusEl.textContent = tr('updateNoRelease', isEn ? 'No GitHub .apk releases published yet — running Mobile v1.5.0.' : 'Hələ GitHub .apk buraxılışı dərc olunmayıb — Mobile v1.5.0 aktivdir.');
             return;
         }
         if (!res.ok) {
@@ -1261,7 +1272,7 @@ window.checkAndroidReleaseUpdate = async function() {
             }
         } else {
             statusEl.classList.add('is-success');
-            statusEl.textContent = tr('updateLatest', isEn ? 'You are on the latest release (Mobile v1.4.0).' : 'Ən son versiyadan istifadə edirsiniz (Mobile v1.4.0).');
+            statusEl.textContent = tr('updateLatest', isEn ? 'You are on the latest release (Mobile v1.5.0).' : 'Ən son versiyadan istifadə edirsiniz (Mobile v1.5.0).');
         }
     } catch (err) {
         statusEl.classList.add('is-error');
@@ -2249,20 +2260,31 @@ function initCalculator() {
     if (angleBtn) {
         angleBtn.addEventListener('click', () => {
             triggerHaptic();
-            calcState.angleMode = calcState.angleMode === 'DEG' ? 'RAD' : 'DEG';
-            angleBtn.textContent = calcState.angleMode;
-            // Re-evaluate live preview if applicable
-            if (calcState.expression.trim()) {
-                try {
-                    const preview = evalMathExpr(calcState.expression);
-                    if (preview !== null && isFinite(preview)) {
-                        calcState.result = formatNumber(preview);
-                    }
-                } catch {}
-            }
-            updateSolverOrGraph(calcState.expression);
+            const nextMode = calcState.angleMode === 'DEG' ? 'RAD' : 'DEG';
+            setAngleMode(nextMode, false);
         });
     }
+
+    function setAngleMode(mode, reEvaluate = false) {
+        calcState.angleMode = (mode === 'RAD') ? 'RAD' : 'DEG';
+        const btn = document.getElementById('angleModeBtn');
+        if (btn) btn.textContent = calcState.angleMode;
+        if (reEvaluate && calcState.expression.trim()) {
+            evaluateCalc();
+            return;
+        }
+        if (calcState.expression.trim()) {
+            try {
+                const preview = evalMathExpr(calcState.expression);
+                if (preview !== null && isFinite(preview)) {
+                    calcState.result = formatNumber(preview);
+                }
+            } catch {}
+        }
+        updateCalcDisplay(false);
+        updateSolverOrGraph(calcState.expression);
+    }
+    window.setAngleMode = setAngleMode;
 
     // Keyboard support
     document.addEventListener('keydown', e => {
@@ -3009,16 +3031,61 @@ function toggleSign() {
     calcState.expression = '-(' + expr + ')';
 }
 
+let lastCalcIsError = false;
+
+window.explainSolutionStep = function(stepIndex) {
+    if (!window.GuideBot || typeof GuideBot.explainStep !== 'function') return;
+    const step = lastSolvedSolutionData && Array.isArray(lastSolvedSolutionData.steps)
+        ? lastSolvedSolutionData.steps[stepIndex]
+        : null;
+    if (!step) return;
+    triggerHaptic();
+    GuideBot.explainStep(step, calcState.expression, getActiveLang());
+};
+
+window.explainActiveError = function(explicitMsg = '') {
+    if (!window.GuideBot || typeof GuideBot.explainError !== 'function') return;
+    triggerHaptic();
+    const msg = explicitMsg || calcState.result || '';
+    GuideBot.explainError(msg, calcState.expression, getActiveLang());
+};
+
 /**
- * Update Calculator screen with dynamic font size and error styling
+ * Update Calculator screen with dynamic font size, angle diagnostics, and error styling
  */
 function updateCalcDisplay(isError = false) {
+    lastCalcIsError = Boolean(isError);
     const resEl = document.getElementById('calcResult');
     const exprEl = document.getElementById('calcExpression');
+    const errExplainBtn = document.getElementById('calcErrorExplainBtn');
+    const angleWarnEl = document.getElementById('calcAngleWarning');
     if (!resEl || !exprEl) return;
 
     if (!window.VisualMathEditor) {
         exprEl.textContent = formatExprDisplay(calcState.expression) || '\u00A0';
+    }
+
+    const guideEnabled = window.GuideBot && typeof GuideBot.isEnabled === 'function' && GuideBot.isEnabled();
+    const lang = getActiveLang();
+
+    if (angleWarnEl) {
+        const diag = (calcState.expression && window.GuideBot && typeof GuideBot.diagnoseAngleMode === 'function')
+            ? GuideBot.diagnoseAngleMode(calcState.expression, calcState.angleMode, '', lang)
+            : null;
+        if (diag) {
+            angleWarnEl.classList.remove('hidden');
+            angleWarnEl.innerHTML = `
+                <span class="calc-angle-warn-text">${escHtml(diag.currentMode)} → ${escHtml(diag.suggestedMode)}?</span>
+                <button type="button" class="calc-angle-switch-btn" onclick="setAngleMode('${escHtml(diag.suggestedMode)}', true)">${escHtml(diag.buttonLabel)}</button>
+            `;
+        } else {
+            angleWarnEl.classList.add('hidden');
+            angleWarnEl.innerHTML = '';
+        }
+    }
+
+    if (errExplainBtn) {
+        errExplainBtn.classList.toggle('hidden', !(isError && guideEnabled));
     }
 
     const isEmpty = (window.VisualMathEditor && typeof VisualMathEditor.isEmpty === 'function')
@@ -3611,7 +3678,8 @@ function solveQuadratic() {
     } else {
         const real = clean(-b / (2 * a));
         const imag = clean(Math.sqrt(-D) / (2 * a));
-        html += `<div>${isEn ? 'D &lt; 0 → complex roots:' : 'D &lt; 0 → kompleks köklər:'}</div>`;
+        const guideEnabled = window.GuideBot && typeof GuideBot.isEnabled === 'function' && GuideBot.isEnabled();
+        html += `<div class="flex items-center justify-between gap-2">${isEn ? 'D &lt; 0 → complex roots:' : 'D &lt; 0 → kompleks köklər:'}${guideEnabled ? ` <button type="button" class="socratic-explain-btn" onclick="explainActiveError('Negative discriminant')">${isEn ? 'Explain (?)' : 'İzah et (?)'}</button>` : ''}</div>`;
         html += `<span class="formula">x₁ = ${formatNumber(real)} + ${formatNumber(imag)}i</span>`;
         html += `<span class="formula">x₂ = ${formatNumber(real)} − ${formatNumber(imag)}i</span>`;
         addToHistory(histBadge, `${a}x²+${b}x+${c}=0`, `${formatNumber(real)}±${formatNumber(imag)}i`);
@@ -3619,6 +3687,9 @@ function solveQuadratic() {
 
     out.innerHTML = html;
 }
+window.solveQuadratic = solveQuadratic;
+window.calculateGeometry = calculateGeometry;
+window.evaluateCalc = evaluateCalc;
 
 /* ---------- Linear 2x2 ---------- */
 function solveLinear2() {
@@ -5638,6 +5709,7 @@ function calcStatistics() {
     updateStatisticsChart(data, { n, sum, mean, median, modes, variance, stdDev, range });
     addToHistory(isEn ? 'Statistics' : 'Statistika', `n=${n}`, `x̄=${formatNumber(mean)}, σ=${formatNumber(stdDev)}`);
 }
+window.calcStatistics = calcStatistics;
 
 /* ---------- Permutation & Combination ---------- */
 function factorial(n) {
@@ -5886,6 +5958,7 @@ function calcGcdLcm() {
         `${gcdLabel}=${formatNumber(gcdVal)}, ${lcmLabel}=${formatNumber(lcmVal)}`
     );
 }
+window.calcGcdLcm = calcGcdLcm;
 
 function readNtCombInputs(requireK) {
     const nRaw = document.getElementById('ntCombN').value.trim();
