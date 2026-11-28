@@ -744,11 +744,196 @@
         `;
     }
 
+    /**
+     * Detect Points of Interest (POIs) for visible graphing curves in [xMin, xMax]:
+     * - Roots: f_i(x) = 0
+     * - Y-intercepts: (0, f_i(0))
+     * - Local Extrema: f_i'(x) = 0 (Local Max / Local Min)
+     * - Intersections: f_i(x) = f_j(x)
+     */
+    function detectGraphPOIs(curves = [], xMin = -10, xMax = 10, params = {}, angleMode = 'RAD', mathCore = null) {
+        const MC = mathCore || (typeof window !== 'undefined' && window.MathCore) || (typeof MathCore !== 'undefined' ? MathCore : null);
+        if (!MC || !Array.isArray(curves) || curves.length === 0 || xMax <= xMin) {
+            return { roots: [], yIntercepts: [], extrema: [], intersections: [], all: [] };
+        }
+
+        const evalSafe = (expr, xVal) => {
+            try {
+                const y = MC.evaluate(expr, { angleMode: 'RAD', ...params, angleMode, x: xVal });
+                return (typeof y === 'number' && isFinite(y)) ? y : NaN;
+            } catch {
+                return NaN;
+            }
+        };
+
+        const clean = (v) => (typeof MC.cleanPrecision === 'function' ? MC.cleanPrecision(v, 6) : Number(v.toPrecision(6)));
+        const roots = [];
+        const yIntercepts = [];
+        const extrema = [];
+        const intersections = [];
+
+        const span = xMax - xMin;
+        const hDeriv = Math.max(1e-5, span * 1e-4);
+        const derivAt = (expr, xVal) => {
+            const y1 = evalSafe(expr, xVal - hDeriv);
+            const y2 = evalSafe(expr, xVal + hDeriv);
+            if (!isFinite(y1) || !isFinite(y2)) return NaN;
+            return (y2 - y1) / (2 * hDeriv);
+        };
+
+        for (let ci = 0; ci < curves.length; ci++) {
+            const c = curves[ci];
+            if (!c || !c.expr) continue;
+
+            // 1. Roots f_i(x) = 0
+            if (typeof MC.findRoots === 'function') {
+                const rList = MC.findRoots(c.expr, xMin, xMax, 400, { ...params, angleMode });
+                for (const r of rList) {
+                    roots.push({
+                        kind: 'root',
+                        x: clean(r.x),
+                        y: 0,
+                        curveLabel: c.label || `f${ci + 1}(x)`,
+                        color: c.color || '#f59e0b'
+                    });
+                }
+            }
+
+            // 2. Y-intercept (0, f_i(0))
+            if (xMin <= 0 && xMax >= 0) {
+                const y0 = evalSafe(c.expr, 0);
+                if (isFinite(y0) && Math.abs(y0) < 1e6) {
+                    yIntercepts.push({
+                        kind: 'yIntercept',
+                        x: 0,
+                        y: clean(y0),
+                        curveLabel: c.label || `f${ci + 1}(x)`,
+                        color: c.color || '#10B981'
+                    });
+                }
+            }
+
+            // 3. Local Extrema f_i'(x) = 0
+            const steps = 280;
+            const dx = span / steps;
+            let prevX = xMin;
+            let prevD = derivAt(c.expr, prevX);
+            const curveExtrema = [];
+
+            for (let s = 1; s <= steps; s++) {
+                const x = xMin + s * dx;
+                const d = derivAt(c.expr, x);
+                let exX = null;
+                let slopeLeft = prevD;
+                let slopeRight = d;
+
+                if (isFinite(d) && Math.abs(d) < 1e-7) {
+                    exX = clean(x);
+                    slopeLeft = derivAt(c.expr, x - dx * 0.4);
+                    slopeRight = derivAt(c.expr, x + dx * 0.4);
+                } else if (isFinite(prevD) && isFinite(d) && prevD * d < 0) {
+                    // Bisection on f'(x) = 0
+                    let lo = prevX;
+                    let hi = x;
+                    let dlo = prevD;
+                    for (let iter = 0; iter < 24; iter++) {
+                        const mid = 0.5 * (lo + hi);
+                        const dmid = derivAt(c.expr, mid);
+                        if (!isFinite(dmid)) break;
+                        if (Math.abs(dmid) < 1e-9) { lo = hi = mid; break; }
+                        if (dlo * dmid <= 0) {
+                            hi = mid;
+                        } else {
+                            lo = mid;
+                            dlo = dmid;
+                        }
+                    }
+                    exX = clean(0.5 * (lo + hi));
+                }
+
+                if (exX !== null && isFinite(slopeLeft) && isFinite(slopeRight) && slopeLeft * slopeRight < 0) {
+                    const exY = evalSafe(c.expr, exX);
+                    const leftCheck = evalSafe(c.expr, exX - dx * 0.25);
+                    const rightCheck = evalSafe(c.expr, exX + dx * 0.25);
+                    // Exclude asymptote sign flips where value jumps wildly instead of turning
+                    if (isFinite(exY) && isFinite(leftCheck) && isFinite(rightCheck) && Math.abs(exY) < 1e6) {
+                        const isMax = slopeLeft > 0 && slopeRight < 0 && exY >= leftCheck - 1e-5 && exY >= rightCheck - 1e-5;
+                        const isMin = slopeLeft < 0 && slopeRight > 0 && exY <= leftCheck + 1e-5 && exY <= rightCheck + 1e-5;
+                        if ((isMax || isMin) && curveExtrema.every(e => Math.abs(e.x - exX) > dx * 0.8)) {
+                            const pt = {
+                                kind: isMax ? 'max' : 'min',
+                                x: exX,
+                                y: clean(exY),
+                                curveLabel: c.label || `f${ci + 1}(x)`,
+                                color: c.color || '#a855f7'
+                            };
+                            curveExtrema.push(pt);
+                            extrema.push(pt);
+                        }
+                    }
+                }
+                prevX = x;
+                prevD = d;
+            }
+        }
+
+        // 4. Pairwise Intersections f_i(x) = f_j(x)
+        if (curves.length >= 2 && typeof MC.findIntersections === 'function') {
+            for (let i = 0; i < curves.length; i++) {
+                for (let j = i + 1; j < curves.length; j++) {
+                    if (!curves[i].expr || !curves[j].expr) continue;
+                    const inter = MC.findIntersections(curves[i].expr, curves[j].expr, xMin, xMax, 400, { ...params, angleMode });
+                    for (const pt of inter) {
+                        intersections.push({
+                            kind: 'intersection',
+                            x: clean(pt.x),
+                            y: clean(pt.y),
+                            curveLabel: `${curves[i].label || `f${i + 1}(x)`} ∩ ${curves[j].label || `f${j + 1}(x)`}`,
+                            color: '#06b6d4'
+                        });
+                    }
+                }
+            }
+        }
+
+        const all = [
+            ...intersections.slice(0, 16),
+            ...extrema.slice(0, 16),
+            ...roots.slice(0, 16),
+            ...yIntercepts.slice(0, 8)
+        ];
+
+        return { roots, yIntercepts, extrema, intersections, all };
+    }
+
+    /**
+     * Find the closest POI within snapRadiusPx (default 24px) of canvas pointer (px, py).
+     */
+    function findSnappedPOI(pois, px, py, toCanvasX, toCanvasY, snapRadiusPx = 24) {
+        if (!Array.isArray(pois) || pois.length === 0) return null;
+        let best = null;
+        let bestDist = snapRadiusPx;
+        for (const p of pois) {
+            if (!p || !isFinite(p.x) || !isFinite(p.y)) continue;
+            const cx = toCanvasX(p.x);
+            const cy = toCanvasY(p.y);
+            if (!isFinite(cx) || !isFinite(cy)) continue;
+            const dist = Math.hypot(cx - px, cy - py);
+            if (dist <= bestDist) {
+                bestDist = dist;
+                best = { ...p, cx, cy, dist };
+            }
+        }
+        return best;
+    }
+
     return {
         renderGeometry,
         renderStatistics,
         renderComplexArgand,
         renderInequalityGraph,
-        renderGeometricProgression
+        renderGeometricProgression,
+        detectGraphPOIs,
+        findSnappedPOI
     };
 }));

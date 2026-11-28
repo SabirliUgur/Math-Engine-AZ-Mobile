@@ -586,6 +586,54 @@
             };
         }
 
+        // PATTERN F: N-th root / Cube root: "nthRoot(x, n)" or "cbrt(x)"
+        const nthMatch = raw.match(/^(?:nthRoot|nthroot)\(\s*([^,]+?)\s*,\s*([^)]+?)\s*\)$/);
+        const cbrtMatch = raw.match(/^cbrt\(\s*([^)]+?)\s*\)$/);
+        if (nthMatch || cbrtMatch) {
+            const radExpr = nthMatch ? nthMatch[1].trim() : cbrtMatch[1].trim();
+            const degExpr = nthMatch ? nthMatch[2].trim() : '3';
+            let radVal = NaN;
+            let degVal = NaN;
+            try { radVal = MathCore ? MathCore.evaluate(radExpr, { angleMode, lang }) : parseFloat(radExpr); } catch {}
+            try { degVal = MathCore ? MathCore.evaluate(degExpr, { angleMode, lang }) : parseFloat(degExpr); } catch {}
+
+            const isOddNeg = isFinite(radVal) && radVal < 0 && isFinite(degVal) && Math.abs(degVal % 2) === 1;
+            const supDeg = String(degExpr).replace(/[0-9]/g, d => ({ '0':'⁰','1':'¹','2':'²','3':'³','4':'⁴','5':'⁵','6':'⁶','7':'⁷','8':'⁸','9':'⁹' }[d] || d));
+
+            steps.push({
+                title: isEn ? `1. ${degExpr}-th Root Definition` : `1. ${degExpr}-ci Dərəcədən Kök Tərifi`,
+                formula: `${supDeg}√(${radExpr}) = (${radExpr})<sup>1/${degExpr}</sup>`,
+                explanation: isOddNeg
+                    ? (isEn
+                        ? `Because the root degree (${degExpr}) is odd, the real root of a negative number (${radExpr}) is negative.`
+                        : `Kökün dərəcəsi (${degExpr}) tək ədəd olduğu üçün mənfi ədədin (${radExpr}) həqiqi kökü mənfidir.`)
+                    : (isEn
+                        ? `Find a real number y such that y<sup>${degExpr}</sup> = ${radExpr}.`
+                        : `y<sup>${degExpr}</sup> = ${radExpr} şərtini ödəyən həqiqi y ədədini tapın.`),
+                substeps: [
+                    {
+                        formula: `(${finalVal})<sup>${degExpr}</sup> = ${isFinite(radVal) ? radVal : radExpr}`,
+                        explanation: isEn ? `Verify by raising ${finalVal} to power ${degExpr}.` : `${finalVal} ədədini ${degExpr} dərəcəsinə yüksəltməklə yoxlayın.`
+                    }
+                ]
+            });
+
+            steps.push({
+                title: isEn ? "2. Final Result" : "2. Yekun nəticə",
+                formula: `${supDeg}√(${radExpr}) = ${finalVal}`,
+                explanation: isEn ? "Exact real n-th root computed." : "Dəqiq həqiqi n-ci dərəcədən kök hesablandı."
+            });
+
+            return {
+                empty: false,
+                hasVariable: false,
+                expression: raw,
+                finalResult: finalVal,
+                steps,
+                altForms
+            };
+        }
+
         // DEFAULT: General Arithmetic Steps (PEMDAS breakdown)
         // Try to build intermediate multi-factor steps that preserve full context
         const intermediateSteps = buildIntermediateSteps(raw, finalVal, isEn, MathCore, angleMode);

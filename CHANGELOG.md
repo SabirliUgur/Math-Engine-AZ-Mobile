@@ -7,6 +7,27 @@ Format [Keep a Changelog](https://keepachangelog.com/az/1.0.0/) standartına və
 
 ---
 
+## [Mobile v1.2.0] - 2026-11-28 — "Card-Deck Solution Steps, Editable N-th Root, Graph POI/Sliders & In-App OTA Installer"
+
+### 🃏 Yığılı Kart Desti (`Həll Addımları`) & Böyüdülmüş Tipoqrafiya
+- **Kart Desti Karuseli (Stacked Card-Deck)**: `Həll Addımları` və `Alternativ Formlar` şaquli siyahı əvəzinə bir dəfəyə bir kartı ön planda göstərən, növbəti kartın kənarını arxada gizli göstərən interaktiv kart desti ilə əvəz olundu.
+- **Naviqasiya və Jestlər**: `《` / `》` düymələri, `1 / N` sayğac nişanı, üfüqi sürüşdürmə (swipe) dəstəyi və `Haptics.selectionChanged()` toxunma reaksiyası əlavə edildi; riyazi düsturlar və kəsrlər `1.15rem`–`1.35rem` ölçüsünə böyüdüldü.
+
+### √ Redaktə Olunan Kök Dərəcəsi (`ⁿ√□`)
+- **Elmi Klaviatura Popoveri**: `√` düyməsinə uzun basdıqda (`Slide-to-Select`) `√`, `∛` və `ⁿ√□` seçimləri açılır.
+- **İki Yuvalı `nthroot` AST Düyünü**: `VisualMathEditor` daxilində sol yuxarı **kök dərəcəsi ($n$)** və **kökaltı ifadə ($\square$)** yuvaları, `← | →` naviqasiyası və atomik silmə dəstəkləndi.
+- **Mühərrik və Addım Həlli**: `MathCore.nthRoot(x, n)` funksiyası mənfi ədədlərin tək dərəcəli həqiqi köklərini ($\sqrt[3]{-8} = -2$) dəqiq hesablayır və `StepSolver` addım-addım izahat verir.
+
+### 📈 İnteraktiv Qrafik Mərkəzi: POI, Snap-to-Point & 60fps Slayderlər
+- **POI Aşkarlanması və Snap-to-Point**: `VisualCharts.detectGraphPOIs` funksiyaların köklərini, Y-kəsişmələrini, lokal ekstremumlarını (Maksimum/Minimum) və kəsişmə nöqtələrini tapır; `24px` yaxınlıqda kursor avtomatik yapışır və AZ/EN tooltip + haptic tick verir.
+- **60fps Parametr Slayderləri & Zoom Kilidi**: Çoxlu sərbəst parametrlər (`a`, `b`, `c`, `k`, `m`) üçün `requestAnimationFrame` əsaslı 60fps slayderlər və `XY` / `X` / `Y` ox kilidi əlavə edildi.
+
+### 📦 Tətbiqdaxili OTA `.apk` Yükləyici və Android Quraşdırıcı
+- **Canlı Yayım Yükləmə Modalı**: `fetch` + `ReadableStream` (`getReader()`) ilə canlı faiz (`0%–100%`) və meqabayt proqresi göstərilir.
+- **Doğma Android Paket Quraşdırıcısı**: `REQUEST_INSTALL_PACKAGES` icazəsi, `@capacitor/filesystem` (`Directory.Cache`) və `ApkInstallerPlugin.java` (`FileProvider` + `Intent.ACTION_VIEW`) ilə birbaşa tətbiq içindən quraşdırma təmin edildi (`versionCode 3`).
+
+---
+
 ## [Mobile v1.1.0] - 2026-11-28 — "Full-Height Calculator, Conditional Steps, Bilingual Placeholder & Native Android Haptics"
 
 ### 📱 Mobil UX, Düzüm və Jest Təkmilləşdirmələri (`Mobile v1.1.0`)

@@ -1,13 +1,21 @@
-# 📱 Math-Engine-AZ-Mobile (`Mobile v1.1.0` — Standalone Android Application)
+# 📱 Math-Engine-AZ-Mobile (`Mobile v1.2.0` — Standalone Android Application)
 
 > [!IMPORTANT]
-> **Müstəqil Android Tətbiqi (`Math-Engine-AZ-Mobile`):** Layihə `v3.6.0` veb mərhələsindən tam müstəqil **Android tətbiqinə (`Mobile v1.1.0`)** keçid edib və [SabirliUgur/Math-Engine-AZ-Mobile](https://github.com/SabirliUgur/Math-Engine-AZ-Mobile) repozitoriyasında saxlanılır. Bütün riyazi mühərriklər (MathCore, VisualMathEditor, StepSolver, VisualCharts, GuideBot) 100% oflayn şəkildə **Capacitor** ilə paketlənir.
+> **Müstəqil Android Tətbiqi (`Math-Engine-AZ-Mobile`):** Layihə `v3.6.0` veb mərhələsindən tam müstəqil **Android tətbiqinə (`Mobile v1.2.0`)** keçid edib və [SabirliUgur/Math-Engine-AZ-Mobile](https://github.com/SabirliUgur/Math-Engine-AZ-Mobile) repozitoriyasında saxlanılır. Bütün riyazi mühərriklər (MathCore, VisualMathEditor, StepSolver, VisualCharts, GuideBot) 100% oflayn şəkildə **Capacitor** ilə paketlənir.
 
 Müasir mobil klaviatura (ağıllı mötərizələr, uzun basış menyuları, yuva naviqasiyası), Windows Calculator üslublu çoxfunksiyalı **Qrafik (`Graphing`)** mərkəzi (`Funksiyalar`, `Koordinatlar Metodu`, `Müstəvi Vektorları`), dinamik parametr slayderləri, **Labs** ayarları, səlis səhifə keçidləri və 100% oflayn riyazi hesablamalı ikidilli (`Azərbaycan / English`) **Android Riyazi Mühərriki**.
 
 [![Platforma](https://img.shields.io/badge/Platforma-Android%20(Capacitor)-3DDC84?style=for-the-badge&logo=android&logoColor=white)](capacitor.config.json)
-[![Versiya](https://img.shields.io/badge/Versiya-Mobile%20v1.1.0-6366f1?style=for-the-badge)](CHANGELOG.md)
+[![Versiya](https://img.shields.io/badge/Versiya-Mobile%20v1.2.0-6366f1?style=for-the-badge)](CHANGELOG.md)
 [![Lisenziya](https://img.shields.io/badge/Lisenziya-MIT-green?style=for-the-badge)](LICENSE)
+
+---
+
+## ✨ Mobile v1.2.0 Yenilikləri
+- **Yığılı Kart Desti (`Həll Addımları`)**: Addım kartları `《` / `》` düymələri, `1 / N` sayğacı, üfüqi sürüşdürmə (swipe), `Haptics.selectionChanged()` və böyüdülmüş (`1.15rem`–`1.35rem`) riyazi tipoqrafiya ilə interaktiv kart destində göstərilir.
+- **Redaktə Olunan `ⁿ√□` Kök Dərəcəsi**: Elmi rejimdə `√` uzun basış menyusu (`√`, `∛`, `ⁿ√□`), iki yuvalı `nthroot` AST redaktoru və mənfi ədədlərin tək dərəcəli həqiqi kökləri ($\sqrt[3]{-8} = -2$).
+- **İnteraktiv Qrafik Mərkəzi (POI + Slayderlər)**: Köklər, Y-kəsişmələr, lokal ekstremumlar və kəsişmə nöqtələri üçün `24px` snap-to-point, `60fps` `requestAnimationFrame` parametr slayderləri və `XY` / `X` / `Y` zoom kilidi.
+- **Tətbiqdaxili OTA `.apk` Quraşdırıcısı**: Canlı faiz/MB proqresli axın yükləməsi, `Directory.Cache` saxlanması və `FileProvider` vasitəsilə birbaşa Android Paket Quraşdırıcısının açılması (`versionCode 3`).
 
 ---
 

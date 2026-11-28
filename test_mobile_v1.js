@@ -247,32 +247,32 @@ it('Smooth page transitions and mobile safe-area rules exist in CSS & HTML', () 
 // -------------------------------------------------------------
 console.log('\n[5] Capacitor Config & Mobile v1.0.0 Metadata');
 
-it('package.json & capacitor.config.json match Mobile v1.1.0 Android specs', () => {
+it('package.json & capacitor.config.json match Mobile v1.2.0 Android specs', () => {
     const pkg = JSON.parse(fs.readFileSync(path.join(ROOT, 'package.json'), 'utf8'));
     const cap = JSON.parse(fs.readFileSync(path.join(ROOT, 'capacitor.config.json'), 'utf8'));
-    assert.strictEqual(pkg.version, '1.1.0');
+    assert.strictEqual(pkg.version, '1.2.0');
     assert.strictEqual(cap.appId, 'com.sabirliugur.mathengineaz');
     assert.strictEqual(cap.appName, 'Math Engine AZ');
     assert.strictEqual(cap.webDir, 'www');
     assert.ok(fs.existsSync(path.join(ROOT, 'scripts/build-www.js')), 'scripts/build-www.js must exist');
 });
 
-it('Version metadata across index.html, i18n.js, README.md, CHANGELOG.md reflects Mobile v1.1.0 & Update Checker targets Math-Engine-AZ-Mobile', () => {
+it('Version metadata across index.html, i18n.js, README.md, CHANGELOG.md reflects Mobile v1.2.0 & Update Checker targets Math-Engine-AZ-Mobile', () => {
     const readme = fs.readFileSync(path.join(ROOT, 'README.md'), 'utf8');
     const changelog = fs.readFileSync(path.join(ROOT, 'CHANGELOG.md'), 'utf8');
     const pkg = JSON.parse(fs.readFileSync(path.join(ROOT, 'package.json'), 'utf8'));
-    assert.ok(html.includes('Mobile v1.1.0'), 'index.html should show Mobile v1.1.0');
+    assert.ok(html.includes('Mobile v1.2.0'), 'index.html should show Mobile v1.2.0');
     assert.ok(html.includes('id="checkUpdateBtn"') && appJs.includes('checkAndroidReleaseUpdate'), 'GitHub Release checker must be present');
-    assert.ok(appJs.includes("const APP_MOBILE_VERSION = '1.1.0'"), 'APP_MOBILE_VERSION must be 1.1.0');
+    assert.ok(appJs.includes("const APP_MOBILE_VERSION = '1.2.0'"), 'APP_MOBILE_VERSION must be 1.2.0');
     assert.ok(appJs.includes('https://api.github.com/repos/SabirliUgur/Math-Engine-AZ-Mobile/releases/latest'), 'Update API must point to Math-Engine-AZ-Mobile');
     assert.ok(appJs.includes('https://github.com/SabirliUgur/Math-Engine-AZ-Mobile/releases'), 'Releases URL must point to Math-Engine-AZ-Mobile');
     assert.ok(!appJs.includes('repos/SabirliUgur/Math-Engine-AZ/releases'), 'Old web repo release endpoint must not be referenced');
     assert.strictEqual(pkg.repository.url, 'git+https://github.com/SabirliUgur/Math-Engine-AZ-Mobile.git');
     assert.ok(!html.includes('class="settings-info-title"') && !html.includes('class="settings-info-desc"'), 'Duplicate inner Sistem Məlumatı heading/subtitle must be removed');
-    assert.ok(I18n.TRANSLATIONS.az.appVersionVal.includes('Mobile v1.1.0'));
-    assert.ok(I18n.TRANSLATIONS.en.appVersionVal.includes('Mobile v1.1.0'));
-    assert.ok(readme.includes('Mobile v1.1.0') && readme.includes('SabirliUgur/Math-Engine-AZ-Mobile'));
-    assert.ok(changelog.includes('Mobile v1.1.0'));
+    assert.ok(I18n.TRANSLATIONS.az.appVersionVal.includes('Mobile v1.2.0'));
+    assert.ok(I18n.TRANSLATIONS.en.appVersionVal.includes('Mobile v1.2.0'));
+    assert.ok(readme.includes('Mobile v1.2.0') && readme.includes('SabirliUgur/Math-Engine-AZ-Mobile'));
+    assert.ok(changelog.includes('Mobile v1.2.0'));
 });
 
 it('Capacitor android/ project is initialized with com.sabirliugur.mathengineaz and synced www assets', () => {
@@ -280,8 +280,8 @@ it('Capacitor android/ project is initialized with com.sabirliugur.mathengineaz 
     const strings = fs.readFileSync(path.join(ROOT, 'android/app/src/main/res/values/strings.xml'), 'utf8');
     const manifest = fs.readFileSync(path.join(ROOT, 'android/app/src/main/AndroidManifest.xml'), 'utf8');
     assert.ok(gradle.includes('applicationId "com.sabirliugur.mathengineaz"'));
-    assert.ok(gradle.includes('versionCode 2'));
-    assert.ok(gradle.includes('versionName "1.1.0"'));
+    assert.ok(gradle.includes('versionCode 3'));
+    assert.ok(gradle.includes('versionName "1.2.0"'));
     assert.ok(strings.includes('<string name="app_name">Math Engine AZ</string>'));
     assert.ok(manifest.includes('android:windowSoftInputMode="adjustResize"'));
     assert.ok(fs.existsSync(path.join(ROOT, 'android/app/src/main/assets/public/index.html')), 'Synced public/index.html must exist in Android assets');
@@ -829,6 +829,78 @@ it('Conditional Həll Addımları, bilingual placeholder, Capacitor/navigator ha
     (winListeners.pointerup || []).forEach(fn => fn({}));
     assert.strictEqual(leftCount, 2, 'Swipe left must move cursor left per 18px step');
     assert.strictEqual(rightCount, 1, 'Swipe right must move cursor right per 18px step');
+});
+
+// -----------------------------------------------------------------------------
+// 9. Mobile v1.2.0: Card-Deck Steps, N-th Root, Graph POI/Sliders & OTA Installer
+// -----------------------------------------------------------------------------
+console.log('\n[9] Mobile v1.2.0: Card-Deck Steps, N-th Root, Graph POI/Sliders & OTA Installer');
+
+it('Stacked Card-Deck Carousel CSS & markup are configured for Həll Addımları', () => {
+    assert.ok(css.includes('.step-deck-stage .deck-card.is-deck-next') && css.includes('translateY(10px) scale(0.96)'), 'Next deck card peeking transform must exist');
+    assert.ok(css.includes('.step-deck-nav-btn') && appJs.includes('stepDeckPrevBtn') && appJs.includes('stepDeckNextBtn'), 'Card-deck navigation buttons must exist');
+    assert.ok(appJs.includes('selectionChanged'), 'Haptics.selectionChanged() must be wired for deck & POI snap');
+});
+
+it('Editable N-th root (nthroot) works in MathEditor, MathCore, and StepSolver', () => {
+    // Odd real root of negative number
+    assert.strictEqual(MathCore.nthRoot(-8, 3), -2, 'nthRoot(-8, 3) must equal -2');
+    assert.strictEqual(MathCore.evaluate('nthRoot(-27, 3)'), -3, 'evaluate("nthRoot(-27, 3)") must equal -3');
+    assert.strictEqual(MathCore.evaluate('nthRoot(16, 4)'), 2, 'evaluate("nthRoot(16, 4)") must equal 2');
+
+    // VisualMathEditor 2-slot nthroot node & navigation
+    const ed = VisualMathEditor.create();
+    ed.insertNthRoot();
+    ed.insertToken('3');
+    ed.navigateRight();
+    ed.insertToken('-8');
+    const serialized = ed.serialize();
+    assert.strictEqual(serialized, 'nthRoot(-8, 3)', '2-slot nthroot must serialize to nthRoot(-8, 3)');
+    assert.strictEqual(MathCore.evaluate(serialized), -2, 'Serialized nthroot must evaluate to -2');
+    assert.ok(ed.renderHtml().includes('vmath-nthroot') && ed.renderHtml().includes('vmath-root-deg'), 'HTML must render vmath-nthroot with root degree slot');
+
+    // Atomic deletion removes entire nthroot cleanly when slot is empty
+    const ed2 = VisualMathEditor.create();
+    ed2.insertNthRoot();
+    ed2.deleteAtomic();
+    assert.strictEqual(ed2.isEmpty(), true, 'Atomic delete on empty nthroot degree slot must remove node cleanly');
+
+    // StepSolver explains nthRoot(-8, 3)
+    const StepSolver = require(path.join(ROOT, 'js/step-solver.js'));
+    const sol = StepSolver.solve('nthRoot(-8, 3)', 'DEG');
+    assert.strictEqual(sol.finalResult, -2);
+    assert.ok(sol.steps.length >= 2, 'StepSolver must generate steps for nthRoot');
+});
+
+it('VisualCharts detects Graph POIs (roots, y-intercept, extrema, intersections) & snaps within 24px', () => {
+    const VisualCharts = require(path.join(ROOT, 'js/visual-charts.js'));
+    const curves = [
+        { id: 'f1', label: 'f₁(x)', expr: 'x^2 - 4', color: '#4F46E5' },
+        { id: 'f2', label: 'f₂(x)', expr: '0', color: '#10B981' }
+    ];
+    const pois = VisualCharts.detectGraphPOIs(curves, -5, 5, {}, 'RAD', MathCore);
+    assert.ok(pois.roots.some(r => Math.abs(r.x - 2) < 1e-3), 'Must detect root x = 2');
+    assert.ok(pois.yIntercepts.some(p => p.x === 0 && p.y === -4), 'Must detect y-intercept (0, -4)');
+    assert.ok(pois.extrema.some(e => e.kind === 'min' && Math.abs(e.x) < 1e-3 && Math.abs(e.y + 4) < 1e-3), 'Must detect local min at (0, -4)');
+
+    const params = MathCore.extractParameters('a*x^2 + b*x + c');
+    assert.deepStrictEqual(params, ['a', 'b', 'c'], 'Must auto-detect multiple free parameters a, b, c');
+
+    const toX = (x) => ((x + 5) / 10) * 400;
+    const toY = (y) => 300 - ((y + 10) / 20) * 300;
+    const snapped = VisualCharts.findSnappedPOI(pois.all, toX(2) + 10, toY(0) - 5, toX, toY, 24);
+    assert.ok(snapped && Math.abs(snapped.x - 2) < 1e-3, 'Must snap to POI within 24px radius');
+    assert.ok(html.includes('id="graphZoomLockSegmented"'), 'Axis zoom-lock toggle (XY/X/Y) must exist');
+});
+
+it('In-App OTA APK Downloader & Native Android Installer (ApkInstallerPlugin) are wired', () => {
+    const manifest = fs.readFileSync(path.join(ROOT, 'android/app/src/main/AndroidManifest.xml'), 'utf8');
+    const mainAct = fs.readFileSync(path.join(ROOT, 'android/app/src/main/java/com/sabirliugur/mathengineaz/MainActivity.java'), 'utf8');
+    const pluginPath = path.join(ROOT, 'android/app/src/main/java/com/sabirliugur/mathengineaz/ApkInstallerPlugin.java');
+    assert.ok(manifest.includes('android.permission.REQUEST_INSTALL_PACKAGES'), 'AndroidManifest.xml must declare REQUEST_INSTALL_PACKAGES');
+    assert.ok(fs.existsSync(pluginPath), 'ApkInstallerPlugin.java must exist');
+    assert.ok(mainAct.includes('registerPlugin(ApkInstallerPlugin.class)'), 'MainActivity.java must register ApkInstallerPlugin');
+    assert.ok(html.includes('id="otaUpdateModal"') && appJs.includes('startInAppApkUpdate'), 'In-app OTA update modal & streaming downloader must exist');
 });
 
 console.log(`\n========================================`);

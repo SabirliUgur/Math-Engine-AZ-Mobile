@@ -185,9 +185,31 @@
     const FUNCTIONS = [
         'sin', 'cos', 'tan', 'cot',
         'asin', 'acos', 'atan',
-        'sqrt', 'cbrt', 'abs',
+        'sqrt', 'cbrt', 'nthroot', 'abs',
         'ln', 'log', 'log10', 'exp'
     ];
+
+    /**
+     * Compute real n-th root of x, supporting exact real odd roots of negative numbers
+     * (e.g. nthRoot(-8, 3) === -2).
+     */
+    function nthRoot(x, n) {
+        if (!isFinite(x) || !isFinite(n) || Math.abs(n) < 1e-12) {
+            throw new Error(ERRORS.INVALID_SYNTAX);
+        }
+        if (x < 0) {
+            const roundedN = Math.round(n);
+            if (Math.abs(n - roundedN) < 1e-9 && Math.abs(roundedN) % 2 === 1) {
+                return cleanPrecision(-Math.pow(-x, 1 / roundedN));
+            }
+            throw new Error(ERRORS.SQRT_NEGATIVE);
+        }
+        if (x === 0) {
+            if (n <= 0) throw new Error(ERRORS.DIV_ZERO);
+            return 0;
+        }
+        return cleanPrecision(Math.pow(x, 1 / n));
+    }
 
     // Token Types
     const TOKEN_TYPES = {
@@ -626,10 +648,17 @@
             }
 
             if (token.type === TOKEN_TYPES.FUNCTION) {
+                const fn = token.value;
+                if (fn === 'nthroot') {
+                    if (stack.length < 2) throw new Error(ERRORS.MISSING_OPERAND);
+                    const nVal = stack.pop();
+                    const xVal = stack.pop();
+                    stack.push(nthRoot(xVal, nVal));
+                    continue;
+                }
                 if (stack.length < 1) throw new Error(ERRORS.MISSING_OPERAND);
                 const a = stack.pop();
                 let res;
-                const fn = token.value;
 
                 switch (fn) {
                     case 'sin': {
@@ -1935,6 +1964,7 @@
 
     return {
         evaluate,
+        nthRoot,
         tokenize,
         toRPN,
         cleanPrecision,

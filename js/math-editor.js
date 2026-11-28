@@ -18,7 +18,7 @@
     'use strict';
 
     const ATOMIC_FUNCTIONS = [
-        'log10(', 'asin(', 'acos(', 'atan(', 'sqrt(', 'cbrt(',
+        'log10(', 'asin(', 'acos(', 'atan(', 'sqrt(', 'cbrt(', 'nthRoot(',
         'sin(', 'cos(', 'tan(', 'cot(', 'abs(', 'exp(',
         'ln(', 'log('
     ];
@@ -81,6 +81,9 @@
                     } else if (item.type === 'pow') {
                         if (item.exp) getLinearSlots(item.exp, list);
                     } else if (item.type === 'sqrt') {
+                        if (item.radicand) getLinearSlots(item.radicand, list);
+                    } else if (item.type === 'nthroot') {
+                        if (item.deg) getLinearSlots(item.deg, list);
                         if (item.radicand) getLinearSlots(item.radicand, list);
                     }
                 }
@@ -354,6 +357,37 @@
         }
 
         /**
+         * Insert N-th Root (ⁿ√radicand) with two editable slots: degree (deg) and radicand.
+         * @param {number|string|null} defaultDegree - e.g. 3 for cube root, or null for custom n
+         */
+        function insertNthRoot(defaultDegree = null) {
+            const slot = getActiveSlot();
+            const nthId = nextId('nthroot');
+            const degSlot = createSlot(`${nthId}_deg`, nthId, 'deg');
+            const radSlot = createSlot(`${nthId}_radicand`, nthId, 'radicand');
+            slotsMap[degSlot.id] = degSlot;
+            slotsMap[radSlot.id] = radSlot;
+
+            if (defaultDegree !== null && defaultDegree !== undefined && String(defaultDegree).trim() !== '') {
+                degSlot.items.push(String(defaultDegree));
+            }
+
+            const node = {
+                type: 'nthroot',
+                id: nthId,
+                parentSlotId: slot.id,
+                deg: degSlot,
+                radicand: radSlot
+            };
+
+            slot.items.push(node);
+            activeSlotId = (degSlot.items.length > 0) ? radSlot.id : degSlot.id;
+            render();
+            notifyChange();
+            return node;
+        }
+
+        /**
          * Atomic Deletion (DEL & Backspace)
          * Deletes multi-letter function prefixes atomically,
          * or unwraps/removes empty nested slots without leaving orphan syntax.
@@ -469,6 +503,7 @@
             if (node.num) res.push(node.num);
             if (node.den) res.push(node.den);
             if (node.exp) res.push(node.exp);
+            if (node.deg) res.push(node.deg);
             if (node.radicand) res.push(node.radicand);
             return res;
         }
@@ -616,6 +651,10 @@
                     } else if (item.type === 'sqrt') {
                         const radStr = serializeSlot(item.radicand).trim() || '0';
                         out += `sqrt(${radStr})`;
+                    } else if (item.type === 'nthroot') {
+                        const degStr = serializeSlot(item.deg).trim() || '2';
+                        const radStr = serializeSlot(item.radicand).trim() || '0';
+                        out += `nthRoot(${radStr}, ${degStr})`;
                     }
                 }
             }
@@ -677,6 +716,17 @@
                                 </span>
                             </span>
                         `;
+                    } else if (item.type === 'nthroot') {
+                        innerHtml += `
+                            <span class="vmath-nthroot" data-node-id="${item.id}">
+                                <sup class="vmath-root-deg">${renderSlotHtml(item.deg)}</sup>
+                                <span class="vmath-radical-symbol">√</span>
+                                <span class="vmath-radicand-wrap">
+                                    <span class="vmath-radicand-overline"></span>
+                                    ${renderSlotHtml(item.radicand)}
+                                </span>
+                            </span>
+                        `;
                     }
                 }
             }
@@ -718,6 +768,7 @@
             insertMixedFraction,
             insertExponent,
             insertRadical,
+            insertNthRoot,
             deleteAtomic,
             navigateLeft,
             navigateRight,
@@ -748,6 +799,7 @@
         insertMixedFraction: defaultInstance.insertMixedFraction,
         insertExponent: defaultInstance.insertExponent,
         insertRadical: defaultInstance.insertRadical,
+        insertNthRoot: defaultInstance.insertNthRoot,
         deleteAtomic: defaultInstance.deleteAtomic,
         navigateLeft: defaultInstance.navigateLeft,
         navigateRight: defaultInstance.navigateRight,

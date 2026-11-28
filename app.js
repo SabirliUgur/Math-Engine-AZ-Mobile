@@ -1,10 +1,10 @@
 /* ============================================================
-   ELMI KALKULYATOR — APP.JS (Mobile v1.1.0 — Capacitor Android Edition)
+   ELMI KALKULYATOR — APP.JS (Mobile v1.2.0 — Capacitor Android Edition)
    Bütün riyazi hesablamalar lokal olaraq MathCore mühərriki ilə icra olunur.
    Heç bir eval() və ya new Function() istifadə olunmur.
    ============================================================ */
 
-const APP_MOBILE_VERSION = '1.1.0';
+const APP_MOBILE_VERSION = '1.2.0';
 const GITHUB_RELEASES_API = 'https://api.github.com/repos/SabirliUgur/Math-Engine-AZ-Mobile/releases/latest';
 const GITHUB_RELEASES_URL = 'https://github.com/SabirliUgur/Math-Engine-AZ-Mobile/releases';
 
@@ -217,6 +217,28 @@ function triggerHaptic() {
         }
         if (typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function') {
             navigator.vibrate(18);
+        }
+    } catch (e) {}
+}
+
+function triggerHapticSelection() {
+    if (!isHapticEnabled) return;
+    try {
+        const hapticsPlugin = window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.Haptics;
+        if (hapticsPlugin) {
+            if (typeof hapticsPlugin.selectionChanged === 'function') {
+                const p = hapticsPlugin.selectionChanged();
+                if (p && typeof p.catch === 'function') p.catch(() => {});
+                return;
+            }
+            if (typeof hapticsPlugin.impact === 'function') {
+                const p = hapticsPlugin.impact({ style: 'LIGHT' });
+                if (p && typeof p.catch === 'function') p.catch(() => {});
+                return;
+            }
+        }
+        if (typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function') {
+            navigator.vibrate(12);
         }
     } catch (e) {}
 }
@@ -673,7 +695,9 @@ function renderSolutionSteps(data) {
         return;
     }
 
-    // Render Steps with Expandable Sub-steps Accordion
+    const deckCards = [];
+
+    // Render Steps with Expandable Sub-steps Accordion into Stacked Card Deck
     if (Array.isArray(data.steps)) {
         data.steps.forEach((step, idx) => {
             const hasSubsteps = Array.isArray(step.substeps) && step.substeps.length > 0;
@@ -697,8 +721,8 @@ function renderSolutionSteps(data) {
                 </div>
             ` : '';
 
-            html += `
-                <div class="step-card">
+            deckCards.push(`
+                <div class="step-card deck-card" data-deck-index="${deckCards.length}">
                     <div class="step-header">
                         <span class="step-badge">${stepWord} ${idx + 1}</span>
                         <span class="step-title">${escHtml(step.title || '')}</span>
@@ -707,15 +731,15 @@ function renderSolutionSteps(data) {
                     ${step.explanation ? `<div class="step-explanation">${escHtml(step.explanation)}</div>` : ''}
                     ${subStepsHtml}
                 </div>
-            `;
+            `);
         });
     }
 
-    // Render Alternative Forms (stacked fractions, mixed numbers, decimals)
+    // Render Alternative Forms (stacked fractions, mixed numbers, decimals) as final deck card
     if (data.altForms) {
         const alt = data.altForms;
-        html += `
-            <div class="alt-forms-card">
+        deckCards.push(`
+            <div class="alt-forms-card deck-card" data-deck-index="${deckCards.length}">
                 <div class="alt-forms-title">
                     <span class="material-symbols-outlined text-[16px]">swap_horiz</span>
                     <span>${isEn ? 'Alternative Forms' : 'Alternativ Formlar'}</span>
@@ -741,10 +765,107 @@ function renderSolutionSteps(data) {
                     ` : ''}
                 </div>
             </div>
-        `;
+        `);
     }
 
-    contentEl.innerHTML = html;
+    if (deckCards.length === 0) {
+        emptyEl.classList.remove('hidden');
+        contentEl.classList.add('hidden');
+        contentEl.innerHTML = '';
+        return;
+    }
+
+    contentEl.innerHTML = `
+        <div class="step-deck-wrapper" id="stepDeckWrapper">
+            <div class="step-deck-stage" id="stepDeckStage">
+                ${deckCards.join('')}
+            </div>
+            <div class="step-deck-controls">
+                <button type="button" class="step-deck-nav-btn" id="stepDeckPrevBtn" aria-label="${isEn ? 'Previous step' : 'Əvvəlki addım'}">《</button>
+                <span class="step-deck-counter" id="stepDeckCounter">1 / ${deckCards.length}</span>
+                <button type="button" class="step-deck-nav-btn" id="stepDeckNextBtn" aria-label="${isEn ? 'Next step' : 'Növbəti addım'}">》</button>
+            </div>
+        </div>
+    `;
+
+    initStepDeckCarousel(deckCards.length);
+}
+
+let activeStepDeckIndex = 0;
+
+function initStepDeckCarousel(totalCards) {
+    const stage = document.getElementById('stepDeckStage');
+    const prevBtn = document.getElementById('stepDeckPrevBtn');
+    const nextBtn = document.getElementById('stepDeckNextBtn');
+    const counterEl = document.getElementById('stepDeckCounter');
+    if (!stage || totalCards <= 0) return;
+
+    activeStepDeckIndex = 0;
+
+    const updateDeckView = (triggerHapticTick = false) => {
+        const cards = stage.querySelectorAll('.deck-card');
+        cards.forEach((card, idx) => {
+            card.classList.remove('is-deck-active', 'is-deck-next', 'is-deck-behind', 'is-deck-passed');
+            if (idx === activeStepDeckIndex) {
+                card.classList.add('is-deck-active');
+            } else if (idx === activeStepDeckIndex + 1) {
+                card.classList.add('is-deck-next');
+            } else if (idx > activeStepDeckIndex + 1) {
+                card.classList.add('is-deck-behind');
+            } else {
+                card.classList.add('is-deck-passed');
+            }
+        });
+        if (counterEl) {
+            counterEl.textContent = `${activeStepDeckIndex + 1} / ${totalCards}`;
+        }
+        if (prevBtn) prevBtn.disabled = activeStepDeckIndex <= 0;
+        if (nextBtn) nextBtn.disabled = activeStepDeckIndex >= totalCards - 1;
+        if (triggerHapticTick) {
+            triggerHapticSelection();
+        }
+    };
+
+    const goToStep = (nextIdx) => {
+        const clamped = Math.max(0, Math.min(totalCards - 1, nextIdx));
+        if (clamped !== activeStepDeckIndex) {
+            activeStepDeckIndex = clamped;
+            updateDeckView(true);
+        }
+    };
+
+    if (prevBtn) {
+        prevBtn.addEventListener('click', () => goToStep(activeStepDeckIndex - 1));
+    }
+    if (nextBtn) {
+        nextBtn.addEventListener('click', () => goToStep(activeStepDeckIndex + 1));
+    }
+
+    let swipeStart = null;
+    stage.addEventListener('pointerdown', (e) => {
+        if (e.target.closest('button, a, .alt-form-item')) return;
+        swipeStart = { x: e.clientX, y: e.clientY };
+    });
+
+    stage.addEventListener('pointerup', (e) => {
+        if (!swipeStart) return;
+        const dx = e.clientX - swipeStart.x;
+        const dy = e.clientY - swipeStart.y;
+        swipeStart = null;
+        if (Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(dy)) {
+            if (dx < 0) {
+                goToStep(activeStepDeckIndex + 1);
+            } else {
+                goToStep(activeStepDeckIndex - 1);
+            }
+        }
+    });
+
+    stage.addEventListener('pointercancel', () => {
+        swipeStart = null;
+    });
+
+    updateDeckView(false);
 }
 
 window.toggleStepSubsteps = function(btn) {
@@ -851,7 +972,7 @@ window.checkAndroidReleaseUpdate = async function() {
 
         if (res.status === 404) {
             statusEl.classList.add('is-success');
-            statusEl.textContent = tr('updateNoRelease', isEn ? 'No GitHub .apk releases published yet — running Mobile v1.1.0.' : 'Hələ GitHub .apk buraxılışı dərc olunmayıb — Mobile v1.1.0 aktivdir.');
+            statusEl.textContent = tr('updateNoRelease', isEn ? 'No GitHub .apk releases published yet — running Mobile v1.2.0.' : 'Hələ GitHub .apk buraxılışı dərc olunmayıb — Mobile v1.2.0 aktivdir.');
             return;
         }
         if (!res.ok) {
@@ -868,22 +989,170 @@ window.checkAndroidReleaseUpdate = async function() {
         if (cmp > 0) {
             const downloadUrl = (apkAsset && apkAsset.browser_download_url) || data.html_url || GITHUB_RELEASES_URL;
             const label = tr('updateAvailable', isEn ? 'New version available:' : 'Yeni versiya mövcuddur:');
-            const dlLabel = tr('updateDownloadApk', isEn ? 'Download APK' : 'APK Yüklə');
+            const dlLabel = tr('updateDownloadApk', isEn ? 'Download & Install APK' : 'APK Yüklə və Quraşdır');
 
             statusEl.classList.add('is-update');
-            statusEl.innerHTML = `
-                <span><strong>${escHtml(label)}</strong> ${escHtml(latestTag)}</span>
-                <a class="update-download-link" href="${escHtml(downloadUrl)}" target="_blank" rel="noopener noreferrer">${escHtml(dlLabel)}</a>
-            `;
+            if (apkAsset && apkAsset.browser_download_url) {
+                statusEl.innerHTML = `
+                    <span><strong>${escHtml(label)}</strong> ${escHtml(latestTag)}</span>
+                    <button type="button" class="update-download-link" id="inAppUpdateDownloadBtn">${escHtml(dlLabel)}</button>
+                `;
+                const dlBtn = document.getElementById('inAppUpdateDownloadBtn');
+                if (dlBtn) {
+                    dlBtn.addEventListener('click', () => {
+                        triggerHaptic();
+                        startInAppApkUpdate(apkAsset.browser_download_url, latestTag, apkAsset.size || 0);
+                    });
+                }
+            } else {
+                statusEl.innerHTML = `
+                    <span><strong>${escHtml(label)}</strong> ${escHtml(latestTag)}</span>
+                    <a class="update-download-link" href="${escHtml(downloadUrl)}" target="_blank" rel="noopener noreferrer">${escHtml(dlLabel)}</a>
+                `;
+            }
         } else {
             statusEl.classList.add('is-success');
-            statusEl.textContent = tr('updateLatest', isEn ? 'You are on the latest release (Mobile v1.1.0).' : 'Ən son versiyadan istifadə edirsiniz (Mobile v1.1.0).');
+            statusEl.textContent = tr('updateLatest', isEn ? 'You are on the latest release (Mobile v1.2.0).' : 'Ən son versiyadan istifadə edirsiniz (Mobile v1.2.0).');
         }
     } catch (err) {
         statusEl.classList.add('is-error');
         statusEl.textContent = tr('updateError', isEn ? 'Could not check for updates. Please try again later.' : 'Yeniləmə yoxlanıla bilmədi. Daha sonra yenidən cəhd edin.');
     } finally {
         if (btn) btn.disabled = false;
+    }
+};
+
+function uint8ArrayToBase64(bytes) {
+    let binary = '';
+    const chunkSize = 0x8000;
+    for (let i = 0; i < bytes.length; i += chunkSize) {
+        const sub = bytes.subarray(i, i + chunkSize);
+        binary += String.fromCharCode.apply(null, sub);
+    }
+    return btoa(binary);
+}
+
+window.startInAppApkUpdate = async function(downloadUrl, tagName = '', expectedSize = 0) {
+    const modal = document.getElementById('otaUpdateModal');
+    const subEl = document.getElementById('otaUpdateSubtitle');
+    const barEl = document.getElementById('otaProgressBar');
+    const pctEl = document.getElementById('otaProgressPercent');
+    const bytesEl = document.getElementById('otaProgressBytes');
+    const statusTextEl = document.getElementById('otaUpdateStatusText');
+    const cancelBtn = document.getElementById('otaCancelBtn');
+    const isEn = isEnglish();
+
+    if (!modal) {
+        window.open(downloadUrl, '_blank', 'noopener,noreferrer');
+        return;
+    }
+
+    const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
+    let cancelled = false;
+
+    const closeModal = () => {
+        modal.classList.add('hidden');
+    };
+
+    if (cancelBtn) {
+        cancelBtn.onclick = () => {
+            cancelled = true;
+            if (controller) controller.abort();
+            closeModal();
+        };
+    }
+
+    if (subEl) subEl.textContent = tagName ? `${isEn ? 'Version' : 'Versiya'}: ${tagName}` : '';
+    if (barEl) barEl.style.width = '0%';
+    if (pctEl) pctEl.textContent = '0%';
+    if (bytesEl) bytesEl.textContent = '0.00 MB';
+    if (statusTextEl) statusTextEl.textContent = isEn ? 'Downloading APK package...' : 'APK paketi yüklənir...';
+    modal.classList.remove('hidden');
+
+    try {
+        const res = await fetch(downloadUrl, { signal: controller ? controller.signal : undefined });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+
+        const contentLen = parseInt(res.headers.get('Content-Length') || '0', 10) || expectedSize || 0;
+        const chunks = [];
+        let received = 0;
+
+        if (res.body && typeof res.body.getReader === 'function') {
+            const reader = res.body.getReader();
+            while (true) {
+                const { done, value } = await reader.read();
+                if (done) break;
+                if (cancelled) return;
+                if (value) {
+                    chunks.push(value);
+                    received += value.length;
+                    const mbLoaded = (received / (1024 * 1024)).toFixed(2);
+                    const mbTotal = contentLen > 0 ? (contentLen / (1024 * 1024)).toFixed(2) : null;
+                    if (bytesEl) {
+                        bytesEl.textContent = mbTotal ? `${mbLoaded} / ${mbTotal} MB` : `${mbLoaded} MB`;
+                    }
+                    if (contentLen > 0) {
+                        const pct = Math.min(100, Math.round((received / contentLen) * 100));
+                        if (barEl) barEl.style.width = `${pct}%`;
+                        if (pctEl) pctEl.textContent = `${pct}%`;
+                    }
+                }
+            }
+        } else {
+            const buf = new Uint8Array(await res.arrayBuffer());
+            chunks.push(buf);
+            received = buf.length;
+            if (barEl) barEl.style.width = '100%';
+            if (pctEl) pctEl.textContent = '100%';
+            if (bytesEl) bytesEl.textContent = `${(received / (1024 * 1024)).toFixed(2)} MB`;
+        }
+
+        if (cancelled) return;
+
+        const merged = new Uint8Array(received);
+        let offset = 0;
+        for (const c of chunks) {
+            merged.set(c, offset);
+            offset += c.length;
+        }
+
+        const capPlugins = window.Capacitor && window.Capacitor.Plugins;
+        if (capPlugins && capPlugins.Filesystem && typeof capPlugins.Filesystem.writeFile === 'function') {
+            if (statusTextEl) statusTextEl.textContent = isEn ? 'Preparing Android installer...' : 'Android quraşdırıcısı hazırlanır...';
+            const base64Data = uint8ArrayToBase64(merged);
+            const fileName = 'math-engine-update.apk';
+            await capPlugins.Filesystem.writeFile({
+                path: fileName,
+                data: base64Data,
+                directory: 'CACHE'
+            });
+
+            if (capPlugins.ApkInstaller && typeof capPlugins.ApkInstaller.installApk === 'function') {
+                if (statusTextEl) statusTextEl.textContent = isEn ? 'Launching Package Installer...' : 'Paket quraşdırıcısı açılır...';
+                await capPlugins.ApkInstaller.installApk({ fileName });
+                closeModal();
+                return;
+            }
+        }
+
+        // Browser fallback: download blob directly
+        const blob = new Blob([merged], { type: 'application/vnd.android.package-archive' });
+        const blobUrl = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = blobUrl;
+        a.download = `math-engine-az-${tagName || 'update'}.apk`;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(blobUrl);
+        closeModal();
+    } catch (err) {
+        if (cancelled || (err && err.name === 'AbortError')) return;
+        if (statusTextEl) {
+            statusTextEl.textContent = isEn
+                ? `Download failed: ${err.message || 'Unknown error'}`
+                : `Yükləmə xətası: ${err.message || 'Naməlum xəta'}`;
+        }
     }
 };
 
@@ -1454,6 +1723,12 @@ function showCalcKeyPopover(anchorBtn, kind) {
             <button type="button" class="calc-popover-option" data-popover-action="fraction" title="${escHtml(tr('btnSimpleFracShort', '□/□'))}">□/□</button>
             <button type="button" class="calc-popover-option" data-popover-action="mixedFraction" title="${escHtml(tr('btnMixedFracShort', '□ □/□'))}">□ □/□</button>
         `;
+    } else if (kind === 'sqrt') {
+        popover.innerHTML = `
+            <button type="button" class="calc-popover-option" data-popover-action="sqrt" title="√">√</button>
+            <button type="button" class="calc-popover-option" data-popover-action="cbrt" title="∛">∛</button>
+            <button type="button" class="calc-popover-option" data-popover-action="nthroot" title="ⁿ√□">ⁿ√□</button>
+        `;
     } else {
         return;
     }
@@ -1727,6 +2002,22 @@ function handleCalcButton(action, value) {
             case 'sqrt':
                 if (calcState.justCalculated) { VisualMathEditor.clear(); calcState.justCalculated = false; }
                 VisualMathEditor.insertRadical();
+                break;
+            case 'cbrt':
+                if (calcState.justCalculated) { VisualMathEditor.clear(); calcState.justCalculated = false; }
+                if (typeof VisualMathEditor.insertNthRoot === 'function') {
+                    VisualMathEditor.insertNthRoot('3');
+                } else {
+                    VisualMathEditor.insertToken('cbrt(');
+                }
+                break;
+            case 'nthroot':
+                if (calcState.justCalculated) { VisualMathEditor.clear(); calcState.justCalculated = false; }
+                if (typeof VisualMathEditor.insertNthRoot === 'function') {
+                    VisualMathEditor.insertNthRoot();
+                } else {
+                    VisualMathEditor.insertToken('nthRoot(');
+                }
                 break;
             case 'square':
                 VisualMathEditor.insertExponent('2');
@@ -3268,7 +3559,8 @@ const graphingState = {
         yMax: 10,
         autoY: true,
         angleMode: 'RAD',
-        lineWidth: 2.5
+        lineWidth: 2.5,
+        axisZoomLock: 'XY'
     }
 };
 
@@ -3428,6 +3720,19 @@ function syncGraphParameters() {
     return detected;
 }
 
+let graphSliderRafId = null;
+function scheduleGraphPlotRAF() {
+    if (typeof requestAnimationFrame !== 'function') {
+        plotGraphingHub(true);
+        return;
+    }
+    if (graphSliderRafId !== null) return;
+    graphSliderRafId = requestAnimationFrame(() => {
+        graphSliderRafId = null;
+        plotGraphingHub(true);
+    });
+}
+
 function renderGraphParameterSliders() {
     const panel = document.getElementById('graphParametersPanel');
     const list = document.getElementById('graphParametersList');
@@ -3462,7 +3767,7 @@ function renderGraphParameterSliders() {
             graphingState.params[name].value = val;
             const numInp = list.querySelector(`[data-param-num="${name}"]`);
             if (numInp) numInp.value = val;
-            plotGraphingHub(true);
+            scheduleGraphPlotRAF();
         });
     });
 
@@ -3480,7 +3785,7 @@ function renderGraphParameterSliders() {
                 slider.max = graphingState.params[name].max;
                 slider.value = val;
             }
-            plotGraphingHub(true);
+            scheduleGraphPlotRAF();
         });
     });
 }
@@ -3596,6 +3901,16 @@ function initGraphingHub() {
                 graphingState.options.angleMode = btn.dataset.graphAngle || 'RAD';
                 angleSeg.querySelectorAll('.seg-btn').forEach(b => b.classList.toggle('active', b === btn));
                 plotGraphingHub(true);
+            });
+        });
+    }
+    const zoomLockSeg = document.getElementById('graphZoomLockSegmented');
+    if (zoomLockSeg) {
+        zoomLockSeg.querySelectorAll('.seg-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                triggerHaptic();
+                graphingState.options.axisZoomLock = btn.dataset.zoomLock || 'XY';
+                zoomLockSeg.querySelectorAll('.seg-btn').forEach(b => b.classList.toggle('active', b === btn));
             });
         });
     }
@@ -3919,34 +4234,76 @@ function initGraphCrosshair() {
     const badge = document.getElementById('graphCrosshairBadge');
     if (!canvas) return;
 
+    let lastSnappedPoiKey = null;
+
+    const getLocalizedPoiLabel = (kind) => {
+        const isEn = isEnglish();
+        switch (kind) {
+            case 'root': return isEn ? 'Root' : 'Kök';
+            case 'yIntercept': return isEn ? 'Y-intercept' : 'Y-kəsişmə';
+            case 'max': return isEn ? 'Local Max' : 'Maksimum';
+            case 'min': return isEn ? 'Local Min' : 'Minimum';
+            case 'intersection': return isEn ? 'Intersection' : 'Kəsişmə';
+            default: return isEn ? 'Point' : 'Nöqtə';
+        }
+    };
+
     const handlePointer = (clientX, clientY) => {
         if (!graphRenderState) return;
         const rect = canvas.getBoundingClientRect();
         if (rect.width <= 0 || rect.height <= 0) return;
-        const px = clientX - rect.left;
-        const py = clientY - rect.top;
+        let px = clientX - rect.left;
+        let py = clientY - rect.top;
         if (px < 0 || px > rect.width || py < 0 || py > rect.height) return;
 
-        const { xMin, xMax, curves = [], params = {}, angleMode = 'RAD' } = graphRenderState;
-        const xVal = xMin + (px / rect.width) * (xMax - xMin);
-        const yVals = curves.map(c => evalGraphExpr(c.expr, xVal, params, angleMode));
+        const { xMin, xMax, yMin, yMax, curves = [], params = {}, angleMode = 'RAD', pois = [] } = graphRenderState;
+        const toCanvasX = x => ((x - xMin) / (xMax - xMin)) * rect.width;
+        const toCanvasY = y => rect.height - ((y - yMin) / (yMax - yMin)) * rect.height;
 
-        drawGraphScene(graphRenderState, { px, py, x: xVal, yVals });
+        const snappedPoi = (window.VisualCharts && typeof VisualCharts.findSnappedPOI === 'function')
+            ? VisualCharts.findSnappedPOI(pois, px, py, toCanvasX, toCanvasY, 24)
+            : null;
+
+        let xVal;
+        let yVals;
+        if (snappedPoi) {
+            px = snappedPoi.cx;
+            py = snappedPoi.cy;
+            xVal = snappedPoi.x;
+            yVals = curves.map(c => evalGraphExpr(c.expr, xVal, params, angleMode));
+            const poiKey = `${snappedPoi.kind}:${snappedPoi.x}:${snappedPoi.y}:${snappedPoi.curveLabel}`;
+            if (poiKey !== lastSnappedPoiKey) {
+                lastSnappedPoiKey = poiKey;
+                triggerHapticSelection();
+            }
+        } else {
+            lastSnappedPoiKey = null;
+            xVal = xMin + (px / rect.width) * (xMax - xMin);
+            yVals = curves.map(c => evalGraphExpr(c.expr, xVal, params, angleMode));
+        }
+
+        drawGraphScene(graphRenderState, { px, py, x: xVal, yVals, snappedPoi });
 
         if (badge) {
-            const xStr = formatAxis(xVal);
-            const parts = [`x: ${xStr}`];
-            curves.forEach((c, idx) => {
-                const yv = yVals[idx];
-                const yStr = isFinite(yv) ? formatAxis(yv) : '—';
-                parts.push(`${c.label}: ${yStr}`);
-            });
-            badge.textContent = parts.join('  |  ');
+            if (snappedPoi) {
+                const poiTitle = getLocalizedPoiLabel(snappedPoi.kind);
+                badge.textContent = `${poiTitle} (${snappedPoi.curveLabel}): (${formatAxis(snappedPoi.x)}, ${formatAxis(snappedPoi.y)})`;
+            } else {
+                const xStr = formatAxis(xVal);
+                const parts = [`x: ${xStr}`];
+                curves.forEach((c, idx) => {
+                    const yv = yVals[idx];
+                    const yStr = isFinite(yv) ? formatAxis(yv) : '—';
+                    parts.push(`${c.label}: ${yStr}`);
+                });
+                badge.textContent = parts.join('  |  ');
+            }
             badge.classList.remove('hidden');
         }
     };
 
     const clearPointer = () => {
+        lastSnappedPoiKey = null;
         if (badge) badge.classList.add('hidden');
         if (graphRenderState) drawGraphScene(graphRenderState, null);
     };
@@ -3983,12 +4340,16 @@ function initGraphCrosshair() {
         if (!rect.width || !rect.height) return;
         const rx = Math.min(1, Math.max(0, (clientX - rect.left) / rect.width));
         const ry = Math.min(1, Math.max(0, (clientY - rect.top) / rect.height));
+        const lock = (typeof graphingState !== 'undefined' && graphingState.options.axisZoomLock) || 'XY';
+        const xFactor = lock === 'Y' ? 1 : factor;
+        const yFactor = lock === 'X' ? 1 : factor;
+
         const xSpan = bounds.xMax - bounds.xMin;
         const ySpan = bounds.yMax - bounds.yMin;
         const anchorX = bounds.xMin + rx * xSpan;
         const anchorY = bounds.yMax - ry * ySpan;
-        const newXSpan = xSpan * factor;
-        const newYSpan = ySpan * factor;
+        const newXSpan = xSpan * xFactor;
+        const newYSpan = ySpan * yFactor;
         const newXMin = anchorX - rx * newXSpan;
         const newYMax = anchorY + ry * newYSpan;
         applyGraphViewportBounds(newXMin, newXMin + newXSpan, newYMax - newYSpan, newYMax);
@@ -4090,6 +4451,9 @@ function initGraphCrosshair() {
             if (!rect.width || !rect.height) return;
 
             const factor = touchState.startDist / curDist;
+            const lock = (typeof graphingState !== 'undefined' && graphingState.options.axisZoomLock) || 'XY';
+            const xFactor = lock === 'Y' ? 1 : factor;
+            const yFactor = lock === 'X' ? 1 : factor;
             const b = touchState.bounds;
             const rx0 = (touchState.startMidX - rect.left) / rect.width;
             const ry0 = (touchState.startMidY - rect.top) / rect.height;
@@ -4100,8 +4464,8 @@ function initGraphCrosshair() {
             const ySpan = b.yMax - b.yMin;
             const anchorX = b.xMin + rx0 * xSpan;
             const anchorY = b.yMax - ry0 * ySpan;
-            const newXSpan = xSpan * factor;
-            const newYSpan = ySpan * factor;
+            const newXSpan = xSpan * xFactor;
+            const newYSpan = ySpan * yFactor;
             const newXMin = anchorX - rx1 * newXSpan;
             const newYMax = anchorY + ry1 * newYSpan;
             applyGraphViewportBounds(newXMin, newXMin + newXSpan, newYMax - newYSpan, newYMax);
@@ -4187,17 +4551,21 @@ function plotGraphingHub(skipHistory = false) {
         }
     }
 
-    const roots = [];
-    if (curves.length > 0 && window.MathCore && typeof MathCore.findRoots === 'function') {
-        const r = MathCore.findRoots(curves[0].expr, xMin, xMax, 400, { ...params, angleMode });
-        roots.push(...r);
-    }
+    const poiResult = (window.VisualCharts && typeof VisualCharts.detectGraphPOIs === 'function')
+        ? VisualCharts.detectGraphPOIs(curves, xMin, xMax, params, angleMode, window.MathCore)
+        : { roots: [], yIntercepts: [], extrema: [], intersections: [], all: [] };
 
-    const intersections = [];
-    if (curves.length >= 2 && window.MathCore && typeof MathCore.findIntersections === 'function') {
-        const inter = MathCore.findIntersections(curves[0].expr, curves[1].expr, xMin, xMax, 400, { ...params, angleMode });
-        intersections.push(...inter);
-    }
+    const roots = poiResult.roots.length > 0
+        ? poiResult.roots
+        : (curves.length > 0 && window.MathCore && typeof MathCore.findRoots === 'function'
+            ? MathCore.findRoots(curves[0].expr, xMin, xMax, 400, { ...params, angleMode })
+            : []);
+
+    const intersections = poiResult.intersections.length > 0
+        ? poiResult.intersections
+        : (curves.length >= 2 && window.MathCore && typeof MathCore.findIntersections === 'function'
+            ? MathCore.findIntersections(curves[0].expr, curves[1].expr, xMin, xMax, 400, { ...params, angleMode })
+            : []);
 
     graphRenderState = {
         curves,
@@ -4212,6 +4580,9 @@ function plotGraphingHub(skipHistory = false) {
         h,
         roots,
         intersections,
+        yIntercepts: poiResult.yIntercepts || [],
+        extrema: poiResult.extrema || [],
+        pois: poiResult.all || [],
         limitMarker: null
     };
 
@@ -4314,7 +4685,7 @@ function drawGraphScene(state, crosshair) {
     const canvas = document.getElementById('graphCanvas');
     if (!canvas || !state) return;
 
-    const { curves = [], params = {}, angleMode = 'RAD', lineWidth = 2.5, xMin, xMax, yMin, yMax, roots, intersections, limitMarker } = state;
+    const { curves = [], params = {}, angleMode = 'RAD', lineWidth = 2.5, xMin, xMax, yMin, yMax, roots, intersections, yIntercepts = [], extrema = [], limitMarker } = state;
     const wrapper = canvas.parentElement;
     const dpr = window.devicePixelRatio || 1;
     const w = (wrapper && wrapper.clientWidth > 50) ? wrapper.clientWidth : state.w;
@@ -4424,6 +4795,38 @@ function drawGraphScene(state, crosshair) {
         }
     }
 
+    // Y-intercept markers (0, f(0)) & Local Extrema (f'(x) = 0)
+    if (!limitMarker) {
+        if (yIntercepts && yIntercepts.length > 0) {
+            for (const p of yIntercepts.slice(0, 8)) {
+                const px = toCanvasX(p.x);
+                const py = toCanvasY(p.y);
+                if (px < 0 || px > w || py < 0 || py > h) continue;
+                ctx.beginPath();
+                ctx.arc(px, py, 4.5, 0, Math.PI * 2);
+                ctx.fillStyle = '#10B981';
+                ctx.fill();
+                ctx.lineWidth = 1.5;
+                ctx.strokeStyle = bgColor;
+                ctx.stroke();
+            }
+        }
+        if (extrema && extrema.length > 0) {
+            for (const p of extrema.slice(0, 12)) {
+                const px = toCanvasX(p.x);
+                const py = toCanvasY(p.y);
+                if (px < 0 || px > w || py < 0 || py > h) continue;
+                ctx.beginPath();
+                ctx.arc(px, py, 5, 0, Math.PI * 2);
+                ctx.fillStyle = '#a855f7';
+                ctx.fill();
+                ctx.lineWidth = 1.5;
+                ctx.strokeStyle = '#ffffff';
+                ctx.stroke();
+            }
+        }
+    }
+
     // Intersection markers (f1 = f2)
     if (intersections && intersections.length > 0 && !limitMarker) {
         for (const p of intersections.slice(0, 12)) {
@@ -4500,7 +4903,7 @@ function drawGraphScene(state, crosshair) {
 
     // Live crosshair overlay
     if (crosshair) {
-        const { px, py, yVals = [] } = crosshair;
+        const { px, py, yVals = [], snappedPoi = null } = crosshair;
         const primaryY = yVals[0];
         ctx.save();
         ctx.setLineDash([4, 4]);
@@ -4508,28 +4911,38 @@ function drawGraphScene(state, crosshair) {
         ctx.lineWidth = 1;
         ctx.beginPath();
         ctx.moveTo(px, 0); ctx.lineTo(px, h);
-        const snapPy = isFinite(primaryY) ? toCanvasY(primaryY) : py;
+        const snapPy = snappedPoi ? snappedPoi.cy : (isFinite(primaryY) ? toCanvasY(primaryY) : py);
         if (snapPy >= 0 && snapPy <= h) {
             ctx.moveTo(0, snapPy); ctx.lineTo(w, snapPy);
         }
         ctx.stroke();
         ctx.restore();
 
-        curves.forEach((c, idx) => {
-            const yv = yVals[idx];
-            if (isFinite(yv)) {
-                const cy = toCanvasY(yv);
-                if (cy >= -10 && cy <= h + 10) {
-                    ctx.beginPath();
-                    ctx.arc(px, cy, 4.5, 0, Math.PI * 2);
-                    ctx.fillStyle = c.color || defaultLineColor;
-                    ctx.fill();
-                    ctx.lineWidth = 1.5;
-                    ctx.strokeStyle = '#ffffff';
-                    ctx.stroke();
+        if (snappedPoi) {
+            ctx.beginPath();
+            ctx.arc(snappedPoi.cx, snappedPoi.cy, 9, 0, Math.PI * 2);
+            ctx.fillStyle = 'rgba(79, 70, 229, 0.22)';
+            ctx.fill();
+            ctx.lineWidth = 2;
+            ctx.strokeStyle = '#ffffff';
+            ctx.stroke();
+        } else {
+            curves.forEach((c, idx) => {
+                const yv = yVals[idx];
+                if (isFinite(yv)) {
+                    const cy = toCanvasY(yv);
+                    if (cy >= -10 && cy <= h + 10) {
+                        ctx.beginPath();
+                        ctx.arc(px, cy, 4.5, 0, Math.PI * 2);
+                        ctx.fillStyle = c.color || defaultLineColor;
+                        ctx.fill();
+                        ctx.lineWidth = 1.5;
+                        ctx.strokeStyle = '#ffffff';
+                        ctx.stroke();
+                    }
                 }
-            }
-        });
+            });
+        }
     }
 }
 
