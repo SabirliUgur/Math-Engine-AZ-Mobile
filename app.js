@@ -29,6 +29,7 @@ document.addEventListener('DOMContentLoaded', () => {
     initCalculator();
     initCalcLongPressPopovers();
     initBackspaceHoldRepeat();
+    initCalcDisplaySwipe();
     initCalculatorModeToggle();
     initCopyButton();
     initVisualCardZoom();
@@ -41,10 +42,9 @@ document.addEventListener('DOMContentLoaded', () => {
     loadHistory();
     initInputFocusTracking();
 
+    updateCalcDisplay(false);
     const activeTabBtn = document.querySelector('.tab-btn.active');
-    if (activeTabBtn) {
-        updateVisualCard(activeTabBtn.dataset.tab);
-    }
+    updateVisualCard(activeTabBtn ? activeTabBtn.dataset.tab : 'calculator');
 
     const statInput = document.getElementById('statData');
     if (statInput) {
@@ -200,11 +200,25 @@ function applyTheme(isDark) {
 }
 
 function triggerHaptic() {
-    if (isHapticEnabled && typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function') {
-        try {
-            navigator.vibrate(15);
-        } catch (e) {}
-    }
+    if (!isHapticEnabled) return;
+    try {
+        const hapticsPlugin = window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.Haptics;
+        if (hapticsPlugin) {
+            if (typeof hapticsPlugin.impact === 'function') {
+                const p = hapticsPlugin.impact({ style: 'LIGHT' });
+                if (p && typeof p.catch === 'function') p.catch(() => {});
+                return;
+            }
+            if (typeof hapticsPlugin.vibrate === 'function') {
+                const p = hapticsPlugin.vibrate({ duration: 15 });
+                if (p && typeof p.catch === 'function') p.catch(() => {});
+                return;
+            }
+        }
+        if (typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function') {
+            navigator.vibrate(18);
+        }
+    } catch (e) {}
 }
 
 /* ==========================================================
@@ -250,6 +264,13 @@ function activateTab(tabId) {
     const graphOptBtn = document.getElementById('graphOptionsToggleBtn');
     if (graphOptPop) graphOptPop.classList.add('hidden');
     if (graphOptBtn) graphOptBtn.setAttribute('aria-expanded', 'false');
+
+    const splitGrid = document.querySelector('.split-workspace-grid');
+    const rightCard = document.getElementById('rightWorkspaceCard');
+    if (tabId !== 'calculator') {
+        if (splitGrid) splitGrid.classList.remove('is-calc-full');
+        if (rightCard) rightCard.classList.remove('hidden');
+    }
 
     const activeSub = target?.querySelector('.sub-tab.active')?.dataset.subtab;
     updateVisualCard(tabId, activeSub);
@@ -320,6 +341,8 @@ function refreshLocalizedUI() {
             updateCalcDisplay(true);
         }
         updateSolverOrGraph(calcState.expression);
+    } else {
+        updateCalcDisplay(false);
     }
 
     // 2. Refresh history list & section badges
@@ -561,12 +584,17 @@ function updateSolverOrGraph(expr) {
         if (el) el.classList.add('hidden');
     });
 
+    const splitGrid = document.querySelector('.split-workspace-grid');
+    const rightCard = document.getElementById('rightWorkspaceCard');
+
     const solveData = (window.StepSolver && typeof StepSolver.solve === 'function')
         ? StepSolver.solve(expr, calcState.angleMode)
         : { empty: !expr, hasVariable: false };
 
     if (solveData.hasVariable) {
         // Plot mode: f(x) dynamic graph
+        if (splitGrid) splitGrid.classList.remove('is-calc-full');
+        if (rightCard) rightCard.classList.remove('hidden');
         if (solverContainer) solverContainer.classList.add('hidden');
         if (canvasContainer) canvasContainer.classList.remove('hidden');
         if (zoomControls) zoomControls.style.display = 'flex';
@@ -576,7 +604,27 @@ function updateSolverOrGraph(expr) {
 
         plotFunction(solveData.expression || expr, true);
     } else {
-        // Solver mode: Step-by-step breakdown & alternative representations
+        // Conditional Solver mode: Keep "Həll Addımları" hidden until "=" evaluates a valid expression
+        const shouldRevealSteps = Boolean(
+            calcState.stepsRevealed &&
+            expr &&
+            String(expr).trim() &&
+            solveData &&
+            !solveData.empty &&
+            !solveData.error
+        );
+
+        if (!shouldRevealSteps) {
+            if (splitGrid) splitGrid.classList.add('is-calc-full');
+            if (rightCard) rightCard.classList.add('hidden');
+            if (canvasContainer) canvasContainer.classList.add('hidden');
+            if (zoomControls) zoomControls.style.display = 'none';
+            renderSolutionSteps({ empty: true });
+            return;
+        }
+
+        if (splitGrid) splitGrid.classList.remove('is-calc-full');
+        if (rightCard) rightCard.classList.remove('hidden');
         if (canvasContainer) canvasContainer.classList.add('hidden');
         if (solverContainer) solverContainer.classList.remove('hidden');
         if (zoomControls) zoomControls.style.display = 'none';
@@ -891,7 +939,9 @@ function initCopyButton() {
     if (!copyBtn) return;
 
     copyBtn.addEventListener('click', () => {
-        const textToCopy = (calcState.result || '0').trim();
+        if (!calcState.result && !calcState.expression) return;
+        const textToCopy = (calcState.result || calcState.expression || '').trim();
+        if (!textToCopy) return;
         if (navigator.clipboard && navigator.clipboard.writeText) {
             navigator.clipboard.writeText(textToCopy).then(() => {
                 showCopySuccess();
@@ -1255,9 +1305,10 @@ function escHtml(s) {
    ========================================================== */
 const calcState = {
     expression: '',
-    result: '0',
+    result: '',
     angleMode: 'DEG', // DEG or RAD
-    justCalculated: false
+    justCalculated: false,
+    stepsRevealed: false
 };
 
 function initCalculator() {
@@ -1265,41 +1316,67 @@ function initCalculator() {
     if (window.VisualMathEditor && exprEl) {
         VisualMathEditor.init(exprEl, (serializedExpr) => {
             calcState.expression = serializedExpr;
+            if (!calcState.justCalculated) {
+                calcState.stepsRevealed = false;
+            }
             if (!serializedExpr) {
-                calcState.result = '0';
+                calcState.result = '';
+                calcState.stepsRevealed = false;
                 updateCalcDisplay(false);
                 updateSolverOrGraph('');
                 return;
             }
+            let hasPreview = false;
             try {
                 const preview = evalMathExpr(serializedExpr);
                 if (preview !== null && isFinite(preview)) {
                     calcState.result = formatNumber(preview);
-                    updateCalcDisplay(false);
+                    hasPreview = true;
                 }
             } catch {
                 // Incomplete syntax while typing
             }
+            if (!hasPreview) {
+                calcState.result = '';
+            }
+            updateCalcDisplay(false);
             updateSolverOrGraph(serializedExpr);
         });
     }
 
     const btns = document.getElementById('calcButtons');
+    let pointerHapticBtn = null;
     if (btns) {
+        btns.addEventListener('pointerdown', e => {
+            if (e.pointerType === 'mouse' && e.button !== 0) return;
+            if (e.target.closest('#calcKeyPopover')) return;
+            const btn = e.target.closest('.calc-key, .btn');
+            if (!btn) return;
+            if (btn.dataset.action === 'backspace' || btn.dataset.action === 'del') return;
+            pointerHapticBtn = btn;
+            triggerHaptic();
+        });
+
         btns.addEventListener('click', e => {
             if (e.target.closest('#calcKeyPopover')) return;
             const btn = e.target.closest('.calc-key, .btn');
             if (!btn) return;
             if (suppressLongPressClickBtn === btn) {
                 suppressLongPressClickBtn = null;
+                pointerHapticBtn = null;
                 return;
             }
             if (suppressBackspaceClickBtn === btn) {
                 suppressBackspaceClickBtn = null;
+                pointerHapticBtn = null;
                 return;
             }
             closeCalcKeyPopover();
-            triggerHaptic();
+            if (pointerHapticBtn === btn) {
+                pointerHapticBtn = null;
+            } else {
+                triggerHaptic();
+            }
             handleCalcButton(btn.dataset.action, btn.dataset.value || btn.dataset.val);
         });
     }
@@ -1402,6 +1479,15 @@ function initCalcLongPressPopovers() {
     let startX = 0;
     let startY = 0;
     let activeBtn = null;
+    let isPopoverOpenFromHold = false;
+    let hoveredOption = null;
+
+    const clearHoverState = () => {
+        if (hoveredOption) {
+            hoveredOption.classList.remove('is-hovered');
+            hoveredOption = null;
+        }
+    };
 
     const clearTimer = () => {
         if (timerId !== null) {
@@ -1411,15 +1497,27 @@ function initCalcLongPressPopovers() {
         activeBtn = null;
     };
 
+    const getOptionAtPoint = (x, y) => {
+        if (typeof document.elementFromPoint !== 'function') return null;
+        const el = document.elementFromPoint(x, y);
+        return (el && typeof el.closest === 'function')
+            ? el.closest('#calcKeyPopover [data-popover-action]')
+            : null;
+    };
+
     wrap.addEventListener('pointerdown', (e) => {
         if (e.target.closest('#calcKeyPopover')) return;
         const btn = e.target.closest('.calc-key.has-longpress');
         if (!btn) {
             closeCalcKeyPopover();
+            isPopoverOpenFromHold = false;
+            clearHoverState();
             return;
         }
 
         clearTimer();
+        clearHoverState();
+        isPopoverOpenFromHold = false;
         activeBtn = btn;
         startX = e.clientX;
         startY = e.clientY;
@@ -1429,6 +1527,7 @@ function initCalcLongPressPopovers() {
             if (!activeBtn) return;
             suppressLongPressClickBtn = activeBtn;
             showCalcKeyPopover(activeBtn, kind);
+            isPopoverOpenFromHold = true;
             triggerHaptic();
             timerId = null;
             setTimeout(() => {
@@ -1439,16 +1538,49 @@ function initCalcLongPressPopovers() {
         }, 350);
     });
 
-    wrap.addEventListener('pointermove', (e) => {
-        if (timerId === null) return;
-        if (Math.hypot(e.clientX - startX, e.clientY - startY) > 12) {
-            clearTimer();
+    document.addEventListener('pointermove', (e) => {
+        if (timerId !== null && !isPopoverOpenFromHold) {
+            if (Math.hypot(e.clientX - startX, e.clientY - startY) > 12) {
+                clearTimer();
+            }
+            return;
+        }
+
+        if (isPopoverOpenFromHold && !popover.classList.contains('hidden')) {
+            const opt = getOptionAtPoint(e.clientX, e.clientY);
+            if (opt !== hoveredOption) {
+                clearHoverState();
+                if (opt) {
+                    hoveredOption = opt;
+                    hoveredOption.classList.add('is-hovered');
+                    triggerHaptic();
+                }
+            }
         }
     });
 
-    wrap.addEventListener('pointerup', clearTimer);
-    wrap.addEventListener('pointercancel', clearTimer);
-    wrap.addEventListener('pointerleave', clearTimer);
+    document.addEventListener('pointerup', (e) => {
+        clearTimer();
+        if (!isPopoverOpenFromHold) return;
+        const selectedOpt = getOptionAtPoint(e.clientX, e.clientY) || hoveredOption;
+        isPopoverOpenFromHold = false;
+        clearHoverState();
+
+        if (selectedOpt && !popover.classList.contains('hidden')) {
+            const action = selectedOpt.dataset.popoverAction;
+            closeCalcKeyPopover();
+            triggerHaptic();
+            handleCalcButton(action);
+        }
+    });
+
+    const cancelHold = () => {
+        clearTimer();
+        isPopoverOpenFromHold = false;
+        clearHoverState();
+    };
+    wrap.addEventListener('pointercancel', cancelHold);
+    document.addEventListener('pointercancel', cancelHold);
 
     wrap.addEventListener('contextmenu', (e) => {
         if (e.target.closest('.calc-key.has-longpress')) {
@@ -1462,6 +1594,8 @@ function initCalcLongPressPopovers() {
         e.stopPropagation();
         const action = opt.dataset.popoverAction;
         closeCalcKeyPopover();
+        isPopoverOpenFromHold = false;
+        clearHoverState();
         triggerHaptic();
         handleCalcButton(action);
     });
@@ -1469,11 +1603,86 @@ function initCalcLongPressPopovers() {
     document.addEventListener('pointerdown', (e) => {
         if (!popover.classList.contains('hidden') && !e.target.closest('#calcKeyPopover') && !e.target.closest('.calc-key.has-longpress')) {
             closeCalcKeyPopover();
+            isPopoverOpenFromHold = false;
+            clearHoverState();
         }
     });
 }
 
+function initCalcDisplaySwipe() {
+    const displayEl = document.querySelector('.calc-display-chassis');
+    if (!displayEl) return;
+
+    const SWIPE_STEP_PX = 18;
+    let swipeState = null;
+    let suppressNextClick = false;
+
+    displayEl.addEventListener('pointerdown', (e) => {
+        if (e.pointerType === 'mouse' && e.button !== 0) return;
+        if (e.target && typeof e.target.closest === 'function' && e.target.closest('button')) return;
+        swipeState = {
+            startX: e.clientX,
+            startY: e.clientY,
+            lastStepX: e.clientX,
+            swiped: false
+        };
+    });
+
+    const handleMove = (e) => {
+        if (!swipeState) return;
+        const dxTotal = e.clientX - swipeState.startX;
+        const dyTotal = e.clientY - swipeState.startY;
+        if (!swipeState.swiped && Math.abs(dyTotal) > Math.abs(dxTotal) && Math.abs(dyTotal) > 14) {
+            swipeState = null;
+            return;
+        }
+
+        let stepDx = e.clientX - swipeState.lastStepX;
+        while (Math.abs(stepDx) >= SWIPE_STEP_PX) {
+            swipeState.swiped = true;
+            if (stepDx > 0) {
+                if (window.VisualMathEditor && typeof VisualMathEditor.navigateRight === 'function') {
+                    VisualMathEditor.navigateRight();
+                }
+                swipeState.lastStepX += SWIPE_STEP_PX;
+                stepDx -= SWIPE_STEP_PX;
+            } else {
+                if (window.VisualMathEditor && typeof VisualMathEditor.navigateLeft === 'function') {
+                    VisualMathEditor.navigateLeft();
+                }
+                swipeState.lastStepX -= SWIPE_STEP_PX;
+                stepDx += SWIPE_STEP_PX;
+            }
+            triggerHaptic();
+        }
+    };
+
+    const endSwipe = () => {
+        if (!swipeState) return;
+        if (swipeState.swiped) {
+            suppressNextClick = true;
+            setTimeout(() => { suppressNextClick = false; }, 80);
+        }
+        swipeState = null;
+    };
+
+    window.addEventListener('pointermove', handleMove);
+    window.addEventListener('pointerup', endSwipe);
+    window.addEventListener('pointercancel', endSwipe);
+
+    displayEl.addEventListener('click', (e) => {
+        if (suppressNextClick) {
+            e.preventDefault();
+            e.stopPropagation();
+            suppressNextClick = false;
+        }
+    }, true);
+}
+
 function handleCalcButton(action, value) {
+    if (action !== 'equals' && action !== 'navLeft' && action !== 'navRight') {
+        calcState.stepsRevealed = false;
+    }
     if (window.VisualMathEditor) {
         switch (action) {
             case 'num':
@@ -1568,8 +1777,9 @@ function handleCalcButton(action, value) {
             case 'allClear':
                 VisualMathEditor.clear();
                 calcState.expression = '';
-                calcState.result = '0';
+                calcState.result = '';
                 calcState.justCalculated = false;
+                calcState.stepsRevealed = false;
                 calcState.showingFraction = false;
                 updateCalcDisplay(false);
                 updateSolverOrGraph('');
@@ -1924,7 +2134,24 @@ function updateCalcDisplay(isError = false) {
     if (!window.VisualMathEditor) {
         exprEl.textContent = formatExprDisplay(calcState.expression) || '\u00A0';
     }
-    resEl.textContent = calcState.result;
+
+    const isEmpty = (window.VisualMathEditor && typeof VisualMathEditor.isEmpty === 'function')
+        ? VisualMathEditor.isEmpty()
+        : !String(calcState.expression || '').trim();
+
+    if (isEmpty && !isError) {
+        const isEn = isEnglish();
+        const placeholderText = window.I18n
+            ? I18n.t('calcPlaceholder', isEn ? 'Enter a math expression...' : 'Bir riyazi misal daxil edin...')
+            : (isEn ? 'Enter a math expression...' : 'Bir riyazi misal daxil edin...');
+        resEl.classList.remove('is-error', 'text-medium', 'text-long');
+        resEl.classList.add('is-placeholder');
+        resEl.textContent = placeholderText;
+        return;
+    }
+
+    resEl.classList.remove('is-placeholder');
+    resEl.textContent = calcState.result || '';
 
     resEl.classList.remove('is-error', 'text-medium', 'text-long');
     if (isError) {
@@ -1962,11 +2189,13 @@ function evaluateCalc() {
         }
         calcState.result = display;
         calcState.justCalculated = true;
+        calcState.stepsRevealed = true;
         calcState.showingFraction = false;
         updateCalcDisplay(false);
         updateSolverOrGraph(calcState.expression);
     } catch (err) {
         calcState.result = err.message || (window.I18n ? I18n.t('errorGeneric', isEn ? 'Error' : 'Xəta') : (isEn ? 'Error' : 'Xəta'));
+        calcState.stepsRevealed = false;
         updateCalcDisplay(true);
         updateSolverOrGraph(calcState.expression);
     }

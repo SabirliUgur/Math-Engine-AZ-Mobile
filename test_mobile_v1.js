@@ -669,6 +669,166 @@ it('Hold-to-delete on backspace performs single delete on tap and repeats at 75m
     assert.strictEqual(sb.compareSemver('v0.9.9', '1.0.0'), -1);
 });
 
+// -----------------------------------------------------------------------------
+// 8. Mobile v1.1.0 UX, Layout, Placeholder, Haptics & Gesture Tests
+// -----------------------------------------------------------------------------
+console.log('\n[8] Mobile v1.1.0: Header Cleanup, Full-Height Calc, Placeholder, Haptics & Gestures');
+
+it('Top header badge removed, Android VIBRATE permission added, and full-height calculator CSS configured', () => {
+    const manifest = fs.readFileSync(path.join(ROOT, 'android/app/src/main/AndroidManifest.xml'), 'utf8');
+    assert.ok(!html.includes('class="mobile-top-version"'), 'Top header Mobile v1.0.0 badge must be removed from index.html');
+    assert.ok(!css.includes('.mobile-top-version'), '.mobile-top-version CSS rule must be removed');
+    assert.ok(html.includes('data-i18n="appVersionVal"'), 'Parametrlər -> Sistem Məlumatı version info must remain intact');
+
+    assert.ok(manifest.includes('android.permission.VIBRATE'), 'AndroidManifest.xml must declare VIBRATE permission');
+    assert.ok(css.includes('min-height: calc(100dvh - var(--header-height'), 'Calculator section must use 100dvh full-height layout');
+    assert.ok(css.includes('.split-workspace-grid.is-calc-full .right-panel-col'), 'Split grid must hide right panel when steps are hidden');
+    assert.ok(css.includes('.calc-result-text.is-placeholder') && css.includes('opacity: 0.42'), 'Low-contrast placeholder CSS must exist');
+    assert.ok(css.includes('.calc-popover-option.is-hovered'), 'Slide-to-select hover style must exist');
+
+    assert.strictEqual(I18n.translations.az.calcPlaceholder, 'Bir riyazi misal daxil edin...');
+    assert.strictEqual(I18n.translations.en.calcPlaceholder, 'Enter a math expression...');
+});
+
+it('Conditional Həll Addımları, bilingual placeholder, Capacitor/navigator haptics & display swipe work at runtime', () => {
+    const storage = {};
+    const docListeners = {};
+    let vibrateCount = 0;
+    let lastVibrateMs = 0;
+    let capImpactCalls = 0;
+
+    const makeEl = (id) => {
+        const cls = new Set();
+        const listeners = {};
+        return {
+            id, value: '', textContent: '', innerHTML: '', checked: false, dataset: {}, style: {},
+            parentElement: { classList: { contains: () => true }, clientWidth: 400, clientHeight: 300 },
+            classList: {
+                add: (...c) => c.forEach(x => cls.add(x)),
+                remove: (...c) => c.forEach(x => cls.delete(x)),
+                toggle: (c, f) => { const n = typeof f === 'boolean' ? f : !cls.has(c); if (n) cls.add(c); else cls.delete(c); return n; },
+                contains: (c) => cls.has(c)
+            },
+            addEventListener: (ev, cb) => { listeners[ev] = listeners[ev] || []; listeners[ev].push(cb); },
+            dispatch: (ev, payload = {}) => (listeners[ev] || []).forEach(fn => fn({ preventDefault: () => {}, stopPropagation: () => {}, ...payload })),
+            appendChild: () => {}, setAttribute: () => {}, querySelector: () => null, querySelectorAll: () => [], closest: () => null, focus: () => {},
+            getContext: () => ({ scale: () => {}, fillRect: () => {}, beginPath: () => {}, moveTo: () => {}, lineTo: () => {}, stroke: () => {}, fillText: () => {}, arc: () => {}, fill: () => {}, save: () => {}, restore: () => {}, setLineDash: () => {}, measureText: () => ({ width: 40 }) })
+        };
+    };
+
+    const splitGrid = makeEl('splitGrid');
+    const displayChassis = makeEl('calcDisplayChassis');
+    const els = {
+        calcExpression: makeEl('calcExpression'),
+        calcResult: makeEl('calcResult'),
+        rightWorkspaceCard: makeEl('rightWorkspaceCard'),
+        solverContainer: makeEl('solver-container'),
+        'solver-container': makeEl('solver-container'),
+        'solver-empty': makeEl('solver-empty'),
+        'solver-content': makeEl('solver-content'),
+        graphCanvas: makeEl('graphCanvas')
+    };
+
+    const winListeners = {};
+    const sb = {
+        console, Math, Number, String, Boolean, Array, Object, JSON, Date, RegExp, Error,
+        setTimeout, clearTimeout, setInterval, clearInterval,
+        requestAnimationFrame: (cb) => setTimeout(cb, 0),
+        addEventListener: (ev, cb) => { winListeners[ev] = winListeners[ev] || []; winListeners[ev].push(cb); },
+        dispatchEvent: () => {},
+        localStorage: {
+            getItem: (k) => (k in storage ? storage[k] : null),
+            setItem: (k, v) => { storage[k] = String(v); },
+            removeItem: (k) => { delete storage[k]; }
+        },
+        sessionStorage: { getItem: () => null, setItem: () => {} },
+        navigator: {
+            onLine: true,
+            vibrate: (ms) => { vibrateCount++; lastVibrateMs = ms; }
+        },
+        matchMedia: () => ({ matches: false, addEventListener: () => {} }),
+        MathCore: require(path.join(ROOT, 'js/math-core.js')),
+        VisualMathEditor,
+        I18n,
+        GuideBot: require(path.join(ROOT, 'js/guide-bot.js')),
+        VisualCharts: require(path.join(ROOT, 'js/visual-charts.js')),
+        StepSolver: require(path.join(ROOT, 'js/step-solver.js')),
+        document: {
+            documentElement: { classList: makeEl().classList, lang: 'az' },
+            body: makeEl('body'),
+            createElement: (tag) => makeEl(tag),
+            getElementById: (id) => els[id] || (els[id] = makeEl(id)),
+            querySelector: (sel) => {
+                if (sel === '.split-workspace-grid') return splitGrid;
+                if (sel === '.calc-display-chassis') return displayChassis;
+                return null;
+            },
+            querySelectorAll: () => [],
+            addEventListener: (ev, cb) => { docListeners[ev] = docListeners[ev] || []; docListeners[ev].push(cb); }
+        },
+        getComputedStyle: () => ({ getPropertyValue: () => '#4F46E5' })
+    };
+    sb.window = sb;
+    sb.self = sb;
+
+    vm.runInNewContext(appJs, sb, { filename: 'app.js' });
+    (docListeners.DOMContentLoaded || []).forEach(fn => fn());
+
+    // 1. Launch state: placeholder shown, rightWorkspaceCard hidden
+    assert.strictEqual(els.calcResult.classList.contains('is-placeholder'), true);
+    assert.strictEqual(els.calcResult.textContent, 'Bir riyazi misal daxil edin...');
+    assert.strictEqual(els.rightWorkspaceCard.classList.contains('hidden'), true, 'Həll Addımları must be hidden on launch');
+    assert.strictEqual(splitGrid.classList.contains('is-calc-full'), true);
+
+    // Language switch updates placeholder immediately when empty
+    storage.math_engine_az_lang = 'en';
+    I18n.setLanguage('en');
+    sb.refreshLocalizedUI();
+    assert.strictEqual(els.calcResult.textContent, 'Enter a math expression...');
+    storage.math_engine_az_lang = 'az';
+    I18n.setLanguage('az');
+    sb.refreshLocalizedUI();
+    assert.strictEqual(els.calcResult.textContent, 'Bir riyazi misal daxil edin...');
+
+    // 2. Typing keeps Həll Addımları hidden & removes placeholder
+    VisualMathEditor.clear();
+    sb.handleCalcButton('num', '4');
+    sb.handleCalcButton('op', '+');
+    sb.handleCalcButton('num', '5');
+    assert.strictEqual(els.calcResult.classList.contains('is-placeholder'), false, 'Placeholder must disappear on input');
+    assert.strictEqual(els.rightWorkspaceCard.classList.contains('hidden'), true, 'Həll Addımları must remain hidden while typing');
+
+    // 3. Pressing = evaluates and reveals Həll Addımları
+    sb.handleCalcButton('equals');
+    assert.strictEqual(els.calcResult.textContent, '9');
+    assert.strictEqual(els.rightWorkspaceCard.classList.contains('hidden'), false, 'Həll Addımları must reveal after =');
+    assert.strictEqual(splitGrid.classList.contains('is-calc-full'), false);
+
+    // 4. Pressing C hides Həll Addımları and restores placeholder
+    sb.handleCalcButton('allClear');
+    assert.strictEqual(els.rightWorkspaceCard.classList.contains('hidden'), true, 'Həll Addımları must hide on C');
+    assert.strictEqual(els.calcResult.classList.contains('is-placeholder'), true);
+
+    // 5. Haptics fallback & Capacitor Haptics plugin support
+    sb.triggerHaptic();
+    assert.ok(vibrateCount >= 1 && lastVibrateMs === 18, 'Fallback navigator.vibrate(18) must fire');
+    sb.Capacitor = { Plugins: { Haptics: { impact: () => { capImpactCalls++; return Promise.resolve(); } } } };
+    sb.triggerHaptic();
+    assert.strictEqual(capImpactCalls, 1, 'Capacitor Haptics.impact must be invoked when available');
+
+    // 6. Display swipe cursor navigation (18px horizontal threshold)
+    let leftCount = 0;
+    let rightCount = 0;
+    VisualMathEditor.navigateLeft = () => { leftCount++; };
+    VisualMathEditor.navigateRight = () => { rightCount++; };
+    displayChassis.dispatch('pointerdown', { pointerType: 'touch', clientX: 200, clientY: 50, target: displayChassis });
+    (winListeners.pointermove || []).forEach(fn => fn({ clientX: 160, clientY: 50 })); // -40px -> 2 left steps (lastStepX=164)
+    (winListeners.pointermove || []).forEach(fn => fn({ clientX: 185, clientY: 50 })); // +21px from 164 -> 1 right step
+    (winListeners.pointerup || []).forEach(fn => fn({}));
+    assert.strictEqual(leftCount, 2, 'Swipe left must move cursor left per 18px step');
+    assert.strictEqual(rightCount, 1, 'Swipe right must move cursor right per 18px step');
+});
+
 console.log(`\n========================================`);
 console.log(`Mobile v1.0.0 Summary: ${passed} / ${total} tests passed (${Math.round((passed / total) * 100)}%)`);
 console.log(`========================================\n`);

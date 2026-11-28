@@ -45,6 +45,7 @@
             angleModeTitle: "Bucaq vahidi: DEG / RAD",
             copyResult: "Nəticəni kopyala",
             copiedToast: "Kopyalandı!",
+            calcPlaceholder: "Bir riyazi misal daxil edin...",
 
             // Navigation & Math Editor Toolbar
             navLeft: "Sol yuva (←)",
@@ -355,6 +356,7 @@
             angleModeTitle: "Angle unit: DEG / RAD",
             copyResult: "Copy result",
             copiedToast: "Copied!",
+            calcPlaceholder: "Enter a math expression...",
 
             // Navigation & Math Editor Toolbar
             navLeft: "Left slot (←)",

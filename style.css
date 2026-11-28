@@ -450,18 +450,6 @@ button, input, select, textarea {
     flex: 1;
 }
 
-.mobile-top-version {
-    font-family: var(--font-mono);
-    font-size: 0.7rem;
-    font-weight: 700;
-    color: var(--accent);
-    background: var(--accent-glow);
-    border: 1px solid rgba(79, 70, 229, 0.25);
-    padding: 0.18rem 0.55rem;
-    border-radius: 9999px;
-    white-space: nowrap;
-}
-
 .mobile-sidebar-toggle {
     display: none;
     padding: 0.5rem;
@@ -496,10 +484,44 @@ button, input, select, textarea {
 
 /* ---------- SPLIT WORKSPACE GRID ARCHITECTURE ---------- */
 .split-workspace-grid {
+    --header-height: 48px;
     display: grid;
     grid-template-columns: repeat(12, minmax(0, 1fr));
     gap: 1.5rem;
     align-items: stretch;
+    flex: 1;
+}
+
+.split-workspace-grid.is-calc-full .left-panel-col {
+    grid-column: span 12 / span 12;
+}
+
+.split-workspace-grid.is-calc-full .right-panel-col {
+    display: none !important;
+}
+
+#sec-calculator.tab-section.active {
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+    min-height: calc(100dvh - var(--header-height, 64px));
+    padding-bottom: env(safe-area-inset-bottom, 12px);
+}
+
+#sec-calculator > .workspace-card {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+}
+
+#sec-calculator .calc-display-chassis {
+    flex: 1 1 auto;
+    min-height: 132px;
+    touch-action: pan-y;
+}
+
+#sec-calculator .calc-buttons-wrap {
+    margin-top: auto;
 }
 
 .left-panel-col {
@@ -670,6 +692,18 @@ button, input, select, textarea {
     line-height: 1.3;
 }
 
+.calc-result-text.is-placeholder {
+    opacity: 0.42;
+    font-size: 1rem;
+    font-weight: 400;
+    font-family: var(--font-ui);
+    letter-spacing: normal;
+    color: var(--text-sec);
+    pointer-events: none;
+    user-select: none;
+    -webkit-user-select: none;
+}
+
 .calc-result-text.is-error {
     font-size: 1.05rem;
     color: var(--danger);
@@ -766,7 +800,7 @@ button, input, select, textarea {
     -webkit-user-select: none;
     user-select: none;
     -webkit-touch-callout: none;
-    touch-action: manipulation;
+    touch-action: none;
 }
 
 .calc-key.has-longpress::after {
@@ -823,7 +857,8 @@ button, input, select, textarea {
 }
 
 .calc-popover-option:hover,
-.calc-popover-option:active {
+.calc-popover-option:active,
+.calc-popover-option.is-hovered {
     background: var(--primary-container);
     color: #FFFFFF;
     border-color: var(--primary-container);
@@ -1660,6 +1695,7 @@ select:focus, input:focus {
     }
 
     .split-workspace-grid {
+        --header-height: 68px;
         grid-template-columns: 1fr;
     }
 
