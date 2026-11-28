@@ -1,10 +1,10 @@
 /* ============================================================
-   ELMI KALKULYATOR — APP.JS (Mobile v1.2.0 — Capacitor Android Edition)
+   ELMI KALKULYATOR — APP.JS (Mobile v1.3.0 — Capacitor Android Edition)
    Bütün riyazi hesablamalar lokal olaraq MathCore mühərriki ilə icra olunur.
    Heç bir eval() və ya new Function() istifadə olunmur.
    ============================================================ */
 
-const APP_MOBILE_VERSION = '1.2.0';
+const APP_MOBILE_VERSION = '1.3.0';
 const GITHUB_RELEASES_API = 'https://api.github.com/repos/SabirliUgur/Math-Engine-AZ-Mobile/releases/latest';
 const GITHUB_RELEASES_URL = 'https://github.com/SabirliUgur/Math-Engine-AZ-Mobile/releases';
 
@@ -197,6 +197,21 @@ function applyTheme(isDark) {
         document.body.classList.remove('dark', 'dark-theme');
         document.body.classList.add('light-theme');
     }
+
+    // Sync native Android StatusBar icon contrast & background
+    try {
+        const statusBar = window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.StatusBar;
+        if (statusBar) {
+            if (typeof statusBar.setStyle === 'function') {
+                const p1 = statusBar.setStyle({ style: isDark ? 'DARK' : 'LIGHT' });
+                if (p1 && typeof p1.catch === 'function') p1.catch(() => {});
+            }
+            if (typeof statusBar.setBackgroundColor === 'function') {
+                const p2 = statusBar.setBackgroundColor({ color: isDark ? '#0B0F17' : '#F8FAFC' });
+                if (p2 && typeof p2.catch === 'function') p2.catch(() => {});
+            }
+        }
+    } catch (e) {}
 }
 
 function triggerHaptic() {
@@ -439,6 +454,8 @@ function updateVisualCard(tabId, subtabId) {
     const algebraContainer = document.getElementById('algebra-chart-container');
     const settingsContainer = document.getElementById('settings-info-container');
     const zoomControls = document.getElementById('graphZoomControls');
+    const solverShareBtn = document.getElementById('solverShareBtn');
+    if (solverShareBtn) solverShareBtn.classList.add('hidden');
 
     if (!visualTitle) return;
 
@@ -478,6 +495,7 @@ function updateVisualCard(tabId, subtabId) {
         visualSubtitle.textContent = window.I18n ? I18n.t('visualGraphSubtitle', '2D İnteraktiv Qrafik Müstəvisi') : '2D İnteraktiv Qrafik Müstəvisi';
         if (canvasContainer) canvasContainer.classList.remove('hidden');
         if (zoomControls) zoomControls.style.display = 'flex';
+        if (solverShareBtn) solverShareBtn.classList.add('hidden');
         const limitExpr = document.getElementById('limitFunc')?.value.trim();
         const derivExpr = document.getElementById('derivFunc')?.value.trim();
         const intExpr = document.getElementById('intFunc')?.value.trim();
@@ -601,6 +619,8 @@ function updateSolverOrGraph(expr) {
     const algebraContainer = document.getElementById('algebra-chart-container');
     const settingsContainer = document.getElementById('settings-info-container');
     const zoomControls = document.getElementById('graphZoomControls');
+    const solverShareBtn = document.getElementById('solverShareBtn');
+    if (solverShareBtn) solverShareBtn.classList.add('hidden');
 
     [gridContainer, geoContainer, statsContainer, algebraContainer, settingsContainer].forEach(el => {
         if (el) el.classList.add('hidden');
@@ -620,6 +640,7 @@ function updateSolverOrGraph(expr) {
         if (solverContainer) solverContainer.classList.add('hidden');
         if (canvasContainer) canvasContainer.classList.remove('hidden');
         if (zoomControls) zoomControls.style.display = 'flex';
+        if (solverShareBtn) solverShareBtn.classList.add('hidden');
 
         if (visualTitle) visualTitle.textContent = (window.I18n ? I18n.t('visualTitle') : 'Vizual Model və Qrafik');
         if (visualSubtitle) visualSubtitle.textContent = (window.I18n ? I18n.t('visualGraphSubtitle') : '2D İnteraktiv Qrafik Müstəvisi');
@@ -641,6 +662,7 @@ function updateSolverOrGraph(expr) {
             if (rightCard) rightCard.classList.add('hidden');
             if (canvasContainer) canvasContainer.classList.add('hidden');
             if (zoomControls) zoomControls.style.display = 'none';
+            if (solverShareBtn) solverShareBtn.classList.add('hidden');
             renderSolutionSteps({ empty: true });
             return;
         }
@@ -650,6 +672,7 @@ function updateSolverOrGraph(expr) {
         if (canvasContainer) canvasContainer.classList.add('hidden');
         if (solverContainer) solverContainer.classList.remove('hidden');
         if (zoomControls) zoomControls.style.display = 'none';
+        if (solverShareBtn) solverShareBtn.classList.remove('hidden');
 
         if (visualTitle) visualTitle.textContent = (window.I18n ? I18n.t('solverTitle') : 'Həll Addımları');
         if (visualSubtitle) visualSubtitle.textContent = (window.I18n ? I18n.t('solverSubtitle') : 'Addım-addım riyazi izahat');
@@ -658,18 +681,22 @@ function updateSolverOrGraph(expr) {
     }
 }
 
+let lastSolvedSolutionData = null;
+
 function renderSolutionSteps(data) {
     const emptyEl = document.getElementById('solver-empty');
     const contentEl = document.getElementById('solver-content');
     if (!emptyEl || !contentEl) return;
 
     if (!data || data.empty || (!data.steps && !data.error)) {
+        lastSolvedSolutionData = null;
         emptyEl.classList.remove('hidden');
         contentEl.classList.add('hidden');
         contentEl.innerHTML = '';
         return;
     }
 
+    lastSolvedSolutionData = data;
     emptyEl.classList.add('hidden');
     contentEl.classList.remove('hidden');
 
@@ -868,6 +895,212 @@ function initStepDeckCarousel(totalCards) {
     updateDeckView(false);
 }
 
+async function sharePngDataUrl(dataUrl, fileName, titleText) {
+    if (!dataUrl) return;
+    const base64 = dataUrl.replace(/^data:image\/png;base64,/, '');
+    const capPlugins = window.Capacitor && window.Capacitor.Plugins;
+
+    if (capPlugins && capPlugins.Filesystem && typeof capPlugins.Filesystem.writeFile === 'function' &&
+        capPlugins.Share && typeof capPlugins.Share.share === 'function') {
+        try {
+            await capPlugins.Filesystem.writeFile({
+                path: fileName,
+                data: base64,
+                directory: 'CACHE'
+            });
+            let fileUri = null;
+            if (typeof capPlugins.Filesystem.getUri === 'function') {
+                const uriRes = await capPlugins.Filesystem.getUri({
+                    path: fileName,
+                    directory: 'CACHE'
+                });
+                fileUri = uriRes && uriRes.uri ? uriRes.uri : null;
+            }
+            if (fileUri) {
+                await capPlugins.Share.share({
+                    title: titleText,
+                    text: titleText,
+                    url: fileUri,
+                    dialogTitle: titleText
+                });
+                return;
+            }
+        } catch (err) {
+            console.warn('Capacitor Share fallback:', err);
+        }
+    }
+
+    // Browser fallback: trigger PNG download
+    if (typeof document !== 'undefined') {
+        const a = document.createElement('a');
+        a.href = dataUrl;
+        a.download = fileName;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+    }
+}
+
+window.shareGraphImage = async function() {
+    triggerHaptic();
+    const canvas = document.getElementById('graphCanvas');
+    if (!canvas || !graphRenderState) return;
+
+    const isEn = isEnglish();
+    const isDark = document.body && document.body.classList.contains('dark-theme');
+    const bg = isDark ? '#0B0F17' : '#FFFFFF';
+    const cardBg = isDark ? '#162032' : '#F8FAFC';
+    const textCol = isDark ? '#F8FAFC' : '#0F172A';
+    const mutedCol = isDark ? '#94A3B8' : '#475569';
+    const accentCol = '#4F46E5';
+
+    const scale = 2;
+    const srcW = canvas.clientWidth || graphRenderState.w || 400;
+    const srcH = canvas.clientHeight || graphRenderState.h || 300;
+    const headerH = 74;
+    const footerH = 44;
+
+    const out = document.createElement('canvas');
+    out.width = srcW * scale;
+    out.height = (srcH + headerH + footerH) * scale;
+    const ctx = out.getContext('2d');
+    ctx.scale(scale, scale);
+
+    ctx.fillStyle = bg;
+    ctx.fillRect(0, 0, srcW, srcH + headerH + footerH);
+
+    // Header
+    ctx.fillStyle = cardBg;
+    ctx.fillRect(0, 0, srcW, headerH);
+    ctx.fillStyle = accentCol;
+    ctx.font = 'bold 14px Inter, sans-serif';
+    ctx.fillText('Math Engine AZ · 2D Qrafik', 16, 24);
+
+    const fnLabels = (graphRenderState.curves || []).map(c => `${c.label} = ${c.expr}`).join('   |   ');
+    ctx.fillStyle = textCol;
+    ctx.font = '600 12px JetBrains Mono, monospace';
+    ctx.fillText(fnLabels.slice(0, 62), 16, 46);
+
+    const poiSummary = [];
+    if (graphRenderState.roots && graphRenderState.roots.length > 0) {
+        poiSummary.push(`${isEn ? 'Roots' : 'Köklər'}: ${graphRenderState.roots.slice(0, 3).map(r => `(${formatAxis(r.x)},0)`).join(', ')}`);
+    }
+    if (graphRenderState.intersections && graphRenderState.intersections.length > 0) {
+        poiSummary.push(`${isEn ? 'Int' : 'Kəs'}: ${graphRenderState.intersections.slice(0, 2).map(p => `(${formatAxis(p.x)},${formatAxis(p.y)})`).join(', ')}`);
+    }
+    ctx.fillStyle = mutedCol;
+    ctx.font = '11px JetBrains Mono, monospace';
+    ctx.fillText(poiSummary.join('  •  ').slice(0, 68), 16, 64);
+
+    // Graph Canvas
+    ctx.drawImage(canvas, 0, headerH, srcW, srcH);
+
+    // Footer
+    ctx.fillStyle = cardBg;
+    ctx.fillRect(0, headerH + srcH, srcW, footerH);
+    ctx.fillStyle = mutedCol;
+    ctx.font = '11px Inter, sans-serif';
+    ctx.fillText(`Math-Engine-AZ-Mobile v${APP_MOBILE_VERSION}`, 16, headerH + srcH + 26);
+
+    await sharePngDataUrl(
+        out.toDataURL('image/png'),
+        'math-engine-graph.png',
+        isEn ? 'Math Engine AZ — Graph' : 'Math Engine AZ — Qrafik'
+    );
+};
+
+function stripHtmlToUnicode(str) {
+    return String(str || '')
+        .replace(/<[^>]+>/g, ' ')
+        .replace(/\s+/g, ' ')
+        .trim();
+}
+
+window.shareSolutionImage = async function() {
+    triggerHaptic();
+    if (!lastSolvedSolutionData) return;
+
+    const isEn = isEnglish();
+    const isDark = document.body && document.body.classList.contains('dark-theme');
+    const bg = isDark ? '#0B0F17' : '#F8FAFC';
+    const cardBg = isDark ? '#162032' : '#FFFFFF';
+    const borderCol = isDark ? '#334155' : '#E2E8F0';
+    const textCol = isDark ? '#F8FAFC' : '#0F172A';
+    const mutedCol = isDark ? '#94A3B8' : '#475569';
+    const accentCol = '#4F46E5';
+
+    const steps = Array.isArray(lastSolvedSolutionData.steps) ? lastSolvedSolutionData.steps : [];
+    const W = 440;
+    const stepH = 74;
+    const H = 150 + steps.length * stepH + 64;
+    const scale = 2;
+
+    const out = document.createElement('canvas');
+    out.width = W * scale;
+    out.height = H * scale;
+    const ctx = out.getContext('2d');
+    ctx.scale(scale, scale);
+
+    ctx.fillStyle = bg;
+    ctx.fillRect(0, 0, W, H);
+
+    // Branded Header
+    ctx.fillStyle = accentCol;
+    ctx.fillRect(0, 0, W, 56);
+    ctx.fillStyle = '#FFFFFF';
+    ctx.font = 'bold 16px Inter, sans-serif';
+    ctx.fillText(`Math Engine AZ · ${isEn ? 'Solution Steps' : 'Həll Addımları'}`, 20, 34);
+
+    // Expression Box
+    ctx.fillStyle = cardBg;
+    ctx.strokeStyle = borderCol;
+    ctx.lineWidth = 1;
+    ctx.fillRect(16, 72, W - 32, 54);
+    ctx.strokeRect(16, 72, W - 32, 54);
+
+    ctx.fillStyle = mutedCol;
+    ctx.font = '600 11px Inter, sans-serif';
+    ctx.fillText(isEn ? 'EXPRESSION' : 'İFADƏ', 28, 90);
+    ctx.fillStyle = textCol;
+    ctx.font = 'bold 15px JetBrains Mono, monospace';
+    const exprText = String(lastSolvedSolutionData.expression || '').slice(0, 42);
+    ctx.fillText(exprText, 28, 113);
+
+    // Steps
+    let y = 142;
+    steps.forEach((step, idx) => {
+        ctx.fillStyle = cardBg;
+        ctx.strokeStyle = borderCol;
+        ctx.fillRect(16, y, W - 32, stepH - 10);
+        ctx.strokeRect(16, y, W - 32, stepH - 10);
+
+        ctx.fillStyle = accentCol;
+        ctx.font = 'bold 11px Inter, sans-serif';
+        ctx.fillText(`${isEn ? 'STEP' : 'ADDIM'} ${idx + 1} · ${String(step.title || '').slice(0, 36)}`, 28, y + 20);
+
+        ctx.fillStyle = textCol;
+        ctx.font = '600 13px JetBrains Mono, monospace';
+        const formula = stripHtmlToUnicode(step.formula || step.explanation || '').slice(0, 44);
+        ctx.fillText(formula, 28, y + 44);
+
+        y += stepH;
+    });
+
+    // Final Result Pill
+    const resStr = lastSolvedSolutionData.finalResult !== undefined ? String(lastSolvedSolutionData.finalResult) : '';
+    ctx.fillStyle = accentCol;
+    ctx.fillRect(16, y + 4, W - 32, 42);
+    ctx.fillStyle = '#FFFFFF';
+    ctx.font = 'bold 15px JetBrains Mono, monospace';
+    ctx.fillText(`${isEn ? 'Result' : 'Nəticə'}: ${resStr}`, 28, y + 30);
+
+    await sharePngDataUrl(
+        out.toDataURL('image/png'),
+        'math-engine-solution.png',
+        isEn ? 'Math Engine AZ — Solution' : 'Math Engine AZ — Həll Addımları'
+    );
+};
+
 window.toggleStepSubsteps = function(btn) {
     if (!btn) return;
     const body = btn.nextElementSibling;
@@ -972,7 +1205,7 @@ window.checkAndroidReleaseUpdate = async function() {
 
         if (res.status === 404) {
             statusEl.classList.add('is-success');
-            statusEl.textContent = tr('updateNoRelease', isEn ? 'No GitHub .apk releases published yet — running Mobile v1.2.0.' : 'Hələ GitHub .apk buraxılışı dərc olunmayıb — Mobile v1.2.0 aktivdir.');
+            statusEl.textContent = tr('updateNoRelease', isEn ? 'No GitHub .apk releases published yet — running Mobile v1.3.0.' : 'Hələ GitHub .apk buraxılışı dərc olunmayıb — Mobile v1.3.0 aktivdir.');
             return;
         }
         if (!res.ok) {
@@ -989,7 +1222,7 @@ window.checkAndroidReleaseUpdate = async function() {
         if (cmp > 0) {
             const downloadUrl = (apkAsset && apkAsset.browser_download_url) || data.html_url || GITHUB_RELEASES_URL;
             const label = tr('updateAvailable', isEn ? 'New version available:' : 'Yeni versiya mövcuddur:');
-            const dlLabel = tr('updateDownloadApk', isEn ? 'Download & Install APK' : 'APK Yüklə və Quraşdır');
+            const dlLabel = tr('updateDownloadApk', isEn ? 'Update Now' : 'İndi Yenilə');
 
             statusEl.classList.add('is-update');
             if (apkAsset && apkAsset.browser_download_url) {
@@ -1012,7 +1245,7 @@ window.checkAndroidReleaseUpdate = async function() {
             }
         } else {
             statusEl.classList.add('is-success');
-            statusEl.textContent = tr('updateLatest', isEn ? 'You are on the latest release (Mobile v1.2.0).' : 'Ən son versiyadan istifadə edirsiniz (Mobile v1.2.0).');
+            statusEl.textContent = tr('updateLatest', isEn ? 'You are on the latest release (Mobile v1.3.0).' : 'Ən son versiyadan istifadə edirsiniz (Mobile v1.3.0).');
         }
     } catch (err) {
         statusEl.classList.add('is-error');
@@ -1042,25 +1275,19 @@ window.startInAppApkUpdate = async function(downloadUrl, tagName = '', expectedS
     const cancelBtn = document.getElementById('otaCancelBtn');
     const isEn = isEnglish();
 
-    if (!modal) {
-        window.open(downloadUrl, '_blank', 'noopener,noreferrer');
-        return;
-    }
+    if (!modal) return;
 
     const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
     let cancelled = false;
+    let progressHandle = null;
 
     const closeModal = () => {
+        if (progressHandle && typeof progressHandle.remove === 'function') {
+            progressHandle.remove();
+            progressHandle = null;
+        }
         modal.classList.add('hidden');
     };
-
-    if (cancelBtn) {
-        cancelBtn.onclick = () => {
-            cancelled = true;
-            if (controller) controller.abort();
-            closeModal();
-        };
-    }
 
     if (subEl) subEl.textContent = tagName ? `${isEn ? 'Version' : 'Versiya'}: ${tagName}` : '';
     if (barEl) barEl.style.width = '0%';
@@ -1068,6 +1295,65 @@ window.startInAppApkUpdate = async function(downloadUrl, tagName = '', expectedS
     if (bytesEl) bytesEl.textContent = '0.00 MB';
     if (statusTextEl) statusTextEl.textContent = isEn ? 'Downloading APK package...' : 'APK paketi yüklənir...';
     modal.classList.remove('hidden');
+
+    const capPlugins = window.Capacitor && window.Capacitor.Plugins;
+    const apkUpdater = capPlugins && capPlugins.ApkUpdater;
+
+    if (cancelBtn) {
+        cancelBtn.onclick = () => {
+            cancelled = true;
+            if (apkUpdater && typeof apkUpdater.cancelDownload === 'function') {
+                apkUpdater.cancelDownload().catch(() => {});
+            }
+            if (controller) controller.abort();
+            closeModal();
+        };
+    }
+
+    // Native Android Zero-Browser OTA via ApkUpdaterPlugin.downloadAndInstall
+    if (apkUpdater && typeof apkUpdater.downloadAndInstall === 'function') {
+        try {
+            if (typeof apkUpdater.addListener === 'function') {
+                progressHandle = await apkUpdater.addListener('downloadProgress', (info) => {
+                    if (cancelled || !info) return;
+                    const pct = Math.min(100, Math.max(0, Number(info.percent) || 0));
+                    const dlBytes = Number(info.downloadedBytes) || 0;
+                    const totBytes = Number(info.totalBytes) || expectedSize || 0;
+                    const mbLoaded = (dlBytes / (1024 * 1024)).toFixed(2);
+                    const mbTotal = totBytes > 0 ? (totBytes / (1024 * 1024)).toFixed(2) : null;
+                    if (barEl) barEl.style.width = `${pct}%`;
+                    if (pctEl) pctEl.textContent = `${pct}%`;
+                    if (bytesEl) bytesEl.textContent = mbTotal ? `${mbLoaded} / ${mbTotal} MB` : `${mbLoaded} MB`;
+                });
+            }
+
+            const result = await apkUpdater.downloadAndInstall({
+                url: downloadUrl,
+                fileName: 'math-engine-update.apk',
+                expectedSize: Number(expectedSize) || 0
+            });
+
+            if (cancelled) return;
+            if (result && result.awaitingPermission) {
+                if (statusTextEl) {
+                    statusTextEl.textContent = isEn
+                        ? 'Allow "Install unknown apps" permission; installation will resume automatically.'
+                        : '"Naməlum tətbiqləri quraşdır" icazəsini aktiv edin; quraşdırma avtomatik davam edəcək.';
+                }
+                return;
+            }
+            closeModal();
+            return;
+        } catch (err) {
+            if (cancelled) return;
+            if (statusTextEl) {
+                statusTextEl.textContent = isEn
+                    ? `Update failed: ${err.message || 'Unknown error'}`
+                    : `Yeniləmə xətası: ${err.message || 'Naməlum xəta'}`;
+            }
+            return;
+        }
+    }
 
     try {
         const res = await fetch(downloadUrl, { signal: controller ? controller.signal : undefined });

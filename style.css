@@ -136,11 +136,50 @@ html.dark, body.dark-theme {
     --shadow-lg: 0 12px 30px rgba(0, 0, 0, 0.6);
 }
 
-/* ---------- BASE RESET ---------- */
+/* ---------- BASE RESET & WEBVIEW PERFORMANCE LOCK ---------- */
 *, *::before, *::after {
     box-sizing: border-box;
     margin: 0;
     padding: 0;
+}
+
+html, body {
+    overscroll-behavior-y: none;
+    -webkit-text-size-adjust: 100%;
+    text-size-adjust: 100%;
+}
+
+button,
+.calc-key,
+.tab-btn,
+.sub-tab,
+.calc-popover-option,
+.step-deck-nav-btn {
+    touch-action: manipulation;
+}
+
+.solver-share-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.3rem;
+    padding: 0.32rem 0.65rem;
+    border-radius: 0.5rem;
+    border: 1px solid var(--border);
+    background: var(--bg-display);
+    color: var(--text-sec);
+    font-size: 0.75rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+}
+
+.solver-share-btn:hover {
+    border-color: var(--accent);
+    color: var(--accent);
+}
+
+.solver-share-btn.hidden {
+    display: none;
 }
 
 html, body {

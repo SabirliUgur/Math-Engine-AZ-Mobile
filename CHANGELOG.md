@@ -7,6 +7,21 @@ Format [Keep a Changelog](https://keepachangelog.com/az/1.0.0/) standartına və
 
 ---
 
+## [Mobile v1.3.0] - 2026-11-28 — "Native Android Experience Pack: Offline PNG Share, WebView Performance Lock & Zero-Browser OTA"
+
+### 📤 Oflayn PNG İxracı & Doğma Paylaşım (`@capacitor/share` + `@capacitor/filesystem`)
+- **Qrafik Mərkəzi Paylaşımı**: `Qrafik` alətlər zolağına (normal və tam ekran) **Paylaş** düyməsi əlavə edildi; aktiv `<canvas>` funksiya adları və POI koordinatları ilə yüksək kontrastlı PNG-yə çevrilib `Directory.Cache` (`math-engine-graph.png`) üzərindən Android Share Sheet ilə paylaşılır.
+- **`Həll Addımları` Paylaşımı**: `Həll Addımları` başlığına **Paylaş** düyməsi əlavə edildi; `2x` HiDPI offscreen `<canvas>` üzərində Açıq/Tünd temaya uyğun brendli PNG kart (`math-engine-solution.png`) yaradılıb paylaşılır.
+
+### ⚡ WebView Performans Kilidi & Dinamik Status Bar Kontrastı
+- **Doğma Android WebView Erqonomikası**: `overscroll-behavior-y: none`, düymələrdə `touch-action: manipulation` və `-webkit-text-size-adjust: 100%` tətbiq edildi.
+- **Status Bar Sinxronizasiyası**: `@capacitor/status-bar` ilə tema dəyişdikdə status bar ikonları (`DARK`/`LIGHT`) və fon rəngi dinamik yenilənir.
+
+### 📦 Sıfır-Brauzer Doğma Android OTA Yeniləyici (`ApkUpdaterPlugin.java`)
+- **`ApkUpdaterPlugin.downloadAndInstall`**: Arxa plan `ExecutorService` axınında GitHub yönləndirmələrini (`301`/`302`) izləyərək `.apk`-nı `cache/math-engine-update.apk`-ya yükləyir, `downloadProgress` hadisələri ilə canlı `%` və MB göstərir, `canRequestPackageInstalls()` icazəsini yoxlayıb qayıdışda avtomatik `FileProvider` + `Intent.ACTION_VIEW` quraşdırıcısını açır (`versionCode 4`).
+
+---
+
 ## [Mobile v1.2.0] - 2026-11-28 — "Card-Deck Solution Steps, Editable N-th Root, Graph POI/Sliders & In-App OTA Installer"
 
 ### 🃏 Yığılı Kart Desti (`Həll Addımları`) & Böyüdülmüş Tipoqrafiya

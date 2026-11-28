@@ -1,13 +1,20 @@
-# 📱 Math-Engine-AZ-Mobile (`Mobile v1.2.0` — Standalone Android Application)
+# 📱 Math-Engine-AZ-Mobile (`Mobile v1.3.0` — Standalone Android Application)
 
 > [!IMPORTANT]
-> **Müstəqil Android Tətbiqi (`Math-Engine-AZ-Mobile`):** Layihə `v3.6.0` veb mərhələsindən tam müstəqil **Android tətbiqinə (`Mobile v1.2.0`)** keçid edib və [SabirliUgur/Math-Engine-AZ-Mobile](https://github.com/SabirliUgur/Math-Engine-AZ-Mobile) repozitoriyasında saxlanılır. Bütün riyazi mühərriklər (MathCore, VisualMathEditor, StepSolver, VisualCharts, GuideBot) 100% oflayn şəkildə **Capacitor** ilə paketlənir.
+> **Müstəqil Android Tətbiqi (`Math-Engine-AZ-Mobile`):** Layihə `v3.6.0` veb mərhələsindən tam müstəqil **Android tətbiqinə (`Mobile v1.3.0`)** keçid edib və [SabirliUgur/Math-Engine-AZ-Mobile](https://github.com/SabirliUgur/Math-Engine-AZ-Mobile) repozitoriyasında saxlanılır. Bütün riyazi mühərriklər (MathCore, VisualMathEditor, StepSolver, VisualCharts, GuideBot) 100% oflayn şəkildə **Capacitor** ilə paketlənir.
 
 Müasir mobil klaviatura (ağıllı mötərizələr, uzun basış menyuları, yuva naviqasiyası), Windows Calculator üslublu çoxfunksiyalı **Qrafik (`Graphing`)** mərkəzi (`Funksiyalar`, `Koordinatlar Metodu`, `Müstəvi Vektorları`), dinamik parametr slayderləri, **Labs** ayarları, səlis səhifə keçidləri və 100% oflayn riyazi hesablamalı ikidilli (`Azərbaycan / English`) **Android Riyazi Mühərriki**.
 
 [![Platforma](https://img.shields.io/badge/Platforma-Android%20(Capacitor)-3DDC84?style=for-the-badge&logo=android&logoColor=white)](capacitor.config.json)
-[![Versiya](https://img.shields.io/badge/Versiya-Mobile%20v1.2.0-6366f1?style=for-the-badge)](CHANGELOG.md)
+[![Versiya](https://img.shields.io/badge/Versiya-Mobile%20v1.3.0-6366f1?style=for-the-badge)](CHANGELOG.md)
 [![Lisenziya](https://img.shields.io/badge/Lisenziya-MIT-green?style=for-the-badge)](LICENSE)
+
+---
+
+## ✨ Mobile v1.3.0 Yenilikləri
+- **Oflayn PNG İxracı & Doğma Paylaşım**: `Qrafik` və `Həll Addımları` bölmələrindən bir toxunuşla `2x` HiDPI PNG şəkil ixracı (`Directory.Cache`) və `@capacitor/share` ilə Android Paylaşım pəncərəsi.
+- **WebView Performans Kilidi & Dinamik Status Bar**: `overscroll-behavior-y: none`, `touch-action: manipulation`, `text-size-adjust: 100%` və Açıq/Tünd temaya uyğun `@capacitor/status-bar` sinxronizasiyası.
+- **Sıfır-Brauzer Doğma OTA Yeniləyici (`ApkUpdaterPlugin.java`)**: `HttpURLConnection` ilə canlı `%`/MB proqresli arxa plan `.apk` yükləməsi, avtomatik `REQUEST_INSTALL_PACKAGES` icazə bərpası və `FileProvider` quraşdırıcısı (`versionCode 4`).
 
 ---
 

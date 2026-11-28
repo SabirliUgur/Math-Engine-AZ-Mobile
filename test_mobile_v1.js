@@ -247,32 +247,32 @@ it('Smooth page transitions and mobile safe-area rules exist in CSS & HTML', () 
 // -------------------------------------------------------------
 console.log('\n[5] Capacitor Config & Mobile v1.0.0 Metadata');
 
-it('package.json & capacitor.config.json match Mobile v1.2.0 Android specs', () => {
+it('package.json & capacitor.config.json match Mobile v1.3.0 Android specs', () => {
     const pkg = JSON.parse(fs.readFileSync(path.join(ROOT, 'package.json'), 'utf8'));
     const cap = JSON.parse(fs.readFileSync(path.join(ROOT, 'capacitor.config.json'), 'utf8'));
-    assert.strictEqual(pkg.version, '1.2.0');
+    assert.strictEqual(pkg.version, '1.3.0');
     assert.strictEqual(cap.appId, 'com.sabirliugur.mathengineaz');
     assert.strictEqual(cap.appName, 'Math Engine AZ');
     assert.strictEqual(cap.webDir, 'www');
     assert.ok(fs.existsSync(path.join(ROOT, 'scripts/build-www.js')), 'scripts/build-www.js must exist');
 });
 
-it('Version metadata across index.html, i18n.js, README.md, CHANGELOG.md reflects Mobile v1.2.0 & Update Checker targets Math-Engine-AZ-Mobile', () => {
+it('Version metadata across index.html, i18n.js, README.md, CHANGELOG.md reflects Mobile v1.3.0 & Update Checker targets Math-Engine-AZ-Mobile', () => {
     const readme = fs.readFileSync(path.join(ROOT, 'README.md'), 'utf8');
     const changelog = fs.readFileSync(path.join(ROOT, 'CHANGELOG.md'), 'utf8');
     const pkg = JSON.parse(fs.readFileSync(path.join(ROOT, 'package.json'), 'utf8'));
-    assert.ok(html.includes('Mobile v1.2.0'), 'index.html should show Mobile v1.2.0');
+    assert.ok(html.includes('Mobile v1.3.0'), 'index.html should show Mobile v1.3.0');
     assert.ok(html.includes('id="checkUpdateBtn"') && appJs.includes('checkAndroidReleaseUpdate'), 'GitHub Release checker must be present');
-    assert.ok(appJs.includes("const APP_MOBILE_VERSION = '1.2.0'"), 'APP_MOBILE_VERSION must be 1.2.0');
+    assert.ok(appJs.includes("const APP_MOBILE_VERSION = '1.3.0'"), 'APP_MOBILE_VERSION must be 1.3.0');
     assert.ok(appJs.includes('https://api.github.com/repos/SabirliUgur/Math-Engine-AZ-Mobile/releases/latest'), 'Update API must point to Math-Engine-AZ-Mobile');
     assert.ok(appJs.includes('https://github.com/SabirliUgur/Math-Engine-AZ-Mobile/releases'), 'Releases URL must point to Math-Engine-AZ-Mobile');
     assert.ok(!appJs.includes('repos/SabirliUgur/Math-Engine-AZ/releases'), 'Old web repo release endpoint must not be referenced');
     assert.strictEqual(pkg.repository.url, 'git+https://github.com/SabirliUgur/Math-Engine-AZ-Mobile.git');
     assert.ok(!html.includes('class="settings-info-title"') && !html.includes('class="settings-info-desc"'), 'Duplicate inner Sistem Məlumatı heading/subtitle must be removed');
-    assert.ok(I18n.TRANSLATIONS.az.appVersionVal.includes('Mobile v1.2.0'));
-    assert.ok(I18n.TRANSLATIONS.en.appVersionVal.includes('Mobile v1.2.0'));
-    assert.ok(readme.includes('Mobile v1.2.0') && readme.includes('SabirliUgur/Math-Engine-AZ-Mobile'));
-    assert.ok(changelog.includes('Mobile v1.2.0'));
+    assert.ok(I18n.TRANSLATIONS.az.appVersionVal.includes('Mobile v1.3.0'));
+    assert.ok(I18n.TRANSLATIONS.en.appVersionVal.includes('Mobile v1.3.0'));
+    assert.ok(readme.includes('Mobile v1.3.0') && readme.includes('SabirliUgur/Math-Engine-AZ-Mobile'));
+    assert.ok(changelog.includes('Mobile v1.3.0'));
 });
 
 it('Capacitor android/ project is initialized with com.sabirliugur.mathengineaz and synced www assets', () => {
@@ -280,8 +280,8 @@ it('Capacitor android/ project is initialized with com.sabirliugur.mathengineaz 
     const strings = fs.readFileSync(path.join(ROOT, 'android/app/src/main/res/values/strings.xml'), 'utf8');
     const manifest = fs.readFileSync(path.join(ROOT, 'android/app/src/main/AndroidManifest.xml'), 'utf8');
     assert.ok(gradle.includes('applicationId "com.sabirliugur.mathengineaz"'));
-    assert.ok(gradle.includes('versionCode 3'));
-    assert.ok(gradle.includes('versionName "1.2.0"'));
+    assert.ok(gradle.includes('versionCode 4'));
+    assert.ok(gradle.includes('versionName "1.3.0"'));
     assert.ok(strings.includes('<string name="app_name">Math Engine AZ</string>'));
     assert.ok(manifest.includes('android:windowSoftInputMode="adjustResize"'));
     assert.ok(fs.existsSync(path.join(ROOT, 'android/app/src/main/assets/public/index.html')), 'Synced public/index.html must exist in Android assets');
@@ -901,6 +901,40 @@ it('In-App OTA APK Downloader & Native Android Installer (ApkInstallerPlugin) ar
     assert.ok(fs.existsSync(pluginPath), 'ApkInstallerPlugin.java must exist');
     assert.ok(mainAct.includes('registerPlugin(ApkInstallerPlugin.class)'), 'MainActivity.java must register ApkInstallerPlugin');
     assert.ok(html.includes('id="otaUpdateModal"') && appJs.includes('startInAppApkUpdate'), 'In-app OTA update modal & streaming downloader must exist');
+});
+
+// -----------------------------------------------------------------------------
+// 10. Mobile v1.3.0: Offline PNG Share, WebView Lock, StatusBar & ApkUpdaterPlugin
+// -----------------------------------------------------------------------------
+console.log('\n[10] Mobile v1.3.0: Offline PNG Share, WebView Lock, StatusBar & ApkUpdaterPlugin');
+
+it('Offline PNG Share buttons and Capacitor Share/Filesystem integration are wired', () => {
+    const pkg = JSON.parse(fs.readFileSync(path.join(ROOT, 'package.json'), 'utf8'));
+    assert.ok(pkg.dependencies['@capacitor/share'], '@capacitor/share must be in package.json');
+    assert.ok(pkg.dependencies['@capacitor/filesystem'], '@capacitor/filesystem must be in package.json');
+    assert.ok(html.includes('id="graphShareBtn"') && html.includes('id="solverShareBtn"'), 'Share buttons must exist for Graph and Solution Steps');
+    assert.ok(appJs.includes('shareGraphImage') && appJs.includes('shareSolutionImage') && appJs.includes('math-engine-graph.png') && appJs.includes('math-engine-solution.png'), 'PNG share helpers must exist in app.js');
+});
+
+it('WebView performance lock CSS and dynamic StatusBar contrast sync are configured', () => {
+    assert.ok(css.includes('overscroll-behavior-y: none'), 'overscroll-behavior-y: none must be set');
+    assert.ok(css.includes('touch-action: manipulation'), 'touch-action: manipulation must be set on interactive buttons');
+    assert.ok(css.includes('-webkit-text-size-adjust: 100%') && css.includes('text-size-adjust: 100%'), 'text-size-adjust: 100% must be set');
+    assert.ok(appJs.includes('StatusBar') && appJs.includes('setStyle'), 'applyTheme must sync Capacitor StatusBar style');
+});
+
+it('Native ApkUpdaterPlugin.java, file_paths.xml & zero-browser OTA flow are configured', () => {
+    const updaterPath = path.join(ROOT, 'android/app/src/main/java/com/sabirliugur/mathengineaz/ApkUpdaterPlugin.java');
+    const mainAct = fs.readFileSync(path.join(ROOT, 'android/app/src/main/java/com/sabirliugur/mathengineaz/MainActivity.java'), 'utf8');
+    const filePaths = fs.readFileSync(path.join(ROOT, 'android/app/src/main/res/xml/file_paths.xml'), 'utf8');
+    const manifest = fs.readFileSync(path.join(ROOT, 'android/app/src/main/AndroidManifest.xml'), 'utf8');
+    assert.ok(fs.existsSync(updaterPath), 'ApkUpdaterPlugin.java must exist');
+    const updaterSrc = fs.readFileSync(updaterPath, 'utf8');
+    assert.ok(updaterSrc.includes('downloadAndInstall') && updaterSrc.includes('downloadProgress') && updaterSrc.includes('canRequestPackageInstalls'), 'ApkUpdaterPlugin must implement downloadAndInstall, downloadProgress, and permission check');
+    assert.ok(mainAct.includes('registerPlugin(ApkUpdaterPlugin.class)'), 'MainActivity.java must register ApkUpdaterPlugin');
+    assert.ok(filePaths.includes('<cache-path name="apk_cache" path="." />'), 'file_paths.xml must declare apk_cache');
+    assert.ok(manifest.includes('android.permission.REQUEST_INSTALL_PACKAGES'), 'AndroidManifest.xml must declare REQUEST_INSTALL_PACKAGES');
+    assert.ok(appJs.includes('apkUpdater.downloadAndInstall'), 'app.js must wire ApkUpdater.downloadAndInstall');
 });
 
 console.log(`\n========================================`);
