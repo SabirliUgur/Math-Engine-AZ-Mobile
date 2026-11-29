@@ -1,5 +1,5 @@
 /**
- * i18n Translation Engine for Math Engine AZ (Mobile v1.0.0)
+ * i18n Translation Engine for Math Engine AZ (Mobile v1.7.1)
  * Zero-dependency bilingual support: Azerbaijani ('az') & English ('en')
  */
 

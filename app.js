@@ -1,5 +1,5 @@
 /* ============================================================
-   ELMI KALKULYATOR — APP.JS (Mobile v1.7.0 — Capacitor Android Edition)
+   ELMI KALKULYATOR — APP.JS (Mobile v1.7.1 — Capacitor Android Edition)
    Bütün riyazi hesablamalar lokal olaraq MathCore mühərriki ilə icra olunur.
    Heç bir eval() və ya new Function() istifadə olunmur.
    ============================================================ */
@@ -1225,7 +1225,7 @@ window.checkAndroidReleaseUpdate = async function() {
 
         if (res.status === 404) {
             statusEl.classList.add('is-success');
-            statusEl.textContent = tr('updateNoRelease', isEn ? 'No GitHub .apk releases published yet — running Mobile v1.7.0.' : 'Hələ GitHub .apk buraxılışı dərc olunmayıb — Mobile v1.7.0 aktivdir.');
+            statusEl.textContent = tr('updateNoRelease', isEn ? 'No GitHub .apk releases published yet — running Mobile v1.7.1' : 'Hələ GitHub .apk buraxılışı dərc olunmayıb — Mobile v1.7.1 aktivdir.');
             return;
         }
         if (!res.ok) {
