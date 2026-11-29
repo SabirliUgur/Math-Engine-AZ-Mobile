@@ -1,10 +1,10 @@
 /* ============================================================
-   ELMI KALKULYATOR — APP.JS (Mobile v1.7.2 — Capacitor Android Edition)
+   ELMI KALKULYATOR — APP.JS (Mobile v1.7.3 — Capacitor Android Edition)
    Bütün riyazi hesablamalar lokal olaraq MathCore mühərriki ilə icra olunur.
    Heç bir eval() və ya new Function() istifadə olunmur.
    ============================================================ */
 
-const APP_MOBILE_VERSION = '1.7.2';
+const APP_MOBILE_VERSION = '1.7.3';
 const GITHUB_RELEASES_API = 'https://api.github.com/repos/SabirliUgur/Math-Engine-AZ-Mobile/releases/latest';
 const GITHUB_RELEASES_URL = 'https://github.com/SabirliUgur/Math-Engine-AZ-Mobile/releases';
 
@@ -298,6 +298,21 @@ function activateTab(tabId) {
     if (graphOptPop) graphOptPop.classList.add('hidden');
     if (graphOptBtn) graphOptBtn.setAttribute('aria-expanded', 'false');
 
+    const isSubpage = tabId !== 'calculator';
+    document.body.classList.toggle('is-subpage', isSubpage);
+    const mainWs = document.querySelector('.main-workspace');
+    if (mainWs) mainWs.classList.toggle('is-subpage', isSubpage);
+    const subTitleEl = document.getElementById('mobileSubpageTitle');
+    if (subTitleEl) {
+        if (isSubpage) {
+            const activeBtn = document.querySelector(`.tab-btn[data-tab="${tabId}"]`);
+            const labelSpan = activeBtn ? (activeBtn.querySelector('span[data-i18n]') || activeBtn.querySelector('span:last-child')) : null;
+            subTitleEl.textContent = labelSpan ? labelSpan.textContent.trim() : '';
+        } else {
+            subTitleEl.textContent = '';
+        }
+    }
+
     const splitGrid = document.querySelector('.split-workspace-grid');
     const rightCard = document.getElementById('rightWorkspaceCard');
     if (tabId === 'formulas') {
@@ -387,6 +402,15 @@ function refreshLocalizedUI() {
 
     // 2. Refresh history list & section badges
     renderHistory();
+    const curTabId = document.querySelector('.tab-btn.active')?.dataset.tab;
+    if (curTabId && curTabId !== 'calculator') {
+        const subTitleEl = document.getElementById('mobileSubpageTitle');
+        if (subTitleEl) {
+            const activeBtn = document.querySelector(`.tab-btn[data-tab="${curTabId}"]`);
+            const labelSpan = activeBtn ? (activeBtn.querySelector('span[data-i18n]') || activeBtn.querySelector('span:last-child')) : null;
+            subTitleEl.textContent = labelSpan ? labelSpan.textContent.trim() : '';
+        }
+    }
     if (typeof updateWorksheetToolbarUI === 'function') {
         updateWorksheetToolbarUI();
     }
@@ -1226,7 +1250,7 @@ window.checkAndroidReleaseUpdate = async function() {
 
         if (res.status === 404) {
             statusEl.classList.add('is-success');
-            statusEl.textContent = tr('updateNoRelease', isEn ? 'No GitHub .apk releases published yet — running Mobile v1.7.2' : 'Hələ GitHub .apk buraxılışı dərc olunmayıb — Mobile v1.7.2 aktivdir.');
+            statusEl.textContent = tr('updateNoRelease', isEn ? 'No GitHub .apk releases published yet — running Mobile v1.7.3' : 'Hələ GitHub .apk buraxılışı dərc olunmayıb — Mobile v1.7.3 aktivdir.');
             return;
         }
         if (!res.ok) {
@@ -1266,7 +1290,7 @@ window.checkAndroidReleaseUpdate = async function() {
             }
         } else {
             statusEl.classList.add('is-success');
-            statusEl.textContent = tr('updateLatest', isEn ? 'You are using the latest version (Mobile v1.7.2).' : 'Ən son versiyadan istifadə edirsiniz (Mobile v1.7.2).');
+            statusEl.textContent = tr('updateLatest', isEn ? 'You are using the latest version (Mobile v1.7.3).' : 'Ən son versiyadan istifadə edirsiniz (Mobile v1.7.3).');
         }
     } catch (err) {
         statusEl.classList.add('is-error');

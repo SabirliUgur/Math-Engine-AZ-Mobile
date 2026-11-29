@@ -2261,6 +2261,76 @@ select:focus, input:focus {
         box-shadow: 0 4px 14px rgba(0, 0, 0, 0.12);
     }
 
+    .mobile-subpage-title {
+        display: none;
+        font-size: 1.05rem;
+        font-weight: 700;
+        color: var(--text);
+        letter-spacing: -0.01em;
+        margin-left: 0.75rem;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+
+    /* Subpages (Settings, Geometry, Algebra, etc.): Fixed frosted-glass blurred safe-area header */
+    body.is-subpage .workspace-top-bar,
+    .main-workspace.is-subpage .workspace-top-bar,
+    .main-workspace:has(.tab-section.active:not(#sec-calculator)) .workspace-top-bar {
+        display: flex;
+        position: fixed;
+        top: 0;
+        left: 0;
+        right: 0;
+        width: 100%;
+        height: calc(56px + env(safe-area-inset-top, 0px));
+        padding: env(safe-area-inset-top, 0px) calc(12px + env(safe-area-inset-right, 0px)) 0 calc(12px + env(safe-area-inset-left, 0px));
+        margin: 0;
+        align-items: center;
+        background: rgba(248, 250, 252, 0.88);
+        backdrop-filter: blur(16px);
+        -webkit-backdrop-filter: blur(16px);
+        border-bottom: 1px solid var(--border);
+        z-index: 40;
+        pointer-events: auto;
+        box-shadow: 0 2px 10px rgba(0, 0, 0, 0.04);
+    }
+
+    body.dark-theme.is-subpage .workspace-top-bar,
+    body.dark-theme .main-workspace.is-subpage .workspace-top-bar,
+    body.dark-theme .main-workspace:has(.tab-section.active:not(#sec-calculator)) .workspace-top-bar {
+        background: rgba(11, 15, 23, 0.88);
+    }
+
+    body.is-subpage .mobile-sidebar-toggle,
+    .main-workspace.is-subpage .mobile-sidebar-toggle,
+    .main-workspace:has(.tab-section.active:not(#sec-calculator)) .mobile-sidebar-toggle {
+        position: relative;
+        top: auto;
+        left: auto;
+        box-shadow: none;
+        background: var(--bg-card);
+        border: 1px solid var(--border);
+    }
+
+    body.is-subpage .mobile-subpage-title,
+    .main-workspace.is-subpage .mobile-subpage-title,
+    .main-workspace:has(.tab-section.active:not(#sec-calculator)) .mobile-subpage-title {
+        display: inline-block;
+    }
+
+    body.is-subpage .main-workspace,
+    .main-workspace.is-subpage,
+    .main-workspace:has(.tab-section.active:not(#sec-calculator)) {
+        padding-top: calc(64px + env(safe-area-inset-top, 0px));
+    }
+
+    body.is-subpage .card-header-flex,
+    .main-workspace.is-subpage .card-header-flex,
+    .main-workspace:has(.tab-section.active:not(#sec-calculator)) .card-header-flex {
+        padding-left: 0;
+    }
+
     .card-header-flex {
         padding-left: 52px;
     }
@@ -2290,6 +2360,12 @@ select:focus, input:focus {
 
     .main-workspace {
         padding: calc(0.35rem + env(safe-area-inset-top, 0px)) calc(0.75rem + env(safe-area-inset-right, 0px)) calc(1rem + env(safe-area-inset-bottom, 0px)) calc(0.75rem + env(safe-area-inset-left, 0px));
+    }
+
+    body.is-subpage .main-workspace,
+    .main-workspace.is-subpage,
+    .main-workspace:has(.tab-section.active:not(#sec-calculator)) {
+        padding-top: calc(64px + env(safe-area-inset-top, 0px));
     }
 
     .workspace-card {

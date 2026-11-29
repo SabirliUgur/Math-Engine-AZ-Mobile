@@ -464,6 +464,13 @@
     function formatHumanMath(expr) {
         if (!expr) return '';
         let s = String(expr);
+
+        function hasComplexMathOp(term) {
+            if (!term) return false;
+            const t = String(term).trim();
+            return /[+*\/×÷^]/.test(t) || /(?!^)[-]/.test(t);
+        }
+
         // Replace internal nthRoot(x, n) / nthroot(x, n) with crisp ⁿ√x notation
         s = s.replace(/\bnth\s*root\s*\(\s*([^,]+?)\s*,\s*([^)]+?)\s*\)/gi, (m, radicand, n) => {
             const cleanRad = radicand.trim();
@@ -478,18 +485,34 @@
         s = s.replace(/\babs\s*\(([^()]+)\)/gi, (m, inner) => `|${inner.trim()}|`);
 
         // Repeatedly strip serialized double & redundant fraction parentheses:
-        // e.g. "((√3) / (2))" -> "√3 / 2", "((sqrt(3)) / (2))" -> "√3 / 2"
+        // Preserves parentheses if numerator or denominator has complex operations (*, /, +, -)
+        // e.g. "((√3) / (2))" -> "√3 / 2", "((5) / (7 * 5))" -> "5 / (7 * 5)"
         let prev;
         do {
             prev = s;
-            // ((A) / (B)) -> A / B
-            s = s.replace(/\(\s*\(\s*([^()]+?)\s*\)\s*\/\s*\(\s*([^()]+?)\s*\)\s*\)/g, '$1 / $2');
-            // (A) / (B) -> A / B when A or B are simple tokens or radicals
-            s = s.replace(/\(\s*([a-zA-Z0-9.√∛|]+|√\([^()]+\)|∛\([^()]+\))\s*\)\s*\/\s*\(\s*([a-zA-Z0-9.√∛|]+)\s*\)/g, '$1 / $2');
+            // ((A) / (B)) -> A / B or A / (B) or (A) / B
+            s = s.replace(/\(\s*\(\s*([^()]+?)\s*\)\s*\/\s*\(\s*([^()]+?)\s*\)\s*\)/g, (m, a, b) => {
+                const cleanA = a.trim();
+                const cleanB = b.trim();
+                const partA = hasComplexMathOp(cleanA) ? `(${cleanA})` : cleanA;
+                const partB = hasComplexMathOp(cleanB) ? `(${cleanB})` : cleanB;
+                return `${partA} / ${partB}`;
+            });
+            // (A) / (B) -> A / B or A / (B) or (A) / B
+            s = s.replace(/\(\s*([^()]+?)\s*\)\s*\/\s*\(\s*([^()]+?)\s*\)/g, (m, a, b) => {
+                const cleanA = a.trim();
+                const cleanB = b.trim();
+                const partA = hasComplexMathOp(cleanA) ? `(${cleanA})` : cleanA;
+                const partB = hasComplexMathOp(cleanB) ? `(${cleanB})` : cleanB;
+                return `${partA} / ${partB}`;
+            });
             // (A) / B -> A / B
-            s = s.replace(/\(\s*([a-zA-Z0-9.√∛|]+|√\([^()]+\)|∛\([^()]+\))\s*\)\s*\/\s*([a-zA-Z0-9.√∛|]+)/g, '$1 / $2');
-            // A / (B) -> A / B
-            s = s.replace(/([a-zA-Z0-9.√∛|]+|√\([^()]+\)|∛\([^()]+\))\s*\/\s*\(\s*([a-zA-Z0-9.√∛|]+)\s*\)/g, '$1 / $2');
+            s = s.replace(/\(\s*([a-zA-Z0-9.√∛|]+)\s*\)\s*\/\s*([a-zA-Z0-9.√∛|]+)/g, '$1 / $2');
+            // A / (B) -> A / B (only if B is simple without complex ops)
+            s = s.replace(/([a-zA-Z0-9.√∛|]+)\s*\/\s*\(\s*([^()]+?)\s*\)/g, (m, a, b) => {
+                const cleanB = b.trim();
+                return hasComplexMathOp(cleanB) ? `${a} / (${cleanB})` : `${a} / ${cleanB}`;
+            });
             // Standalone numbers in parens: (5) -> 5
             s = s.replace(/(^|[^a-zA-Z0-9_])\(\s*([0-9.]+)\s*\)/g, '$1$2');
             // Double parens ((A)) -> (A)
@@ -1747,7 +1770,7 @@
                                 type: 'openCalc',
                                 label: isEn ? 'Open in Calculator' : 'Kalkulyatora Göndər',
                                 payload: {
-                                    expr: evalCandidate,
+                                    expr: formatHumanMath(evalCandidate),
                                     forceAngleMode: hasDegreeSymbol ? 'DEG' : null
                                 }
                             }

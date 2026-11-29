@@ -249,30 +249,30 @@ it('Smooth page transitions and mobile safe-area rules exist in CSS & HTML', () 
 // -------------------------------------------------------------
 console.log('\n[5] Capacitor Config & Mobile v1.0.0 Metadata');
 
-it('package.json & capacitor.config.json match Mobile v1.7.2 Android specs', () => {
+it('package.json & capacitor.config.json match Mobile v1.7.3 Android specs', () => {
     const pkg = JSON.parse(fs.readFileSync(path.join(ROOT, 'package.json'), 'utf8'));
     const cap = JSON.parse(fs.readFileSync(path.join(ROOT, 'capacitor.config.json'), 'utf8'));
-    assert.strictEqual(pkg.version, '1.7.2');
+    assert.strictEqual(pkg.version, '1.7.3');
     assert.strictEqual(cap.appId, 'com.sabirliugur.mathengineaz');
     assert.strictEqual(cap.appName, 'Math Engine AZ');
     assert.strictEqual(cap.webDir, 'www');
     assert.ok(fs.existsSync(path.join(ROOT, 'scripts/build-www.js')), 'scripts/build-www.js must exist');
 });
 
-it('Version metadata across index.html, i18n.js, README.md, CHANGELOG.md reflects Mobile v1.7.2 & Update Checker targets Math-Engine-AZ-Mobile', () => {
+it('Version metadata across index.html, i18n.js, README.md, CHANGELOG.md reflects Mobile v1.7.3 & Update Checker targets Math-Engine-AZ-Mobile', () => {
     const readme = fs.readFileSync(path.join(ROOT, 'README.md'), 'utf8');
     const changelog = fs.readFileSync(path.join(ROOT, 'CHANGELOG.md'), 'utf8');
     const pkg = JSON.parse(fs.readFileSync(path.join(ROOT, 'package.json'), 'utf8'));
-    assert.ok(html.includes('Mobile v1.7.2'), 'index.html should show Mobile v1.7.1');
+    assert.ok(html.includes('Mobile v1.7.3'), 'index.html should show Mobile v1.7.1');
     assert.ok(html.includes('id="checkUpdateBtn"') && appJs.includes('checkAndroidReleaseUpdate'), 'GitHub Release checker must be present');
-    assert.ok(appJs.includes("const APP_MOBILE_VERSION = '1.7.2'"), 'APP_MOBILE_VERSION must be 1.7.2');
+    assert.ok(appJs.includes("const APP_MOBILE_VERSION = '1.7.3'"), 'APP_MOBILE_VERSION must be 1.7.3');
     assert.ok(appJs.includes('https://api.github.com/repos/SabirliUgur/Math-Engine-AZ-Mobile/releases/latest'), 'Update API must point to Math-Engine-AZ-Mobile');
     assert.ok(appJs.includes('https://github.com/SabirliUgur/Math-Engine-AZ-Mobile/releases'), 'Releases URL must point to Math-Engine-AZ-Mobile');
     assert.ok(!appJs.includes('repos/SabirliUgur/Math-Engine-AZ/releases'), 'Old web repo release endpoint must not be referenced');
     assert.strictEqual(pkg.repository.url, 'git+https://github.com/SabirliUgur/Math-Engine-AZ-Mobile.git');
     assert.ok(!html.includes('class="settings-info-title"') && !html.includes('class="settings-info-desc"'), 'Duplicate inner Sistem Məlumatı heading/subtitle must be removed');
-    assert.ok(I18n.TRANSLATIONS.az.appVersionVal.includes('Mobile v1.7.2'));
-    assert.ok(I18n.TRANSLATIONS.en.appVersionVal.includes('Mobile v1.7.2'));
+    assert.ok(I18n.TRANSLATIONS.az.appVersionVal.includes('Mobile v1.7.3'));
+    assert.ok(I18n.TRANSLATIONS.en.appVersionVal.includes('Mobile v1.7.3'));
     assert.ok(readme.includes('Mobile v1.7.1') && readme.includes('SabirliUgur/Math-Engine-AZ-Mobile'));
     assert.ok(changelog.includes('Mobile v1.7.1'));
 });
@@ -282,8 +282,8 @@ it('Capacitor android/ project is initialized with com.sabirliugur.mathengineaz 
     const strings = fs.readFileSync(path.join(ROOT, 'android/app/src/main/res/values/strings.xml'), 'utf8');
     const manifest = fs.readFileSync(path.join(ROOT, 'android/app/src/main/AndroidManifest.xml'), 'utf8');
     assert.ok(gradle.includes('applicationId "com.sabirliugur.mathengineaz"'));
-    assert.ok(gradle.includes('versionCode 10'));
-    assert.ok(gradle.includes('versionName "1.7.2"'));
+    assert.ok(gradle.includes('versionCode 11'));
+    assert.ok(gradle.includes('versionName "1.7.3"'));
     assert.ok(strings.includes('<string name="app_name">Math Engine AZ</string>'));
     assert.ok(manifest.includes('android:windowSoftInputMode="adjustResize"'));
     assert.ok(fs.existsSync(path.join(ROOT, 'android/app/src/main/assets/public/index.html')), 'Synced public/index.html must exist in Android assets');
@@ -1332,9 +1332,42 @@ it('Formula Hub contains b² superscript and Pythagorean Identity query isolates
     assert.ok(!pythMatches.formulas.some(f => f.id === 'alg_diff_squares'), 'Must not match Difference of Squares');
 });
 
-it('English up-to-date banner is localized as "You are using the latest version (Mobile v1.7.2)."', () => {
-    assert.strictEqual(I18n.TRANSLATIONS.en.updateLatest, 'You are using the latest version (Mobile v1.7.2).');
-    assert.ok(appJs.includes('You are using the latest version (Mobile v1.7.2).'), 'app.js must include v1.7.1 latest version string');
+it('English up-to-date banner is localized as "You are using the latest version (Mobile v1.7.3)."', () => {
+    assert.strictEqual(I18n.TRANSLATIONS.en.updateLatest, 'You are using the latest version (Mobile v1.7.3).');
+    assert.ok(appJs.includes('You are using the latest version (Mobile v1.7.3).'), 'app.js must include v1.7.1 latest version string');
+});
+
+// -------------------------------------------------------------
+// 16. Mobile v1.7.3: Subpage Blurred Safe-Area Header & Fraction Precedence Formatting
+// -------------------------------------------------------------
+console.log('\n[16] Mobile v1.7.3: Subpage Blurred Safe-Area Header & Fraction Precedence Formatting');
+
+it('Subpage blurred frosted-glass safe-area header and mobile-subpage-title exist in CSS, HTML, and app.js', () => {
+    assert.ok(html.includes('id="mobileSubpageTitle"'), 'mobileSubpageTitle span must exist in top bar');
+    assert.ok(css.includes('.is-subpage .workspace-top-bar') || css.includes('body.is-subpage .workspace-top-bar'), 'Subpage top bar styles must exist');
+    assert.ok(css.includes('backdrop-filter: blur(16px)'), 'Blurred backdrop filter must be present for subpage header');
+    assert.ok(appJs.includes("classList.toggle('is-subpage'"), 'app.js must toggle is-subpage state on tab activation');
+});
+
+it('GuideBot formatHumanMath preserves complex denominator operations: 5 / (7 * 5) and displays accurate evaluation', () => {
+    const formatted = GuideBot.formatHumanMath('((5) / (7 * 5))');
+    assert.strictEqual(formatted, '5 / (7 * 5)', 'formatHumanMath must preserve denominator parentheses for 7 * 5');
+    assert.strictEqual(GuideBot.formatHumanMath('((sqrt(3)) / (2))'), '√3 / 2');
+    assert.strictEqual(GuideBot.formatHumanMath('((5) / (2))'), '5 / 2');
+    assert.strictEqual(GuideBot.formatHumanMath('((5 * 2) / (7))'), '(5 * 2) / 7');
+
+    const res = GuideBot.processQuery('((5) / (7 * 5))', { angleMode: 'DEG', lang: 'az' });
+    assert.ok(res.replyText.includes('5 / (7 * 5) = 0.142857142857'), 'Reply must show accurate evaluation with preserved denominator parentheses');
+    assert.strictEqual(res.actions[0].payload.expr, '5 / (7 * 5)', 'Open in Calculator CTA must send clean 5 / (7 * 5)');
+});
+
+it('StepSolver preserves complex fraction operations in solution steps and exported expression', () => {
+    const StepSolver = require(path.join(ROOT, 'js/step-solver.js'));
+    const formatted = StepSolver.formatHumanMath('((5) / (7 * 5))');
+    assert.strictEqual(formatted, '5 / (7 * 5)');
+    const solution = StepSolver.solve('((5) / (7 * 5))');
+    assert.strictEqual(solution.expression, '5 / (7 * 5)');
+    assert.ok(solution.steps && solution.steps[0].formula.includes('5 / (7 * 5)'));
 });
 
 console.log(`\n========================================`);
