@@ -60,6 +60,71 @@
     }
 
     /**
+     * Format human-readable math: √x instead of sqrt(x), clean fractions without redundant outer/double parens
+     * e.g. "((sqrt(3)) / (2))" -> "√3 / 2", "abs(-5)" -> "|-5|"
+     */
+    function formatHumanMath(expr) {
+        if (!expr) return '';
+        let s = String(expr);
+
+        const toSuperscript = (numStr) => {
+            const map = { '0':'⁰','1':'¹','2':'²','3':'³','4':'⁴','5':'⁵','6':'⁶','7':'⁷','8':'⁸','9':'⁹' };
+            return String(numStr || '').split('').map(ch => map[ch] || ch).join('');
+        };
+
+        s = s.replace(/\bnth\s*root\s*\(\s*([^,]+?)\s*,\s*([^)]+?)\s*\)/gi, (m, radicand, n) => {
+            const cleanRad = radicand.trim();
+            const cleanN = n.trim();
+            const radStr = /^[a-zA-Z0-9.]+$/.test(cleanRad) ? cleanRad : `(${cleanRad})`;
+            if (cleanN === '2') return `√${radStr}`;
+            if (cleanN === '3') return `∛${radStr}`;
+            return `${toSuperscript(cleanN)}√${radStr}`;
+        });
+
+        s = s.replace(/\bsqrt\s*\(([^()]+)\)/gi, (m, inner) => /^[a-zA-Z0-9.]+$/.test(inner.trim()) ? `√${inner.trim()}` : `√(${inner.trim()})`);
+        s = s.replace(/\bcbrt\s*\(([^()]+)\)/gi, (m, inner) => /^[a-zA-Z0-9.]+$/.test(inner.trim()) ? `∛${inner.trim()}` : `∛(${inner.trim()})`);
+        s = s.replace(/\babs\s*\(([^()]+)\)/gi, (m, inner) => `|${inner.trim()}|`);
+
+        // Repeatedly strip serialized double & redundant fraction parentheses:
+        // e.g. "((√3) / (2))" -> "√3 / 2", "((sqrt(3)) / (2))" -> "√3 / 2"
+        let prev;
+        do {
+            prev = s;
+            // ((A) / (B)) -> A / B
+            s = s.replace(/\(\s*\(\s*([^()]+?)\s*\)\s*\/\s*\(\s*([^()]+?)\s*\)\s*\)/g, '$1 / $2');
+            // (A) / (B) -> A / B when A or B are simple tokens or radicals
+            s = s.replace(/\(\s*([a-zA-Z0-9.√∛|]+|√\([^()]+\)|∛\([^()]+\))\s*\)\s*\/\s*\(\s*([a-zA-Z0-9.√∛|]+)\s*\)/g, '$1 / $2');
+            // (A) / B -> A / B
+            s = s.replace(/\(\s*([a-zA-Z0-9.√∛|]+|√\([^()]+\)|∛\([^()]+\))\s*\)\s*\/\s*([a-zA-Z0-9.√∛|]+)/g, '$1 / $2');
+            // A / (B) -> A / B
+            s = s.replace(/([a-zA-Z0-9.√∛|]+|√\([^()]+\)|∛\([^()]+\))\s*\/\s*\(\s*([a-zA-Z0-9.√∛|]+)\s*\)/g, '$1 / $2');
+            // Standalone numbers in parens: (5) -> 5
+            s = s.replace(/(^|[^a-zA-Z0-9_])\(\s*([0-9.]+)\s*\)/g, '$1$2');
+            // Double parens ((A)) -> (A)
+            s = s.replace(/\(\s*\(([a-zA-Z0-9.√∛|]+)\)\s*\)/g, '($1)');
+        } while (s !== prev);
+
+        // Strip outer parentheses if the entire expression is wrapped in (...)
+        if (s.startsWith('(') && s.endsWith(')')) {
+            let depth = 0;
+            let canStrip = true;
+            for (let i = 0; i < s.length - 1; i++) {
+                if (s[i] === '(') depth++;
+                else if (s[i] === ')') depth--;
+                if (depth === 0) {
+                    canStrip = false;
+                    break;
+                }
+            }
+            if (canStrip) {
+                s = s.slice(1, -1).trim();
+            }
+        }
+
+        return s.trim();
+    }
+
+    /**
      * Generate step-by-step solution object
      */
     function solve(expr, angleMode = 'DEG') {
@@ -643,7 +708,7 @@
         } else {
             steps.push({
                 title: isEn ? "1. Expression structure" : "1. İfadənin strukturu",
-                formula: raw,
+                formula: formatHumanMath(raw),
                 explanation: isEn
                     ? "Evaluate following standard mathematical order of operations (PEMDAS)."
                     : "Standart riyazi əməliyyat ardıcıllığı (mötərizələr, qüvvətlər, vurma/bölmə, toplama/çıxma) ilə icra olunur.",
@@ -662,7 +727,7 @@
                     explanation: isEn ? "Cleaned of floating-point precision artifacts." : "IEEE-754 üzən nöqtə dəqiqlik təmizləyicisi ilə hesablandı.",
                     substeps: [
                         {
-                            formula: `${raw} = ${finalVal}`,
+                            formula: `${formatHumanMath(raw)} = ${finalVal}`,
                             explanation: isEn ? "Final value verified." : "Yekun qiymət təsdiqləndi."
                         }
                     ]
@@ -673,7 +738,7 @@
         return {
             empty: false,
             hasVariable: false,
-            expression: raw,
+            expression: formatHumanMath(raw),
             finalResult: finalVal,
             steps,
             altForms
@@ -701,7 +766,7 @@
 
             steps.push({
                 title: isEn ? `${stepNum++}. Expression structure` : `${stepNum++}. İfadənin strukturu`,
-                formula: raw,
+                formula: formatHumanMath(raw),
                 explanation: isEn
                     ? "Identify each factor in the expression and evaluate them following PEMDAS."
                     : "İfadədəki hər bir vuruğu müəyyən edin və PEMDAS qaydasına uyğun hesablayın.",
@@ -727,8 +792,8 @@
 
                 if (factorVal !== null && factor !== String(factorVal)) {
                     substepsDetail.push({
-                        formula: `${factor} = ${factorVal}`,
-                        explanation: isEn ? `Evaluate factor: ${factor}` : `Vuruğu hesablayın: ${factor}`
+                        formula: `${formatHumanMath(factor)} = ${factorVal}`,
+                        explanation: isEn ? `Evaluate factor: ${formatHumanMath(factor)}` : `Vuruğu hesablayın: ${formatHumanMath(factor)}`
                     });
                     // Replace the factor in partial expression with its value
                     partialExpr = partialExpr.replace(factor, String(factorVal));
@@ -738,7 +803,7 @@
             if (substepsDetail.length > 0) {
                 steps.push({
                     title: isEn ? `${stepNum++}. Evaluate individual factors` : `${stepNum++}. Hər bir vuruğu hesablayın`,
-                    formula: `${raw} → ${partialExpr}`,
+                    formula: `${formatHumanMath(raw)} → ${formatHumanMath(partialExpr)}`,
                     explanation: isEn
                         ? "Evaluate each sub-expression while preserving the full expression context."
                         : "Tam ifadə kontekstini qoruyaraq hər bir alt-ifadəni hesablayın.",
@@ -748,7 +813,7 @@
 
             steps.push({
                 title: isEn ? `${stepNum++}. Final Result` : `${stepNum++}. Yekun nəticə`,
-                formula: `${raw} = ${finalVal}`,
+                formula: `${formatHumanMath(raw)} = ${finalVal}`,
                 explanation: isEn ? "Full expression evaluated with exact precision." : "Tam ifadə dəqiq arifmetik ilə hesablandı.",
                 substeps: [
                     {
@@ -767,7 +832,7 @@
 
         steps.push({
             title: isEn ? `${stepNum++}. Expression structure` : `${stepNum++}. İfadənin strukturu`,
-            formula: raw,
+            formula: formatHumanMath(raw),
             explanation: isEn
                 ? "Evaluate following standard mathematical order of operations (PEMDAS)."
                 : "Standart riyazi əməliyyat ardıcıllığı ilə icra olunur.",
@@ -791,8 +856,8 @@
 
             if (termVal !== null && term !== String(termVal)) {
                 termDetails.push({
-                    formula: `${term} = ${termVal}`,
-                    explanation: isEn ? `Evaluate term: ${term}` : `Həddi hesablayın: ${term}`
+                    formula: `${formatHumanMath(term)} = ${termVal}`,
+                    explanation: isEn ? `Evaluate term: ${formatHumanMath(term)}` : `Həddi hesablayın: ${formatHumanMath(term)}`
                 });
             }
         }
@@ -800,7 +865,7 @@
         if (termDetails.length > 0) {
             steps.push({
                 title: isEn ? `${stepNum++}. Evaluate each term` : `${stepNum++}. Hər bir həddi hesablayın`,
-                formula: raw,
+                formula: formatHumanMath(raw),
                 explanation: isEn ? "Compute sub-expressions preserving full expression context." : "Tam ifadə kontekstini qoruyaraq alt-ifadələri hesablayın.",
                 substeps: termDetails
             });
@@ -808,7 +873,7 @@
 
         steps.push({
             title: isEn ? `${stepNum++}. Final Result` : `${stepNum++}. Yekun nəticə`,
-            formula: `${raw} = ${finalVal}`,
+            formula: `${formatHumanMath(raw)} = ${finalVal}`,
             explanation: isEn ? "Cleaned of floating-point precision artifacts." : "IEEE-754 üzən nöqtə dəqiqlik təmizləyicisi ilə hesablandı.",
             substeps: [
                 {
@@ -866,6 +931,7 @@
     return {
         hasVariableX,
         toFraction: MathCore ? MathCore.toFraction : null,
+        formatHumanMath,
         solve
     };
 }));

@@ -383,7 +383,7 @@
             }
         },
         {
-            target: '#visualViewport',
+            target: '#sec-graphing .workspace-card',
             tab: 'graphing',
             subtab: 'functions',
             az: {
@@ -468,12 +468,51 @@
         s = s.replace(/\bnth\s*root\s*\(\s*([^,]+?)\s*,\s*([^)]+?)\s*\)/gi, (m, radicand, n) => {
             const cleanRad = radicand.trim();
             const cleanN = n.trim();
-            if (cleanN === '2') return `√${/^[a-zA-Z0-9.]+$/.test(cleanRad) ? cleanRad : `(${cleanRad})`}`;
-            if (cleanN === '3') return `∛${/^[a-zA-Z0-9.]+$/.test(cleanRad) ? cleanRad : `(${cleanRad})`}`;
-            return `${toSuperscript(cleanN)}√${/^[a-zA-Z0-9.]+$/.test(cleanRad) ? cleanRad : `(${cleanRad})`}`;
+            const radStr = /^[a-zA-Z0-9.]+$/.test(cleanRad) ? cleanRad : `(${cleanRad})`;
+            if (cleanN === '2') return `√${radStr}`;
+            if (cleanN === '3') return `∛${radStr}`;
+            return `${toSuperscript(cleanN)}√${radStr}`;
         });
         s = s.replace(/\bsqrt\s*\(([^()]+)\)/gi, (m, inner) => /^[a-zA-Z0-9.]+$/.test(inner.trim()) ? `√${inner.trim()}` : `√(${inner.trim()})`);
         s = s.replace(/\bcbrt\s*\(([^()]+)\)/gi, (m, inner) => /^[a-zA-Z0-9.]+$/.test(inner.trim()) ? `∛${inner.trim()}` : `∛(${inner.trim()})`);
+        s = s.replace(/\babs\s*\(([^()]+)\)/gi, (m, inner) => `|${inner.trim()}|`);
+
+        // Repeatedly strip serialized double & redundant fraction parentheses:
+        // e.g. "((√3) / (2))" -> "√3 / 2", "((sqrt(3)) / (2))" -> "√3 / 2"
+        let prev;
+        do {
+            prev = s;
+            // ((A) / (B)) -> A / B
+            s = s.replace(/\(\s*\(\s*([^()]+?)\s*\)\s*\/\s*\(\s*([^()]+?)\s*\)\s*\)/g, '$1 / $2');
+            // (A) / (B) -> A / B when A or B are simple tokens or radicals
+            s = s.replace(/\(\s*([a-zA-Z0-9.√∛|]+|√\([^()]+\)|∛\([^()]+\))\s*\)\s*\/\s*\(\s*([a-zA-Z0-9.√∛|]+)\s*\)/g, '$1 / $2');
+            // (A) / B -> A / B
+            s = s.replace(/\(\s*([a-zA-Z0-9.√∛|]+|√\([^()]+\)|∛\([^()]+\))\s*\)\s*\/\s*([a-zA-Z0-9.√∛|]+)/g, '$1 / $2');
+            // A / (B) -> A / B
+            s = s.replace(/([a-zA-Z0-9.√∛|]+|√\([^()]+\)|∛\([^()]+\))\s*\/\s*\(\s*([a-zA-Z0-9.√∛|]+)\s*\)/g, '$1 / $2');
+            // Standalone numbers in parens: (5) -> 5
+            s = s.replace(/(^|[^a-zA-Z0-9_])\(\s*([0-9.]+)\s*\)/g, '$1$2');
+            // Double parens ((A)) -> (A)
+            s = s.replace(/\(\s*\(([a-zA-Z0-9.√∛|]+)\)\s*\)/g, '($1)');
+        } while (s !== prev);
+
+        // Strip outer parentheses if the entire expression is wrapped in (...)
+        if (s.startsWith('(') && s.endsWith(')')) {
+            let depth = 0;
+            let canStrip = true;
+            for (let i = 0; i < s.length - 1; i++) {
+                if (s[i] === '(') depth++;
+                else if (s[i] === ')') depth--;
+                if (depth === 0) {
+                    canStrip = false;
+                    break;
+                }
+            }
+            if (canStrip) {
+                s = s.slice(1, -1).trim();
+            }
+        }
+
         return s.trim();
     }
 
@@ -494,6 +533,13 @@
             .replace(/²/g, '^2')
             .replace(/³/g, '^3')
             .trim();
+
+        // Support balanced vertical-bar absolute value expressions like |-5|, |3 - 8|
+        let prevAbsStr;
+        do {
+            prevAbsStr = s;
+            s = s.replace(/\|([^|]+)\|/g, 'abs($1)');
+        } while (s !== prevAbsStr);
 
         // Normalize dotless 'ı' / uppercase 'İ' inside alphabetic math function tokens BEFORE word matching
         s = s
@@ -773,12 +819,18 @@
     function classifyFunctionOrEquation(rawQuery, lang = null) {
         const l = getActiveLang(lang);
         const isEn = l === 'en';
-        const cleaned = normalizeDecimalCommas(String(rawQuery || ''))
+        let cleaned = normalizeDecimalCommas(String(rawQuery || ''))
             .replace(/×/g, '*')
             .replace(/÷/g, '/')
             .replace(/−/g, '-')
             .replace(/[?!]+$/g, '')
             .trim();
+
+        let prevBar;
+        do {
+            prevBar = cleaned;
+            cleaned = cleaned.replace(/\|([^|]+)\|/g, 'abs($1)');
+        } while (cleaned !== prevBar);
 
         // 1. Explicit Functions: "y = ..." or "f(x) = ..."
         const fnMatch = cleaned.match(/^(?:y|f\s*\(\s*x\s*\))\s*=\s*(.+)$/i);
@@ -789,7 +841,13 @@
             let typeLabel = '';
             let propsDesc = '';
 
-            if (/^[-+]?\s*(?:[a-zA-Z]|\d+(?:\.\d+)?)\s*\*?\s*x$/i.test(rhsNorm)) {
+            if (/abs\s*\(\s*x\s*\)/i.test(rhsNorm) || /\|x\|/i.test(rhsRaw)) {
+                fnClass = 'abs_value';
+                typeLabel = isEn ? 'Absolute Value Function' : 'Modul Funksiyası';
+                propsDesc = isEn
+                    ? `y = ${rhsRaw} is an absolute value function with a V-shaped graph and vertex at (0, 0).`
+                    : `y = ${rhsRaw} modul funksiyasıdır — qrafiki təpə nöqtəsi (0, 0)-da yerləşən V-şəkilli qrafikdir.`;
+            } else if (/^[-+]?\s*(?:[a-zA-Z]|\d+(?:\.\d+)?)\s*\*?\s*x$/i.test(rhsNorm)) {
                 fnClass = 'linear_direct';
                 typeLabel = isEn ? 'Linear Function (Direct Proportionality)' : 'Xətti Funksiya (Düz Mütənasiblik)';
                 propsDesc = isEn
@@ -1357,8 +1415,11 @@
         // Determine strict category if requested or strongly implied
         let strictCat = categoryFilter || null;
         if (!strictCat) {
-            if (/(triqonometr|trigonometr)/i.test(qLow)) strictCat = 'trigonometry';
-            else if (/(həndəs|geometr)/i.test(qLow)) strictCat = 'geometry';
+            if (/(triqonometr|trigonometr|pythagor.*identit|pifaqor.*eynilik|əsas.*triqonometrik.*eynilik)/i.test(qLow) || (/(pythagor|pifaqor)/i.test(qLow) && /(identit|eynilik)/i.test(qLow))) {
+                strictCat = 'trigonometry';
+            } else if (/(həndəs|geometr)/i.test(qLow)) {
+                strictCat = 'geometry';
+            }
         }
 
         const isGeomKeywordQuery = /(kvadrat|kub|trapesiya|konus|kürə|silindr|üçbucaq|dairə|perimetr|square|cube|trapezoid|cone|sphere|cylinder|triangle|circle)/i.test(qLow)
@@ -1374,6 +1435,9 @@
 
             // Skip algebraic identities when geometry shapes are queried without identity/equation keywords
             if (isGeomKeywordQuery && f.category === 'algebra') continue;
+
+            // If query is specifically about Pythagorean identity, strictly only allow trigonometry formulas
+            if (/(pythagor|pifaqor)/i.test(qLow) && /(identit|eynilik)/i.test(qLow) && f.category !== 'trigonometry') continue;
 
             const aliases = catAliases[f.category] || [];
             for (const s of stems) {
@@ -1661,8 +1725,8 @@
         const hasDegreeSymbol = /°/.test(rawCandidate);
         const evalCandidate = rawCandidate.replace(/°/g, '').trim();
 
-        if (mc && typeof mc.evaluate === 'function' && /^[\d\s.,+\-*/^()!%√πa-zA-Z_]+$/.test(evalCandidate)) {
-            const hasMathOpOrFunc = /[\d+\-*/^()√]/.test(evalCandidate);
+        if (mc && typeof mc.evaluate === 'function' && /^[\d\s.,+\-*/^()!%√π|a-zA-Z_]+$/.test(evalCandidate)) {
+            const hasMathOpOrFunc = /[\d+\-*/^()√|]/.test(evalCandidate);
             if (hasMathOpOrFunc) {
                 const effectiveMode = hasDegreeSymbol ? 'DEG' : angleMode;
                 try {
@@ -1716,6 +1780,16 @@
                         }
 
                         const dispInput = formatHumanMath(hasDegreeSymbol ? rawCandidate : evalCandidate);
+                        const hasAbs = /(abs\(|\|)/.test(evalCandidate) || /\|[^|]+\|/.test(rawCandidate);
+                        let finalReply = fracStr
+                            ? `${dispInput} = ${val}  (${fracStr})`
+                            : `${dispInput} = ${val}`;
+                        if (hasAbs) {
+                            finalReply += isEn
+                                ? '\n\nNote: The absolute value (modulus) of a number represents its distance from zero on the number line and is always non-negative: |x| ≥ 0.'
+                                : '\n\nİzah: Ədədin modulu (mütləq qiyməti) onun koordinat başlanğıcından məsafəsidir və həmişə mənfi olmayan qiymət alır: |x| ≥ 0.';
+                        }
+
                         return finalize({
                             intent: 'arithmetic',
                             normalizedQuery: evalCandidate,
@@ -1724,9 +1798,7 @@
                             result: val,
                             fraction: fracObj,
                             diagnostic: diag,
-                            replyText: fracStr
-                                ? `${dispInput} = ${val}  (${fracStr})`
-                                : `${dispInput} = ${val}`,
+                            replyText: finalReply,
                             actions
                         });
                     }
@@ -2429,6 +2501,7 @@
             return;
         }
         const step = TOUR_STEPS[tourIndex];
+        renderPopover();
         navigateTo(step.tab, step.subtab);
 
         // Conditional Həll Addımları auto-demo when Tour highlights Step 2
@@ -2452,7 +2525,6 @@
                     el.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
                 }
             }
-            renderPopover();
         }, 90);
     }
 
@@ -2605,48 +2677,49 @@
         }
     }
 
-    function initBottomSheetSwipe(popover) {
+    function initDrawerSwipe(popover) {
         if (!popover || popover.dataset.swipeBound) return;
         popover.dataset.swipeBound = '1';
 
         let swipeStartX = null;
         let swipeStartY = null;
         let currentDx = 0;
-        let currentDy = 0;
+        let isTracking = false;
 
         popover.addEventListener('pointerdown', (e) => {
-            if (!e.target || !e.target.closest('.guide-sheet-handle-bar, .guide-bot-header')) return;
-            if (e.target.closest('button')) return;
+            if (e.target && e.target.closest('button, input, select, textarea, .guide-mini-settings, #guideBotSettingsBtn')) return;
             swipeStartX = e.clientX;
             swipeStartY = e.clientY;
             currentDx = 0;
-            currentDy = 0;
+            isTracking = true;
         });
 
         popover.addEventListener('pointermove', (e) => {
-            if (swipeStartY === null) return;
+            if (!isTracking || swipeStartX === null || swipeStartY === null) return;
             const dx = e.clientX - swipeStartX;
             const dy = e.clientY - swipeStartY;
-            if (dy > 0) {
-                currentDy = dy;
-                popover.style.transform = `translateY(${Math.min(dy, 240)}px)`;
-            } else if (dx > 0) {
+
+            // Swiping left-to-right (dx > 0) to slide closed to the right
+            if (dx > 0 && Math.abs(dx) > Math.abs(dy)) {
                 currentDx = dx;
+                popover.style.transition = 'none';
+                popover.style.transform = `translateX(${Math.min(dx, 420)}px)`;
             }
         });
 
         const endSwipe = () => {
-            if (swipeStartY === null) return;
-            swipeStartX = null;
-            swipeStartY = null;
-            if (currentDy > 65 || currentDx > 55) {
+            if (!isTracking) return;
+            isTracking = false;
+            popover.style.transition = '';
+            if (currentDx > 50) {
                 popover.style.transform = '';
                 openPopover(false);
             } else {
                 popover.style.transform = '';
             }
+            swipeStartX = null;
+            swipeStartY = null;
             currentDx = 0;
-            currentDy = 0;
         };
 
         popover.addEventListener('pointerup', endSwipe);
@@ -2791,7 +2864,7 @@
         };
 
         initDraggableFab(trigger, () => toggle(), () => openPopover(true));
-        initBottomSheetSwipe(popover);
+        initDrawerSwipe(popover);
 
         trigger.addEventListener('click', () => {
             if (suppressNextTriggerClick) {
@@ -2812,15 +2885,27 @@
         }
 
         if (settingsBtn && miniSettings) {
-            settingsBtn.addEventListener('click', (e) => {
-                e.stopPropagation();
-                miniSettings.classList.toggle('hidden');
+            ['pointerdown', 'touchstart', 'click'].forEach(evtName => {
+                settingsBtn.addEventListener(evtName, (e) => {
+                    e.stopPropagation();
+                    if (evtName === 'click') {
+                        miniSettings.classList.toggle('hidden');
+                    }
+                });
+                miniSettings.addEventListener(evtName, (e) => {
+                    e.stopPropagation();
+                });
             });
-            popover.addEventListener('pointerdown', (e) => {
-                if (!miniSettings.classList.contains('hidden') && !e.target.closest('#guideBotMiniSettings') && !e.target.closest('#guideBotSettingsBtn')) {
-                    miniSettings.classList.add('hidden');
-                }
-            });
+
+            if (typeof document !== 'undefined') {
+                document.addEventListener('pointerdown', (e) => {
+                    if (!miniSettings.classList.contains('hidden')) {
+                        if (!e.target.closest('#guideBotMiniSettings') && !e.target.closest('#guideBotSettingsBtn')) {
+                            miniSettings.classList.add('hidden');
+                        }
+                    }
+                });
+            }
         }
 
         if (styleSeg) {

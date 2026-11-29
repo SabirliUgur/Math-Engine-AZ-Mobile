@@ -7,6 +7,24 @@ Format [Keep a Changelog](https://keepachangelog.com/az/1.0.0/) standartına və
 
 ---
 
+## [Mobile v1.7.1] - 2026-11-29 — "GuideBot Right-to-Left Slide-Over Drawer, 3-Dot Settings Fix, Absolute Value Parser & Tour Polish"
+
+### 📱 Sağdan Sola Sürüşən Drawer & 3 Nöqtəli (`⋮`) Mini-Ayarlar (`style.css`, `js/guide-bot.js`)
+- **Sağ Kənar Slide-Over Drawer**: GuideBot alt vərəq (bottom sheet) dizaynından çıxarılaraq sağ kənara bərkidilmiş tam hündürlüklü (`top: 0; right: 0; bottom: 0; width: min(92vw, 420px); height: 100dvh; border-radius: 20px 0 0 20px;`) üfüqi slide-over drawer panelinə çevrildi (`translateX(100%)` ↔ `translateX(0)`).
+- **Üfüqi Sürüşdürmə (Swipe) İdarəetməsi**: Sağ kənardakı tutacaqdan sola sürüşdürmə paneli açır; panel daxilində soldan sağa üfüqi sürüşdürmə (`dx > 50px`) və ya sol tərəfdəki arxa fona toxunma drawer-i sağa bağlayır.
+- **`⋮` Mini-Ayarlar Menyu Düzəlişi**: `⋮` düyməsinə 44×44px toxunma sahəsi verildi, `pointerdown`, `touchstart` və `click` hadisələrində `stopPropagation()` çağırılaraq toxunmanın udulmasının qarşısı alındı; menyu drawer daxilində görünən şəkildə (`top: 54px; z-index: 1030`) bərkidildi.
+
+### 🧮 Modul (`|x|`), Səliqəli Format & İnterfeys Turu (`js/guide-bot.js`, `js/math-core.js`, `js/step-solver.js`, `js/formula-hub.js`, `app.js`, `js/i18n.js`)
+- **Şaquli Xətli Mütləq Qiymət (`|x|`, `|-5|`)**: Həm GuideBot normalizatorunda, həm də `MathCore.tokenize` mühərrikində `|...|` ifadələri `abs(...)` çevrilərək hesablanır (`|-5| = 5`), mütləq qiymət qaydası Sokratik izah edilir və `"Kalkulyatora Göndər / Open in Calculator"` təklif olunur.
+- **Səliqəli Köklər və İkiqat Mötərizələrin Təmizlənməsi**: `js/step-solver.js` və `js/guide-bot.js` formatlayıcısında xam `sqrt(x)` əvəzinə `√x` (mürəkkəb kökaltı üçün `√(x)`) göstərilir, `((sqrt(3)) / (2))` kimi serializasiya mötərizələri təmizlənərək `√3 / 2` kimi təmiz göstərilir.
+- **İnterfeys Turu 3/4 Addımı Düzəlişi**: Addım 2/4-dən "Növbəti" basıldıqda addım 3/4-ün ötürülməsinin qarşısı alındı — hədəf Qrafik bölməsinə keçid və toolbar/panel vurğulaması ardıcıl icra olunur.
+- **Düstur Filtrləməsi, Diskriminant Üst İndeksi & İngilis Dili Statusu**:
+  - `"Pythagorean identity"` axtarışı yalnız Triqonometriya eyniliklərini qaytarır (`Difference of Squares` bloklandı) və `"Əlaqəli düsturlar"` mövzunun kateqoriyasına uyğun sərt filtrlənir.
+  - `js/formula-hub.js`-də `D = b² - 4ac` düzgün `²` üst indeksi ilə göstərilir.
+  - `Check for Updates` status banneri ingilis dilində düzgün tərcümə olundu: `"You are using the latest version (Mobile v1.7.1)."` (`versionCode 9`).
+
+---
+
 ## [Mobile v1.7.0] - 2026-11-29 — "GuideBot 3.0 (Persistent Chat, Edge-Handle/Circle Switcher, Place-Value Breakdown, Function/Equation Classifier) & Settings Cleanup"
 
 ### ⚙️ Parametrlər Təmizlənməsi (`index.html`, `style.css`, `app.js`, `js/i18n.js`)

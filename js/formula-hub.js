@@ -65,14 +65,14 @@
             id: 'discriminant',
             category: 'algebra',
             actionType: 'editor',
-            keywords: ['diskriminant', 'kvadrat', 'kök sayı', 'discriminant', 'b2-4ac'],
+            keywords: ['diskriminant', 'kvadrat', 'kök sayı', 'discriminant', 'b2-4ac', 'b²-4ac', 'b² - 4ac', 'D = b² - 4ac'],
             az: {
-                title: 'Diskriminant düsturu',
+                title: 'Diskriminant düsturu (D = b² − 4ac)',
                 badge: 'D = b² − 4ac',
                 desc: 'D > 0 (2 kök), D = 0 (1 kök), D < 0 (həqiqi kök yoxdur).'
             },
             en: {
-                title: 'Discriminant',
+                title: 'Discriminant Formula (D = b² − 4ac)',
                 badge: 'D = b² − 4ac',
                 desc: 'Determines root count: D > 0 (2 real), D = 0 (1 real), D < 0 (complex).'
             },

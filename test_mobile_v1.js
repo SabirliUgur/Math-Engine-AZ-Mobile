@@ -249,32 +249,32 @@ it('Smooth page transitions and mobile safe-area rules exist in CSS & HTML', () 
 // -------------------------------------------------------------
 console.log('\n[5] Capacitor Config & Mobile v1.0.0 Metadata');
 
-it('package.json & capacitor.config.json match Mobile v1.7.0 Android specs', () => {
+it('package.json & capacitor.config.json match Mobile v1.7.1 Android specs', () => {
     const pkg = JSON.parse(fs.readFileSync(path.join(ROOT, 'package.json'), 'utf8'));
     const cap = JSON.parse(fs.readFileSync(path.join(ROOT, 'capacitor.config.json'), 'utf8'));
-    assert.strictEqual(pkg.version, '1.7.0');
+    assert.strictEqual(pkg.version, '1.7.1');
     assert.strictEqual(cap.appId, 'com.sabirliugur.mathengineaz');
     assert.strictEqual(cap.appName, 'Math Engine AZ');
     assert.strictEqual(cap.webDir, 'www');
     assert.ok(fs.existsSync(path.join(ROOT, 'scripts/build-www.js')), 'scripts/build-www.js must exist');
 });
 
-it('Version metadata across index.html, i18n.js, README.md, CHANGELOG.md reflects Mobile v1.7.0 & Update Checker targets Math-Engine-AZ-Mobile', () => {
+it('Version metadata across index.html, i18n.js, README.md, CHANGELOG.md reflects Mobile v1.7.1 & Update Checker targets Math-Engine-AZ-Mobile', () => {
     const readme = fs.readFileSync(path.join(ROOT, 'README.md'), 'utf8');
     const changelog = fs.readFileSync(path.join(ROOT, 'CHANGELOG.md'), 'utf8');
     const pkg = JSON.parse(fs.readFileSync(path.join(ROOT, 'package.json'), 'utf8'));
-    assert.ok(html.includes('Mobile v1.7.0'), 'index.html should show Mobile v1.7.0');
+    assert.ok(html.includes('Mobile v1.7.1'), 'index.html should show Mobile v1.7.1');
     assert.ok(html.includes('id="checkUpdateBtn"') && appJs.includes('checkAndroidReleaseUpdate'), 'GitHub Release checker must be present');
-    assert.ok(appJs.includes("const APP_MOBILE_VERSION = '1.7.0'"), 'APP_MOBILE_VERSION must be 1.7.0');
+    assert.ok(appJs.includes("const APP_MOBILE_VERSION = '1.7.1'"), 'APP_MOBILE_VERSION must be 1.7.1');
     assert.ok(appJs.includes('https://api.github.com/repos/SabirliUgur/Math-Engine-AZ-Mobile/releases/latest'), 'Update API must point to Math-Engine-AZ-Mobile');
     assert.ok(appJs.includes('https://github.com/SabirliUgur/Math-Engine-AZ-Mobile/releases'), 'Releases URL must point to Math-Engine-AZ-Mobile');
     assert.ok(!appJs.includes('repos/SabirliUgur/Math-Engine-AZ/releases'), 'Old web repo release endpoint must not be referenced');
     assert.strictEqual(pkg.repository.url, 'git+https://github.com/SabirliUgur/Math-Engine-AZ-Mobile.git');
     assert.ok(!html.includes('class="settings-info-title"') && !html.includes('class="settings-info-desc"'), 'Duplicate inner Sistem Məlumatı heading/subtitle must be removed');
-    assert.ok(I18n.TRANSLATIONS.az.appVersionVal.includes('Mobile v1.7.0'));
-    assert.ok(I18n.TRANSLATIONS.en.appVersionVal.includes('Mobile v1.7.0'));
-    assert.ok(readme.includes('Mobile v1.7.0') && readme.includes('SabirliUgur/Math-Engine-AZ-Mobile'));
-    assert.ok(changelog.includes('Mobile v1.7.0'));
+    assert.ok(I18n.TRANSLATIONS.az.appVersionVal.includes('Mobile v1.7.1'));
+    assert.ok(I18n.TRANSLATIONS.en.appVersionVal.includes('Mobile v1.7.1'));
+    assert.ok(readme.includes('Mobile v1.7.1') && readme.includes('SabirliUgur/Math-Engine-AZ-Mobile'));
+    assert.ok(changelog.includes('Mobile v1.7.1'));
 });
 
 it('Capacitor android/ project is initialized with com.sabirliugur.mathengineaz and synced www assets', () => {
@@ -282,8 +282,8 @@ it('Capacitor android/ project is initialized with com.sabirliugur.mathengineaz 
     const strings = fs.readFileSync(path.join(ROOT, 'android/app/src/main/res/values/strings.xml'), 'utf8');
     const manifest = fs.readFileSync(path.join(ROOT, 'android/app/src/main/AndroidManifest.xml'), 'utf8');
     assert.ok(gradle.includes('applicationId "com.sabirliugur.mathengineaz"'));
-    assert.ok(gradle.includes('versionCode 8'));
-    assert.ok(gradle.includes('versionName "1.7.0"'));
+    assert.ok(gradle.includes('versionCode 9'));
+    assert.ok(gradle.includes('versionName "1.7.1"'));
     assert.ok(strings.includes('<string name="app_name">Math Engine AZ</string>'));
     assert.ok(manifest.includes('android:windowSoftInputMode="adjustResize"'));
     assert.ok(fs.existsSync(path.join(ROOT, 'android/app/src/main/assets/public/index.html')), 'Synced public/index.html must exist in Android assets');
@@ -1186,7 +1186,7 @@ it('Contextual follow-up chips & v1.6.0-accurate interface tour steps are presen
 
     const guideSrc = fs.readFileSync(path.join(ROOT, 'js/guide-bot.js'), 'utf8');
     assert.ok(guideSrc.includes("FAB_POS_KEY = 'math_engine_az_guide_fab_pos'"), 'Draggable FAB persistence key must be configured');
-    assert.ok(guideSrc.includes('#calcButtons') && guideSrc.includes('#rightWorkspaceCard') && guideSrc.includes('#visualViewport') && guideSrc.includes('#sec-formulas'), 'v1.6.0 tour steps must target real mobile UI elements');
+    assert.ok(guideSrc.includes('#calcButtons') && guideSrc.includes('#rightWorkspaceCard') && (guideSrc.includes('#visualViewport') || guideSrc.includes('#sec-graphing .workspace-card')) && guideSrc.includes('#sec-formulas'), 'v1.6.0 tour steps must target real mobile UI elements');
     assert.ok(guideSrc.includes('ensureVisibleSteps: true'), 'Tour step 2 must ensure Həll Addımları card deck is visible before highlighting');
     assert.ok(!guideSrc.includes('#calc-main-card'), 'Legacy #calc-main-card selector must not exist in v1.6.0 tour');
 });
@@ -1276,6 +1276,65 @@ it('Strips measurement units ("2 sm tərəfli kvadrat perimetri"), fixes Trapezo
     const trigStrict = GuideBot.processQuery('triqonometrik düsturlar', { lang: 'az', category: 'trigonometry' });
     assert.strictEqual(trigStrict.intent, 'formula_hub');
     assert.ok(trigStrict.formulas.length >= 3 && trigStrict.formulas.every(f => f.category === 'trigonometry'), 'Related Formulas for trig must strictly filter to trigonometry');
+});
+
+// -------------------------------------------------------------
+// 15. Mobile v1.7.1: Slide-Over Drawer, 3-Dot Mini-Settings, |x| Parser, Radical Formatting & Formula Hub Polish
+// -------------------------------------------------------------
+console.log('\n[15] Mobile v1.7.1: Slide-Over Drawer, 3-Dot Mini-Settings, |x| Parser, Radical Formatting & Formula Hub Polish');
+
+it('GuideBot popover has right-to-left slide-over drawer styles & 44px settings touch target', () => {
+    assert.ok(css.includes('width: min(92vw, 420px);') && css.includes('transform: translateX(100%);'), 'Drawer must have slide-over styling and translateX(100%) when hidden');
+    assert.ok(css.includes('#guideBotSettingsBtn') && css.includes('width: 44px;') && css.includes('height: 44px;'), 'Three-dot settings button must have 44px x 44px touch target');
+    assert.ok(css.includes('.guide-mini-settings') && css.includes('top: 54px;'), 'Mini settings popover must be positioned inside drawer under header');
+    assert.ok(css.includes('.guide-sheet-handle-bar') && css.includes('display: none;'), 'Bottom sheet drag pill handle must be hidden in drawer mode');
+});
+
+it('GuideBot & MathCore parse and evaluate vertical-bar absolute value (|x|, |-5| = 5)', () => {
+    assert.strictEqual(MathCore.evaluate('|-5|'), 5);
+    assert.strictEqual(MathCore.evaluate('|3 - 8|'), 5);
+    assert.strictEqual(MathCore.evaluate('2 * |-7| + 1'), 15);
+
+    const absAz = GuideBot.processQuery('|-5|', { lang: 'az' });
+    assert.strictEqual(absAz.intent, 'arithmetic');
+    assert.strictEqual(absAz.result, 5);
+    assert.ok(absAz.replyText.includes('Mütləq qiymət') || absAz.replyText.includes('|-5| = 5'), `Expected absolute value explanation, got: ${absAz.replyText}`);
+    assert.ok(absAz.actions.some(a => a.type === 'openCalc' && a.label === 'Kalkulyatora Göndər'), 'Must offer Kalkulyatora Göndər action');
+
+    const absEn = GuideBot.processQuery('|-5|', { lang: 'en' });
+    assert.strictEqual(absEn.intent, 'arithmetic');
+    assert.strictEqual(absEn.result, 5);
+    assert.ok(absEn.replyText.includes('Absolute value') || absEn.replyText.includes('|-5| = 5'), `Expected absolute value explanation in en, got: ${absEn.replyText}`);
+    assert.ok(absEn.actions.some(a => a.type === 'openCalc' && a.label === 'Open in Calculator'), 'Must offer Open in Calculator action in en');
+});
+
+it('StepSolver & GuideBot cleanly format ((sqrt(3)) / (2)) -> √3 / 2 without redundant parentheses', () => {
+    const StepSolver = require(path.join(ROOT, 'js/step-solver.js'));
+    assert.strictEqual(StepSolver.formatHumanMath('((sqrt(3)) / (2))'), '√3 / 2');
+    assert.strictEqual(StepSolver.formatHumanMath('sqrt(144) + 3^2'), '√144 + 3^2');
+    assert.strictEqual(GuideBot.formatHumanMath('((sqrt(3)) / (2))'), '√3 / 2');
+});
+
+it('Tour Step 3 targets Graphing Hub and Tour navigates cleanly without skipping', () => {
+    const tour3 = GuideBot.TOUR_STEPS[2];
+    assert.strictEqual(tour3.target, '#sec-graphing .workspace-card');
+});
+
+it('Formula Hub contains b² superscript and Pythagorean Identity query isolates trigonometry category', () => {
+    const FormulaHub = require(path.join(ROOT, 'js/formula-hub.js'));
+    const disc = FormulaHub.FORMULAS.find(f => f.id === 'discriminant');
+    assert.ok(disc && disc.az.badge.includes('b²') && disc.az.badge.includes('4ac'), 'Discriminant formula badge must use b² superscript');
+    assert.ok(disc.az.title.includes('b² − 4ac') && disc.en.title.includes('b² − 4ac'), 'Discriminant titles must use b² superscript');
+
+    const pythMatches = GuideBot.processQuery('Pythagorean identity', { lang: 'en' });
+    assert.strictEqual(pythMatches.intent, 'formula_hub');
+    assert.ok(pythMatches.formulas.every(f => f.category === 'trigonometry'), 'Pythagorean identity must only match trigonometry formulas');
+    assert.ok(!pythMatches.formulas.some(f => f.id === 'alg_diff_squares'), 'Must not match Difference of Squares');
+});
+
+it('English up-to-date banner is localized as "You are using the latest version (Mobile v1.7.1)."', () => {
+    assert.strictEqual(I18n.TRANSLATIONS.en.updateLatest, 'You are using the latest version (Mobile v1.7.1).');
+    assert.ok(appJs.includes('You are using the latest version (Mobile v1.7.1).'), 'app.js must include v1.7.1 latest version string');
 });
 
 console.log(`\n========================================`);

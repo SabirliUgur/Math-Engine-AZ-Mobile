@@ -1,13 +1,22 @@
-# 📱 Math-Engine-AZ-Mobile (`Mobile v1.7.0` — Standalone Android Application)
+# 📱 Math-Engine-AZ-Mobile (`Mobile v1.7.1` — Standalone Android Application)
 
 > [!IMPORTANT]
-> **Müstəqil Android Tətbiqi (`Math-Engine-AZ-Mobile`):** Layihə `v3.6.0` veb mərhələsindən tam müstəqil **Android tətbiqinə (`Mobile v1.7.0`)** keçid edib və [SabirliUgur/Math-Engine-AZ-Mobile](https://github.com/SabirliUgur/Math-Engine-AZ-Mobile) repozitoriyasında saxlanılır. Bütün riyazi mühərriklər (MathCore, VisualMathEditor, StepSolver, VisualCharts, FormulaHub, GuideBot 3.0) 100% oflayn şəkildə **Capacitor** ilə paketlənir.
+> **Müstəqil Android Tətbiqi (`Math-Engine-AZ-Mobile`):** Layihə `v3.6.0` veb mərhələsindən tam müstəqil **Android tətbiqinə (`Mobile v1.7.1`)** keçid edib və [SabirliUgur/Math-Engine-AZ-Mobile](https://github.com/SabirliUgur/Math-Engine-AZ-Mobile) repozitoriyasında saxlanılır. Bütün riyazi mühərriklər (MathCore, VisualMathEditor, StepSolver, VisualCharts, FormulaHub, GuideBot 3.0) 100% oflayn şəkildə **Capacitor** ilə paketlənir.
 
-Müasir mobil klaviatura (ağıllı mötərizələr, uzun basış menyuları, yuva naviqasiyası), Windows Calculator üslublu çoxfunksiyalı **Qrafik (`Graphing`)** mərkəzi (`Funksiyalar`, `Koordinatlar Metodu`, `Müstəvi Vektorları`), dinamik parametr slayderləri, **Düsturlar Mərkəzi (`FormulaHub`)**, **GuideBot 3.0** (qalıcı söhbət, kənar çubuq/üzən dairə keçidi, mərtəbə ayrılışı, funksiya/tənlik klassifikatoru, `sın30` normalizatoru), **Bərkidilən Tarixçə & Konspekt İxracı**, səlis səhifə keçidləri və 100% oflayn riyazi hesablamalı ikidilli (`Azərbaycan / English`) **Android Riyazi Mühərriki**.
+Müasir mobil klaviatura (ağıllı mötərizələr, uzun basış menyuları, yuva naviqasiyası), Windows Calculator üslublu çoxfunksiyalı **Qrafik (`Graphing`)** mərkəzi (`Funksiyalar`, `Koordinatlar Metodu`, `Müstəvi Vektorları`), dinamik parametr slayderləri, **Düsturlar Mərkəzi (`FormulaHub`)**, **GuideBot** (sağ kənar slide-over drawer, üfüqi swipe-to-close, 3-nöqtəli mini-ayarlar menyusu, modul `|-5| = 5`, mərtəbə ayrılışı, funksiya/tənlik klassifikatoru, `sın30` normalizatoru), **Bərkidilən Tarixçə & Konspekt İxracı**, səlis səhifə keçidləri və 100% oflayn riyazi hesablamalı ikidilli (`Azərbaycan / English`) **Android Riyazi Mühərriki**.
 
 [![Platforma](https://img.shields.io/badge/Platforma-Android%20(Capacitor)-3DDC84?style=for-the-badge&logo=android&logoColor=white)](capacitor.config.json)
-[![Versiya](https://img.shields.io/badge/Versiya-Mobile%20v1.7.0-6366f1?style=for-the-badge)](CHANGELOG.md)
+[![Versiya](https://img.shields.io/badge/Versiya-Mobile%20v1.7.1-6366f1?style=for-the-badge)](CHANGELOG.md)
 [![Lisenziya](https://img.shields.io/badge/Lisenziya-MIT-green?style=for-the-badge)](LICENSE)
+
+---
+
+## ✨ Mobile v1.7.1 Yenilikləri
+- **Sağ Kənar Slide-Over Drawer & Üfüqi Swipe (`style.css`, `js/guide-bot.js`)**: GuideBot alt vərəqdən sağdan sola açılan tam hündürlüklü üfüqi drawer-ə çevrildi (`translateX(100%)` ↔ `0`); sağ kənar çubuğundan sola çəkdikdə açılır, drawer üzərində sağa sürüşdürdükdə (`dx > 50px`) və ya sol arxa fona toxunduqda sağa bağlanır.
+- **İşlək `⋮` Mini-Ayarlar Menyu**: 44×44px toxunma sahəsi verildi, `pointerdown`/`touchstart`/`click` hadisələrinin udulması aradan qaldırıldı (`top: 54px; z-index: 1030`).
+- **Mütləq Qiymət (`|x|`, `|-5| = 5`)**: `MathCore` və `GuideBot`-da `|...|` modulu dəstəklənir, Sokratik qayda izah olunur və `"Kalkulyatora Göndər"` təqdim edilir.
+- **Səliqəli Kök & Kəsr Formatı**: `StepSolver` və `GuideBot`-da `((sqrt(3)) / (2))` əvəzinə səliqəli `√3 / 2` göstərilir.
+- **İnterfeys Turu & Kateqoriya Bloklanması**: Addım 3/4 (Qrafik) ardıcıl işləyir; `"Pythagorean identity"` yalnız Triqonometriya qaytarır, `D = b² - 4ac` üst indeksi və ingilis status banneri yeniləndi (`versionCode 9`).
 
 ---
 

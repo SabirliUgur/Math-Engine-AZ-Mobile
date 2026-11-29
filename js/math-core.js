@@ -255,6 +255,13 @@
         // Support mixed numbers in raw text: e.g. "5 1/2" -> "((5) + ((1)/(2)))"
         str = str.replace(/(\b\d+)\s+(\d+)\s*\/\s*(\d+\b)/g, '(($1) + (($2)/($3)))');
 
+        // Support balanced vertical-bar absolute value: e.g. "|-5|" -> "abs(-5)", "|3 - 8|" -> "abs(3 - 8)"
+        let prevBarStr;
+        do {
+            prevBarStr = str;
+            str = str.replace(/\|([^|]+)\|/g, 'abs($1)');
+        } while (str !== prevBarStr);
+
         // Support unicode radical symbol √ (e.g. √3 -> sqrt(3), √(3+1) -> sqrt(3+1), 2√3 -> 2*sqrt(3))
         str = str.replace(/√\s*\(/g, 'sqrt(');
         let prevRadicalStr;
