@@ -1160,19 +1160,9 @@ body.graph-fullscreen-open {
 
 .guide-bot-trigger {
     position: fixed;
-    right: 12px;
-    top: 52%;
     z-index: 995;
-    width: 48px;
-    height: 48px;
-    border-radius: 9999px;
     background: var(--accent, #4F46E5);
     color: #ffffff;
-    border: 1.5px solid rgba(255, 255, 255, 0.25);
-    box-shadow: 0 8px 22px rgba(79, 70, 229, 0.38);
-    display: flex;
-    align-items: center;
-    justify-content: center;
     cursor: grab;
     pointer-events: auto;
     touch-action: none;
@@ -1180,21 +1170,85 @@ body.graph-fullscreen-open {
     -webkit-user-select: none;
     transition: left 0.28s cubic-bezier(0.22, 1, 0.36, 1),
                 top 0.28s cubic-bezier(0.22, 1, 0.36, 1),
+                width 0.2s ease,
+                height 0.2s ease,
+                border-radius 0.2s ease,
                 transform 0.18s ease,
                 background 0.18s ease,
                 box-shadow 0.18s ease;
 }
 
-.guide-bot-trigger:hover {
+/* 1. Edge Handle Style (Default for v1.7.0) */
+.guide-bot-trigger.style-edge-handle {
+    right: 0;
+    top: 50%;
+    transform: translateY(-50%);
+    width: 14px;
+    height: 64px;
+    border-radius: 8px 0 0 8px;
+    border: 1.5px solid rgba(255, 255, 255, 0.3);
+    border-right: none;
+    box-shadow: -2px 6px 18px rgba(79, 70, 229, 0.45);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0;
+}
+
+.guide-bot-trigger.style-edge-handle:hover {
+    width: 18px;
+    transform: translateY(-50%);
+    background: var(--accent-hover, #4338CA);
+}
+
+.guide-bot-trigger.style-edge-handle .guide-handle-bar-inner {
+    display: block;
+    width: 3px;
+    height: 28px;
+    border-radius: 9999px;
+    background: rgba(255, 255, 255, 0.9);
+}
+
+.guide-bot-trigger.style-edge-handle .guide-circle-icon {
+    display: none;
+}
+
+/* 2. Floating Circle Style */
+.guide-bot-trigger.style-floating-circle,
+.guide-bot-trigger:not(.style-edge-handle) {
+    right: 12px;
+    top: 52%;
+    width: 48px;
+    height: 48px;
+    border-radius: 9999px;
+    border: 1.5px solid rgba(255, 255, 255, 0.25);
+    box-shadow: 0 8px 22px rgba(79, 70, 229, 0.38);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.guide-bot-trigger.style-floating-circle:hover,
+.guide-bot-trigger:not(.style-edge-handle):hover {
     transform: scale(1.05);
     background: var(--accent-hover, #4338CA);
 }
 
-.guide-bot-trigger.is-dragging {
+.guide-bot-trigger.is-dragging,
+.guide-bot-trigger.style-floating-circle.is-dragging,
+.guide-bot-trigger:not(.style-edge-handle).is-dragging {
     cursor: grabbing;
     transition: none;
     transform: scale(1.08);
     box-shadow: 0 14px 30px rgba(79, 70, 229, 0.5);
+}
+
+.guide-bot-trigger.style-floating-circle .guide-handle-bar-inner {
+    display: none;
+}
+
+.guide-bot-trigger.style-floating-circle .guide-circle-icon {
+    display: flex;
 }
 
 .guide-bot-popover {
@@ -1254,6 +1308,177 @@ body.dark-theme .guide-bot-popover {
     padding: 10px 14px;
     border-bottom: 1px solid var(--border, #E2E8F0);
     background: var(--bg-display, #F8FAFC);
+    position: relative;
+}
+
+/* Three-Dot Mini Settings Popover */
+.guide-mini-settings {
+    position: absolute;
+    top: calc(100% + 4px);
+    right: 12px;
+    background: var(--bg-card, #ffffff);
+    color: var(--text, #0F172A);
+    border: 1px solid var(--border, #E2E8F0);
+    border-radius: 12px;
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.22);
+    padding: 10px 12px;
+    z-index: 1020;
+    min-width: 220px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+html.dark .guide-mini-settings,
+body.dark-theme .guide-mini-settings {
+    background: #1E293B;
+    border-color: rgba(255, 255, 255, 0.12);
+    box-shadow: 0 12px 36px rgba(0, 0, 0, 0.6);
+}
+
+.guide-mini-settings.hidden {
+    display: none;
+}
+
+.guide-mini-setting-item {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.guide-mini-label {
+    font-size: 0.72rem;
+    font-weight: 700;
+    color: var(--text-muted, #64748B);
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+}
+
+.guide-mini-segmented {
+    display: flex;
+    background: var(--bg-display, rgba(148, 163, 184, 0.15));
+    padding: 2px;
+    border-radius: 8px;
+    gap: 2px;
+}
+
+.guide-mini-seg-btn {
+    flex: 1;
+    font-size: 0.72rem;
+    font-weight: 500;
+    padding: 5px 6px;
+    border-radius: 6px;
+    border: none;
+    background: transparent;
+    color: var(--text, #0F172A);
+    cursor: pointer;
+    transition: background 0.15s ease, color 0.15s ease;
+    white-space: nowrap;
+}
+
+.guide-mini-seg-btn.active {
+    background: var(--accent, #4F46E5);
+    color: #ffffff;
+    box-shadow: 0 2px 6px rgba(79, 70, 229, 0.35);
+}
+
+.guide-mini-divider {
+    height: 1px;
+    background: var(--border, #E2E8F0);
+    margin: 2px 0;
+}
+
+.guide-mini-action-btn {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    background: transparent;
+    border: none;
+    color: #EF4444;
+    font-size: 0.76rem;
+    font-weight: 500;
+    padding: 6px 4px;
+    cursor: pointer;
+    border-radius: 6px;
+    transition: background 0.15s ease;
+}
+
+.guide-mini-action-btn:hover {
+    background: rgba(239, 68, 68, 0.1);
+}
+
+/* Context Banner inside GuideBot */
+.guide-context-banner {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 7px 12px;
+    margin: 6px 10px 2px;
+    background: rgba(99, 102, 241, 0.09);
+    border: 1px solid rgba(99, 102, 241, 0.28);
+    border-radius: 10px;
+    flex-shrink: 0;
+}
+
+.guide-context-info {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+}
+
+.guide-context-badge {
+    font-size: 0.65rem;
+    font-weight: 700;
+    color: var(--accent, #4F46E5);
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+}
+
+.guide-context-expr {
+    font-size: 0.8rem;
+    font-weight: 600;
+    font-family: 'JetBrains Mono', monospace;
+    color: var(--text, #0F172A);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.guide-context-btn {
+    background: var(--accent, #4F46E5);
+    color: #ffffff;
+    border: none;
+    font-size: 0.72rem;
+    font-weight: 600;
+    padding: 5px 9px;
+    border-radius: 6px;
+    cursor: pointer;
+    white-space: nowrap;
+    flex-shrink: 0;
+}
+
+.guide-context-btn:hover {
+    background: var(--accent-hover, #4338CA);
+}
+
+.guide-settings-btn {
+    background: transparent;
+    border: none;
+    color: var(--text-sec, #64748B);
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 4px;
+    border-radius: 6px;
+    transition: background 0.15s ease, color 0.15s ease;
+}
+
+.guide-settings-btn:hover {
+    background: rgba(148, 163, 184, 0.18);
+    color: var(--text, #0F172A);
 }
 
 .guide-bot-title-wrap {
@@ -3287,7 +3512,24 @@ select:focus, input:focus {
     padding: 0.9rem 1rem;
 }
 
-.labs-switch {
+.labs-empty-state {
+    padding: 1rem;
+    text-align: center;
+    border: 1px dashed var(--border);
+    border-radius: 0.75rem;
+    background: var(--bg-card);
+    margin-top: 0.5rem;
+}
+
+.labs-empty-text {
+    font-size: 0.82rem;
+    color: var(--text-muted);
+    font-style: italic;
+    margin: 0;
+}
+
+.labs-switch,
+.settings-switch {
     position: relative;
     display: inline-block;
     width: 48px;
@@ -3296,13 +3538,15 @@ select:focus, input:focus {
     cursor: pointer;
 }
 
-.labs-switch input {
+.labs-switch input,
+.settings-switch input {
     opacity: 0;
     width: 0;
     height: 0;
 }
 
-.labs-slider {
+.labs-slider,
+.settings-slider {
     position: absolute;
     inset: 0;
     background-color: var(--border-strong);
@@ -3310,7 +3554,8 @@ select:focus, input:focus {
     transition: background-color 0.2s ease;
 }
 
-.labs-slider::before {
+.labs-slider::before,
+.settings-slider::before {
     content: "";
     position: absolute;
     height: 20px;
@@ -3323,11 +3568,13 @@ select:focus, input:focus {
     transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
-.labs-switch input:checked + .labs-slider {
+.labs-switch input:checked + .labs-slider,
+.settings-switch input:checked + .settings-slider {
     background-color: var(--accent);
 }
 
-.labs-switch input:checked + .labs-slider::before {
+.labs-switch input:checked + .labs-slider::before,
+.settings-switch input:checked + .settings-slider::before {
     transform: translateX(22px);
 }
 

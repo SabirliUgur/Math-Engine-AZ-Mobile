@@ -7,6 +7,23 @@ Format [Keep a Changelog](https://keepachangelog.com/az/1.0.0/) standartına və
 
 ---
 
+## [Mobile v1.7.0] - 2026-11-29 — "GuideBot 3.0 (Persistent Chat, Edge-Handle/Circle Switcher, Place-Value Breakdown, Function/Equation Classifier) & Settings Cleanup"
+
+### ⚙️ Parametrlər Təmizlənməsi (`index.html`, `style.css`, `app.js`, `js/i18n.js`)
+- **Qısayolların Silinməsi & Tək Vibrasiya Keçidi**: `Sistem Məlumatı` kartından köhnə masaüstü `Qısayol Düymələri` bloku silindi; `Düymə Vibrasiyası` 2-düyməli seqment əvəzinə `math_engine_az_haptic` ilə bağlı tək səliqəli **switch** (`#hapticToggle`) oldu.
+- **GuideBot Həmişə Aktivdir**: `İnteraktiv Bələdçi` keçidi `Təkmilləşmiş Xüsusiyyətlər` kartından çıxarılaraq tətbiq boyunca standart aktiv edildi; kart daxilində lokalizə olunmuş `"Hələlik yeni bir şey yoxdur"` / `"Nothing new here yet"` boş vəziyyət mesajı göstərilir.
+
+### 🤖 GuideBot 3.0 — Qalıcı Söhbət, `⋮` Mini-Ayarlar & Kənar Çubuq (`js/guide-bot.js`)
+- **Qalıcı Söhbət Keçmişi**: İstifadəçi və bot mesajları `localStorage`-da (`math_engine_az_guide_history`, son 50 mesaj) yadda saxlanır.
+- **Başlıqda `⋮` Mini-Ayarlar & Kənar Çubuq / Üzən Dairə Keçidi**: Başlıqdakı zibil qutusu ikonu `⋮` (`more_vert`) menyusu ilə əvəz olundu. Menyu içində `Kənar Çubuq / Edge Handle` (standart — sağ kənardan sola sürüşdürmə ilə açılan çubuq) ↔ `Üzən Dairə / Floating Circle` keçidi (`math_engine_az_guide_style`) və `Söhbət Keçmişini Təmizlə` düyməsi yerləşir.
+- **Mərtəbə Ayrılışı, `sın30`, Funksiya vs. Tənlik & Marşrut Düzəlişləri**:
+  - Tam (`555 = 500 + 50 + 5`) və onluq toplama/çıxma (`276.7 + 35.86 = 200 + (70 + 30) + (6 + 5) + (0.7 + 0.86) = 312.56`) üçün mərtəbə ayrılışı.
+  - Azərbaycan klaviaturası (`sın30`, `cosın`, `arcsın`, `loq`) normalizasiyası və insan oxuya bilən riyazi format (`⁵√24`).
+  - `y = kx`, `y = x³` (Qrafikdə çək) vs. ikidəyişənli `a + b = 7`, `2x + 3y = 12` vs. birdəyişənli `2x + 5 = 13` klassifikatoru.
+  - Ölçü vahidlərinin (`sm`, `cm`, `mm`, `m`) təmizlənməsi (`"2 sm tərəfli kvadrat perimetri"` -> `a = 2`), `"Trapesiya"` üçün Həndəsə `shapeSelect` sinxronizasiyası, kateqoriyaya görə sərt `"Əlaqəli düsturlar"` filtri və `"Ağıllı düstur mərkəzi"` naviqasiyası (`versionCode 8`).
+
+---
+
 ## [Mobile v1.6.0] - 2026-11-29 — "GuideBot 2.1: Draggable Edge-Snapping FAB, Elevated Bottom-Sheet UI, Smart Trig/Degree Parser & Contextual Follow-Up Chips"
 
 ### 🧲 Sürüşdürülən Kənar-Yapışan FAB & Yüksəldilmiş Bottom-Sheet (`style.css` & `js/guide-bot.js`)

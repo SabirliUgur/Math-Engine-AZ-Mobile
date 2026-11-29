@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <meta name="theme-color" content="#4F46E5">
-    <meta name="description" content="Math Engine AZ — Müasir, yüksək dəqiqlikli və ikitərəfli elmi riyazi mühərrik (Mobile v1.6.0)">
+    <meta name="description" content="Math Engine AZ — Müasir, yüksək dəqiqlikli və ikitərəfli elmi riyazi mühərrik (Mobile v1.7.0)">
     <title>Math Engine AZ</title>
     
     <link rel="icon" type="image/png" href="icon-192.png">
@@ -18,7 +18,7 @@
     <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200" rel="stylesheet">
 
     <!-- Core Stylesheet -->
-    <link rel="stylesheet" href="style.css?v=1.6.0">
+    <link rel="stylesheet" href="style.css?v=1.7.0">
 </head>
 <body>
 
@@ -865,12 +865,11 @@
                                     <div class="setting-item-info">
                                         <span class="setting-item-title" data-i18n="settingHapticTitle">Düymə Vibrasiyası</span>
                                         <span class="setting-item-desc" data-i18n="settingHapticDesc">Kalkulyator düymələrinə toxunduqda yüngül haptik əks-əlaqə</span>
-                                        <span class="setting-item-note" data-i18n="settingHapticNote">Vibrasiya dəstəklənən mobil brauzerlərdə (Android Chrome, Samsung Internet) işləyir, masaüstü və iOS Safari cihazlarında nəzərə alınmır.</span>
                                     </div>
-                                    <div class="segmented-control" id="hapticSegmented">
-                                        <button class="seg-btn active" data-haptic-val="1" type="button" data-i18n="hapticActive">Aktiv</button>
-                                        <button class="seg-btn" data-haptic-val="0" type="button" data-i18n="hapticDisabled">Deaktiv</button>
-                                    </div>
+                                    <label class="settings-switch" for="hapticToggle">
+                                        <input type="checkbox" id="hapticToggle" checked>
+                                        <span class="settings-slider"></span>
+                                    </label>
                                 </div>
 
                                 <!-- 4. Advanced Features -->
@@ -883,15 +882,8 @@
                                     </div>
                                     <p class="labs-card-subtitle" data-i18n="labsSectionSubtitle">Əlavə köməkçi alətlər və funksiyalar</p>
 
-                                    <div class="setting-item labs-setting-row">
-                                        <div class="setting-item-info">
-                                            <span class="setting-item-title" data-i18n="labsGuideTitle">İnteraktiv Bələdçi</span>
-                                            <span class="setting-item-desc" data-i18n="labsGuideDesc">Ekranın sağ aşağı küncündə üzən bələdçi və formula axtarış düyməsini göstər</span>
-                                        </div>
-                                        <label class="labs-switch" for="labsGuideToggle">
-                                            <input type="checkbox" id="labsGuideToggle">
-                                            <span class="labs-slider"></span>
-                                        </label>
+                                    <div class="labs-empty-state">
+                                        <p class="labs-empty-text" data-i18n="labsEmptyState">Hələlik yeni bir şey yoxdur</p>
                                     </div>
                                 </div>
                             </div>
@@ -994,10 +986,10 @@
                             <div id="settings-info-container" class="settings-info-panel hidden">
                                 <div class="settings-info-header">
                                     <div class="info-badge-row">
-                                        <span class="info-tag-version" data-i18n="appVersionVal">Mobile v1.6.0 (Android Capacitor)</span>
-                                        <span class="info-tag-cache" data-i18n="pwaCacheActive">Oflayn Hazır (Mobile v1.6.0)</span>
+                                        <span class="info-tag-version" data-i18n="appVersionVal">Mobile v1.7.0 (Android Capacitor)</span>
+                                        <span class="info-tag-cache" data-i18n="pwaCacheActive">Oflayn Hazır (Mobile v1.7.0)</span>
                                     </div>
-                                    <p class="text-xs text-text-muted mt-1" data-i18n="mobileUpdatesNote">Veb-only yeniləmələr dayandırılıb — müstəqil Android tətbiqi (Mobile v1.6.0).</p>
+                                    <p class="text-xs text-text-muted mt-1" data-i18n="mobileUpdatesNote">Veb-only yeniləmələr dayandırılıb — müstəqil Android tətbiqi (Mobile v1.7.0).</p>
                                 </div>
 
                                 <!-- Lightweight GitHub Release APK Update Checker -->
@@ -1012,23 +1004,6 @@
                                     </button>
                                 </div>
                                 <div id="updateCheckStatus" class="update-check-status hidden"></div>
-
-                                <div class="shortcuts-card">
-                                    <h4 class="shortcuts-title">
-                                        <span class="material-symbols-outlined text-[16px]">keyboard</span>
-                                        <span data-i18n="shortcutsTitle">Qısayol Düymələri</span>
-                                    </h4>
-                                    <div class="shortcuts-grid">
-                                        <div class="shortcut-item"><kbd>0</kbd>–<kbd>9</kbd><span data-i18n="shortcutDigits">Rəqəmlər</span></div>
-                                        <div class="shortcut-item"><kbd>+</kbd> <kbd>-</kbd> <kbd>*</kbd> <kbd>/</kbd><span data-i18n="shortcutOps">Əsas əməllər</span></div>
-                                        <div class="shortcut-item"><kbd>^</kbd><span data-i18n="shortcutExp">Qüvvət (xⁿ)</span></div>
-                                        <div class="shortcut-item"><kbd>(</kbd> <kbd>)</kbd><span data-i18n="shortcutParens">Mötərizələr</span></div>
-                                        <div class="shortcut-item"><kbd>Enter</kbd> / <kbd>=</kbd><span data-i18n="shortcutEval">Hesabla</span></div>
-                                        <div class="shortcut-item"><kbd>Escape</kbd><span data-i18n="shortcutClear">Təmizlə</span></div>
-                                        <div class="shortcut-item"><kbd>Backspace</kbd><span data-i18n="shortcutDel">Atomik silmə</span></div>
-                                        <div class="shortcut-item"><kbd>←</kbd> <kbd>→</kbd><span data-i18n="shortcutNav">Yuva naviqasiyası</span></div>
-                                    </div>
-                                </div>
 
                                 <div class="settings-reset-card">
                                     <div class="reset-info">
@@ -1049,26 +1024,43 @@
         </div>
     </div>
 
-    <!-- Offline Interactive Guide Assistant 2.1 (Labs Feature — Hidden by Default) -->
-    <div id="guideBotContainer" class="guide-bot-container hidden">
+    <!-- Offline Interactive Guide Assistant 3.0 -->
+    <div id="guideBotContainer" class="guide-bot-container">
         <div id="guideBotBackdrop" class="guide-bot-backdrop hidden"></div>
         <div id="guideBotPopover" class="guide-bot-popover hidden" role="dialog" aria-labelledby="guideBotTitle">
             <div class="guide-sheet-handle-bar"><span class="guide-sheet-handle"></span></div>
             <div class="guide-bot-header">
                 <div class="guide-bot-title-wrap">
                     <span class="material-symbols-outlined text-[18px] text-accent">explore</span>
-                    <span id="guideBotTitle" class="guide-bot-title" data-i18n="guideBotTitle">Bələdçi 2.1</span>
+                    <span id="guideBotTitle" class="guide-bot-title" data-i18n="guideBotTitle">Bələdçi 3.0</span>
                 </div>
                 <div class="guide-bot-header-actions">
                     <button id="guideBotTourBtn" class="guide-tour-btn" type="button" data-i18n="guideBotTour">İnterfeys turu</button>
-                    <button id="guideBotClearBtn" class="guide-close-btn" type="button" title="Söhbəti təmizlə" data-i18n-title="guideBotClearChat">
-                        <span class="material-symbols-outlined text-[16px]">delete_outline</span>
+                    <button id="guideBotSettingsBtn" class="guide-close-btn" type="button" title="Tənzimləmələr" data-i18n-title="guideSettingsTitle">
+                        <span class="material-symbols-outlined text-[18px]">more_vert</span>
                     </button>
                     <button id="guideBotClose" class="guide-close-btn" type="button" aria-label="Close">
                         <span class="material-symbols-outlined text-[18px]">close</span>
                     </button>
                 </div>
             </div>
+
+            <!-- Mini-Settings Popover -->
+            <div id="guideBotMiniSettings" class="guide-mini-settings hidden" role="menu">
+                <div class="guide-mini-setting-item">
+                    <span class="guide-mini-label" data-i18n="guideTriggerStyleLabel">Düymə Görünüşü</span>
+                    <div class="guide-mini-segmented" id="guideStyleSegmented">
+                        <button type="button" class="guide-mini-seg-btn active" data-style-val="edge_handle" data-i18n="guideStyleHandle">Kənar Çubuq</button>
+                        <button type="button" class="guide-mini-seg-btn" data-style-val="floating_circle" data-i18n="guideStyleCircle">Üzən Dairə</button>
+                    </div>
+                </div>
+                <div class="guide-mini-divider"></div>
+                <button id="guideBotClearHistoryBtn" class="guide-mini-action-btn" type="button">
+                    <span class="material-symbols-outlined text-[16px] text-red-500">delete_outline</span>
+                    <span data-i18n="guideClearChat">Söhbət Keçmişini Təmizlə</span>
+                </button>
+            </div>
+
             <div id="guideBotChips" class="guide-bot-chips"></div>
             <div id="guideBotBody" class="guide-bot-body"></div>
             <form id="guideBotInputForm" class="guide-bot-input-bar">
@@ -1078,8 +1070,9 @@
                 </button>
             </form>
         </div>
-        <button id="guideBotTrigger" class="guide-bot-trigger" type="button" aria-expanded="false" title="Bələdçi 2.1" data-i18n-title="guideBotTitle">
-            <span class="material-symbols-outlined text-[22px]">explore</span>
+        <button id="guideBotTrigger" class="guide-bot-trigger style-edge-handle" type="button" aria-expanded="false" title="Bələdçi 3.0" data-i18n-title="guideBotTitle">
+            <span class="guide-handle-bar-inner"></span>
+            <span class="guide-circle-icon material-symbols-outlined text-[22px]">explore</span>
         </button>
     </div>
 
@@ -1091,7 +1084,7 @@
                 <span class="material-symbols-outlined text-[22px] text-accent">system_update</span>
                 <h3 id="otaUpdateTitle" class="ota-update-title" data-i18n="otaUpdateTitle">Tətbiq Yenilənir</h3>
             </div>
-            <p id="otaUpdateSubtitle" class="ota-update-subtitle">v1.6.0</p>
+            <p id="otaUpdateSubtitle" class="ota-update-subtitle">v1.7.0</p>
             <div class="ota-progress-track">
                 <div id="otaProgressBar" class="ota-progress-bar" style="width: 0%;"></div>
             </div>
@@ -1124,14 +1117,14 @@
     </div>
 
     <!-- Scripts -->
-    <script src="js/math-core.js?v=1.6.0"></script>
-    <script src="js/i18n.js?v=1.6.0"></script>
-    <script src="js/math-editor.js?v=1.6.0"></script>
-    <script src="js/visual-charts.js?v=1.6.0"></script>
-    <script src="js/step-solver.js?v=1.6.0"></script>
-    <script src="js/formula-hub.js?v=1.6.0"></script>
-    <script src="js/guide-bot.js?v=1.6.0"></script>
-    <script src="app.js?v=1.6.0"></script>
+    <script src="js/math-core.js?v=1.7.0"></script>
+    <script src="js/i18n.js?v=1.7.0"></script>
+    <script src="js/math-editor.js?v=1.7.0"></script>
+    <script src="js/visual-charts.js?v=1.7.0"></script>
+    <script src="js/step-solver.js?v=1.7.0"></script>
+    <script src="js/formula-hub.js?v=1.7.0"></script>
+    <script src="js/guide-bot.js?v=1.7.0"></script>
+    <script src="app.js?v=1.7.0"></script>
     <script>
         const isNativeCapacitor = typeof window !== 'undefined' &&
             window.Capacitor &&

@@ -1,7 +1,7 @@
 /**
- * GuideBot 2.1 (Mobile v1.6.0) — 100% Offline Conversational Math Assistant,
- * Draggable Edge-Snapping FAB, Elevated Bottom-Sheet UI, Smart Trig/Degree Parser,
- * Word-Problem Auto-Filler, Contextual Follow-Up Chips & Socratic Diagnostics.
+ * GuideBot 3.0 (Mobile v1.7.0) — 100% Offline Conversational Math Assistant,
+ * Persistent Chat History, Edge-Handle / Floating Circle Switcher, Place-Value Breakdown,
+ * Function vs. Equation Classifier, Azerbaijani Keyboard Normalizer & Socratic Diagnostics.
  * Zero external AI APIs or network calls. Deterministic AZ & EN support.
  */
 
@@ -75,16 +75,33 @@
         {
             id: 'polygons',
             tab: 'geometry',
-            keywords: ['çoxbucaqlı', 'dairə', 'kvadrat', 'üçbucaq', 'trapesiya', 'sahə', 'perimetr', 'polygon', 'circle', 'triangle', 'area'],
+            shape: 'square',
+            keywords: ['çoxbucaqlı', 'dairə', 'kvadrat', 'düzbucaqlı', 'sahə', 'perimetr', 'polygon', 'circle', 'square', 'rectangle', 'area', 'perimeter'],
             az: {
-                title: 'Müstəvi Fiqurları və Düzgün Çoxbucaqlılar',
-                formula: 'S = (n·a²) / (4·tan(π/n))  ·  α = (n−2)·180°/n',
-                desc: 'Həndəsə bölməsində dairə, üçbucaq, trapesiya və n-bucaqlı seçin. Daxiletmədə √3 və π simvollarından istifadə edə bilərsiniz.'
+                title: 'Müstəvi Fiqurları (Kvadrat, Dairə, Çoxbucaqlı)',
+                formula: 'P_kv = 4a  ·  S_kv = a²  ·  S_n = (n·a²) / (4·tan(π/n))',
+                desc: 'Həndəsə bölməsində kvadrat, dairə, düzbucaqlı, trapesiya və n-bucaqlı seçin. Tərəf və radiusla sahə/perimetr hesablayın.'
             },
             en: {
-                title: '2D Plane Shapes & Regular Polygons',
-                formula: 'S = (n·a²) / (4·tan(π/n))  ·  α = (n−2)·180°/n',
-                desc: 'Select Circle, Triangle, Trapezoid, or Regular Polygons in Geometry. You can type √3 and π directly in input fields.'
+                title: '2D Plane Shapes (Square, Circle, Polygons)',
+                formula: 'P_sq = 4a  ·  S_sq = a²  ·  S_n = (n·a²) / (4·tan(π/n))',
+                desc: 'Select Square, Circle, Rectangle, Trapezoid, or Regular Polygons in Geometry to compute area and perimeter with SVG diagrams.'
+            }
+        },
+        {
+            id: 'trapezoid',
+            tab: 'geometry',
+            shape: 'trapezoid',
+            keywords: ['trapesiya', 'trapezoid', 'orta xətt', 'əsaslar', 'trapezium', 'midline'],
+            az: {
+                title: 'Trapesiya və Orta Xətt',
+                formula: 'S = ((a + b) / 2) · h  ·  m = (a + b) / 2',
+                desc: 'Həndəsə bölməsində Trapesiya seçərək üst əsas a, alt əsas b və hündürlük h ilə sahəni, orta xətti və 2D diaqramı görün.'
+            },
+            en: {
+                title: 'Trapezoid & Midline',
+                formula: 'S = ((a + b) / 2) · h  ·  m = (a + b) / 2',
+                desc: 'Select Trapezoid in Geometry to compute area, midline, and render its 2D diagram from bases a, b and height h.'
             }
         },
         {
@@ -153,7 +170,7 @@
             id: 'quadratic',
             tab: 'algebra',
             subtab: 'quadratic',
-            keywords: ['kvadrat', 'diskriminant', 'kök', 'tənlik', 'quadratic', 'discriminant', 'roots', 'vieta'],
+            keywords: ['kvadrat tənlik', 'diskriminant', 'kök', 'tənlik', 'quadratic', 'discriminant', 'roots', 'vieta'],
             az: {
                 title: 'Kvadrat Tənlik və Diskriminant',
                 formula: 'D = b² − 4ac  ·  x = (−b ± √D) / (2a)',
@@ -382,12 +399,12 @@
             target: '#sec-formulas',
             tab: 'formulas',
             az: {
-                title: '4. Düsturlar Mərkəzi & Bələdçi 2.1',
-                desc: 'Düsturlar bölməsindən hazır AST şablonlarını kalkulyatora ötürün, "İzah et (?)" düyməsi və Bələdçi 2.1 ilə addımları araşdırın.'
+                title: '4. Düsturlar Mərkəzi & Bələdçi 3.0',
+                desc: 'Düsturlar bölməsindən hazır AST şablonlarını kalkulyatora ötürün, "Bələdçidə izah et" düyməsi və Bələdçi 3.0 ilə addımları araşdırın.'
             },
             en: {
-                title: '4. Formula Hub & GuideBot 2.1',
-                desc: 'Inject AST templates from Formulas directly into the Calculator, and tap "Explain (?)" or ask GuideBot 2.1 anytime.'
+                title: '4. Formula Hub & GuideBot 3.0',
+                desc: 'Inject AST templates from Formulas directly into the Calculator, and tap "Explain in Guide" or ask GuideBot 3.0 anytime.'
             }
         }
     ];
@@ -429,14 +446,40 @@
     }
 
     /* =====================================================================
-       A. SMART MATH & NATURAL-LANGUAGE NORMALIZER (v1.6.0)
+       A. SMART MATH & NATURAL-LANGUAGE NORMALIZER (v1.7.0)
        ===================================================================== */
     function normalizeDecimalCommas(str) {
         return String(str || '').replace(/(^|[^\d,])(\d+),(\d+)(?=[^\d,]|$)/g, '$1$2.$3');
     }
 
+    function toSuperscript(numStr) {
+        const map = {
+            '0': '⁰', '1': '¹', '2': '²', '3': '³', '4': '⁴',
+            '5': '⁵', '6': '⁶', '7': '⁷', '8': '⁸', '9': '⁹',
+            '-': '⁻', '+': '⁺', 'n': 'ⁿ', 'x': 'ˣ'
+        };
+        return String(numStr || '').split('').map(ch => map[ch] || ch).join('');
+    }
+
+    function formatHumanMath(expr) {
+        if (!expr) return '';
+        let s = String(expr);
+        // Replace internal nthRoot(x, n) / nthroot(x, n) with crisp ⁿ√x notation
+        s = s.replace(/\bnth\s*root\s*\(\s*([^,]+?)\s*,\s*([^)]+?)\s*\)/gi, (m, radicand, n) => {
+            const cleanRad = radicand.trim();
+            const cleanN = n.trim();
+            if (cleanN === '2') return `√${/^[a-zA-Z0-9.]+$/.test(cleanRad) ? cleanRad : `(${cleanRad})`}`;
+            if (cleanN === '3') return `∛${/^[a-zA-Z0-9.]+$/.test(cleanRad) ? cleanRad : `(${cleanRad})`}`;
+            return `${toSuperscript(cleanN)}√${/^[a-zA-Z0-9.]+$/.test(cleanRad) ? cleanRad : `(${cleanRad})`}`;
+        });
+        s = s.replace(/\bsqrt\s*\(([^()]+)\)/gi, (m, inner) => /^[a-zA-Z0-9.]+$/.test(inner.trim()) ? `√${inner.trim()}` : `√(${inner.trim()})`);
+        s = s.replace(/\bcbrt\s*\(([^()]+)\)/gi, (m, inner) => /^[a-zA-Z0-9.]+$/.test(inner.trim()) ? `∛${inner.trim()}` : `∛(${inner.trim()})`);
+        return s.trim();
+    }
+
     /**
-     * Normalize shorthand/uppercase math queries:
+     * Normalize shorthand/uppercase & Azerbaijani-keyboard math queries:
+     * - sın30 -> sin(30), cosın60° -> cos(60°), arcsın(0.5) -> asin(0.5), loq100 -> log(100)
      * - SIN(30) -> sin(30), SQRT25 -> sqrt(25), sin30 -> sin(30), cos 60° -> cos(60°)
      * - Strips conversational filler words ("hesabla", "neçə edir", "calculate", "what is")
      */
@@ -448,7 +491,20 @@
             .replace(/÷/g, '/')
             .replace(/−/g, '-')
             .replace(/π/g, 'pi')
+            .replace(/²/g, '^2')
+            .replace(/³/g, '^3')
             .trim();
+
+        // Normalize dotless 'ı' / uppercase 'İ' inside alphabetic math function tokens BEFORE word matching
+        s = s
+            .replace(/(^|[^a-zA-ZəöüçşğIıİ_])(?:arc|ark)\s*s[ıiİI]n/gi, '$1asin')
+            .replace(/(^|[^a-zA-ZəöüçşğIıİ_])(?:arc|ark)\s*(?:cos|kos)[ıiİI]?n?/gi, '$1acos')
+            .replace(/(^|[^a-zA-ZəöüçşğIıİ_])(?:arc|ark)\s*tan/gi, '$1atan')
+            .replace(/(^|[^a-zA-ZəöüçşğIıİ_])cos[ıiİI]n(?:us)?/gi, '$1cos')
+            .replace(/(^|[^a-zA-ZəöüçşğIıİ_])kos[ıiİI]n?(?:us)?/gi, '$1cos')
+            .replace(/(^|[^a-zA-ZəöüçşğIıİ_])s[ıiİI]n(?:us)?/gi, '$1sin')
+            .replace(/(^|[^a-zA-ZəöüçşğIıİ_])loq10(?![\d])/gi, '$1log10')
+            .replace(/(^|[^a-zA-ZəöüçşğIıİ_])loq/gi, '$1log');
 
         // Strip polite filler command phrases surrounding a mathematical expression
         s = s
@@ -462,15 +518,15 @@
             /(^|[^a-zA-Z_])(asin|acos|atan|sqrt|cbrt|nthroot|log10|sin|cos|tan|cot|log|ln|abs|exp)(?=\s*[\d(πp-])/gi,
             (m, pre, fn) => pre + fn.toLowerCase()
         );
-        // Also lowercase function name right before space + anything
+        // Also lowercase function name right before space + '('
         s = s.replace(
             /(^|[^a-zA-Z_])(asin|acos|atan|sqrt|cbrt|nthroot|log10|sin|cos|tan|cot|log|ln|abs|exp)\s*\(/gi,
             (m, pre, fn) => `${pre}${fn.toLowerCase()}(`
         );
 
-        // Insert missing parentheses for shorthand function calls: sin30 -> sin(30), sin30° -> sin(30°), sqrt25 -> sqrt(25)
+        // Insert missing parentheses for shorthand function calls: sin30 -> sin(30), log100 -> log(100), log10 100 -> log10(100)
         s = s.replace(
-            /(^|[^a-zA-Z_])(asin|acos|atan|sqrt|cbrt|log10|sin|cos|tan|cot|log|ln|abs|exp)\s*(-?\d+(?:\.\d+)?°?|pi\b(?:\s*\/\s*\d+)?)/gi,
+            /(^|[^a-zA-Z_])(asin|acos|atan|sqrt|cbrt|sin|cos|tan|cot|log10(?=\s+)|log|ln|abs|exp)\s*(-?\d+(?:\.\d+)?°?|pi\b(?:\s*\/\s*\d+)?)/gi,
             (m, pre, fn, arg) => `${pre}${fn.toLowerCase()}(${arg.trim()})`
         );
 
@@ -605,8 +661,16 @@
     }
 
     /* =====================================================================
-       C. EQUATION SOLVER & WORD-PROBLEM AUTO-FILLER
+       C. EQUATION / FUNCTION CLASSIFIER, PLACE-VALUE & WORD-PROBLEM SOLVER
        ===================================================================== */
+    function stripUnitsForParsing(str) {
+        return String(str || '')
+            .replace(/(\d+(?:[.,]\d+)?)\s*(?:sm|cm|mm|dm|km|m)\b/gi, '$1')
+            .replace(/\b(?:sm|cm|mm|dm|km)\b/gi, ' ')
+            .replace(/\s+/g, ' ')
+            .trim();
+    }
+
     function parsePolynomialEquation(rawInput, lang = null) {
         const mc = getMathCore();
         if (!mc || typeof mc.evaluate !== 'function') return null;
@@ -615,6 +679,8 @@
             .replace(/×/g, '*')
             .replace(/÷/g, '/')
             .replace(/−/g, '-')
+            .replace(/²/g, '^2')
+            .replace(/³/g, '^3')
             .replace(/[?!]+$/g, '')
             .trim();
 
@@ -623,7 +689,10 @@
         const lhs = eqParts[0].trim();
         const rhs = eqParts[1].trim();
         if (!lhs || !rhs) return null;
+        // Skip function definitions y = ... or f(x) = ... and multi-variable equations like a+b=7 or 2x+3y=12
+        if (/^(?:y|f\s*\(\s*x\s*\))$/i.test(lhs)) return null;
         if (!/\bx\b|\d\s*x|x\s*\^/i.test(norm)) return null;
+        if (/[a-zA-Z]/.test(norm.replace(/\b(sin|cos|tan|cot|asin|acos|atan|sqrt|cbrt|abs|log10|log|ln|pi)\b/gi, '').replace(/x/gi, ''))) return null;
 
         const diffExpr = `(${lhs}) - (${rhs})`;
         let f0, f1, fn1, f2;
@@ -657,12 +726,14 @@
                 };
             }
             const x = mc.cleanPrecision(-c / b);
+            const rhsCombined = mc.cleanPrecision(-c);
+            const bStr = b === 1 ? 'x' : (b === -1 ? '-x' : `${b}x`);
             return {
                 isEquation: true,
                 degree: 1,
                 a: 0, b, c,
                 solutions: [x],
-                summary: `x = ${x}`
+                summary: `${lhs} = ${rhs}  ⇒  ${bStr} = ${rhsCombined}  ⇒  x = ${x}`
             };
         }
 
@@ -699,6 +770,250 @@
         };
     }
 
+    function classifyFunctionOrEquation(rawQuery, lang = null) {
+        const l = getActiveLang(lang);
+        const isEn = l === 'en';
+        const cleaned = normalizeDecimalCommas(String(rawQuery || ''))
+            .replace(/×/g, '*')
+            .replace(/÷/g, '/')
+            .replace(/−/g, '-')
+            .replace(/[?!]+$/g, '')
+            .trim();
+
+        // 1. Explicit Functions: "y = ..." or "f(x) = ..."
+        const fnMatch = cleaned.match(/^(?:y|f\s*\(\s*x\s*\))\s*=\s*(.+)$/i);
+        if (fnMatch) {
+            const rhsRaw = fnMatch[1].trim();
+            const rhsNorm = rhsRaw.replace(/²/g, '^2').replace(/³/g, '^3');
+            let fnClass = 'general';
+            let typeLabel = '';
+            let propsDesc = '';
+
+            if (/^[-+]?\s*(?:[a-zA-Z]|\d+(?:\.\d+)?)\s*\*?\s*x$/i.test(rhsNorm)) {
+                fnClass = 'linear_direct';
+                typeLabel = isEn ? 'Linear Function (Direct Proportionality)' : 'Xətti Funksiya (Düz Mütənasiblik)';
+                propsDesc = isEn
+                    ? `y = ${rhsRaw} is a direct proportion function whose graph is a straight line passing through the origin (0, 0) with constant slope.`
+                    : `y = ${rhsRaw} düz mütənasiblik funksiyasıdır — qrafiki koordinat başlanğıcından (0, 0) keçən düz xətdir.`;
+            } else if (/^[-+]?\s*(?:[a-zA-Z]|\d+(?:\.\d+)?)\s*\*?\s*x\s*[-+]\s*(?:[a-zA-Z]|\d+(?:\.\d+)?)$/i.test(rhsNorm) || /^[-+]?\s*x\s*[-+]\s*\d+/i.test(rhsNorm)) {
+                fnClass = 'linear';
+                typeLabel = isEn ? 'Linear Function' : 'Xətti Funksiya';
+                propsDesc = isEn
+                    ? `y = ${rhsRaw} represents a first-degree linear function (y = kx + b); its graph is a straight line.`
+                    : `y = ${rhsRaw} xətti funksiyadır (y = kx + b); qrafiki düz xətdir.`;
+            } else if (/x\s*\^\s*2|x²/i.test(rhsRaw)) {
+                fnClass = 'quadratic';
+                typeLabel = isEn ? 'Quadratic Function (Parabola)' : 'Kvadratik Funksiya (Parabola)';
+                propsDesc = isEn
+                    ? `y = ${rhsRaw} is a quadratic function whose graph is a parabola symmetric around its vertex.`
+                    : `y = ${rhsRaw} kvadratik funksiyadır — qrafiki təpə nöqtəsinə nəzərən simmetrik paraboladır.`;
+            } else if (/x\s*\^\s*3|x³/i.test(rhsRaw)) {
+                fnClass = 'cubic';
+                typeLabel = isEn ? 'Cubic Function' : 'Kubik Funksiya';
+                propsDesc = isEn
+                    ? `y = ${rhsRaw} is a cubic function passing through (0, 0) with an S-shaped curve and inflection point at the origin.`
+                    : `y = ${rhsRaw} kubik funksiyadır — qrafiki (0, 0) nöqtəsində əyilmə nöqtəsinə malik kubik paraboladır.`;
+            } else if (/(?:k|\d+(?:\.\d+)?)\s*\/\s*x/i.test(rhsNorm)) {
+                fnClass = 'hyperbola';
+                typeLabel = isEn ? 'Inverse Proportion (Hyperbola)' : 'Tərs Mütənasiblik (Hiperbola)';
+                propsDesc = isEn
+                    ? `y = ${rhsRaw} is an inverse variation function undefined at x = 0; its graph is a two-branch hyperbola.`
+                    : `y = ${rhsRaw} tərs mütənasiblik funksiyasıdır (x ≠ 0); qrafiki hiperboladır.`;
+            } else {
+                typeLabel = isEn ? 'Mathematical Function' : 'Riyazi Funksiya';
+                propsDesc = isEn
+                    ? `${cleaned} defines y as a function of x rather than a single equation with fixed roots.`
+                    : `${cleaned} sabit köklü tənlik deyil, x dəyişənindən asılı riyazi funksiyadır.`;
+            }
+
+            const graphExpr = rhsNorm.replace(/\bk\b/gi, '2'); // seed symbolic k=2 if graphing parameter slider detects k
+            return {
+                kind: 'function',
+                fnClass,
+                title: typeLabel,
+                summary: propsDesc,
+                graphExpr: rhsNorm,
+                plotFallback: graphExpr
+            };
+        }
+
+        // 2. Two-Variable Linear Equation: e.g. "a + b = 7" or "2x + 3y = 12"
+        const twoVarMatch = cleaned.match(/^([+-]?\s*\d*(?:\.\d+)?\s*\*?\s*[a-zA-Z])\s*([+-]\s*\d*(?:\.\d+)?\s*\*?\s*[a-zA-Z])\s*=\s*([+-]?\s*\d+(?:\.\d+)?)$/);
+        if (twoVarMatch) {
+            const parseTerm = (t) => {
+                const compact = t.replace(/\*|\s+/g, '');
+                const m = compact.match(/^([+-]?\d*(?:\.\d+)?)([a-zA-Z])$/);
+                if (!m) return null;
+                const coeff = (m[1] === '' || m[1] === '+') ? 1 : (m[1] === '-' ? -1 : parseFloat(m[1]));
+                return { coeff, varName: m[2] };
+            };
+            const t1 = parseTerm(twoVarMatch[1]);
+            const t2 = parseTerm(twoVarMatch[2]);
+            const rhsVal = parseFloat(twoVarMatch[3].replace(/\s+/g, ''));
+            if (t1 && t2 && t1.varName !== t2.varName && isFinite(rhsVal)) {
+                const mc = getMathCore();
+                const clean = mc && mc.cleanPrecision ? mc.cleanPrecision : (n => n);
+                // Express first variable in terms of second: c1*v1 = rhsVal - c2*v2 => v1 = (rhsVal - c2*v2)/c1
+                const v1 = t1.varName;
+                const v2 = t2.varName;
+                const c1 = t1.coeff;
+                const c2 = t2.coeff;
+                let isolatedExpr = '';
+                if (c1 === 1) {
+                    const signTerm = c2 > 0 ? `- ${c2 === 1 ? '' : c2}${v2}` : `+ ${Math.abs(c2) === 1 ? '' : Math.abs(c2)}${v2}`;
+                    isolatedExpr = `${v1} = ${rhsVal} ${signTerm}`;
+                } else {
+                    const rhsSide = c2 >= 0 ? `${rhsVal} - ${c2 === 1 ? '' : c2}${v2}` : `${rhsVal} + ${Math.abs(c2) === 1 ? '' : Math.abs(c2)}${v2}`;
+                    isolatedExpr = `${v1} = (${rhsSide}) / ${c1}`;
+                }
+
+                // Sample integer pairs (v1, v2)
+                const pairs = [];
+                for (let k = -4; k <= 12 && pairs.length < 4; k++) {
+                    const v2Try = k;
+                    const v1Try = (rhsVal - c2 * v2Try) / c1;
+                    if (v2Try >= 0 && Number.isInteger(v1Try)) {
+                        pairs.push(`(${v1}=${clean(v1Try)}, ${v2}=${v2Try})`);
+                    }
+                }
+                if (pairs.length === 0) {
+                    for (let k = 0; k <= 3; k++) {
+                        const v1Try = clean((rhsVal - c2 * k) / c1);
+                        pairs.push(`(${v1}=${v1Try}, ${v2}=${k})`);
+                    }
+                }
+
+                return {
+                    kind: 'two_var_equation',
+                    variables: [v1, v2],
+                    isolatedExpr,
+                    pairs,
+                    title: isEn ? `Two-Variable Linear Equation (${v1}, ${v2})` : `İkidəyişənli Xətti Tənlik (${v1}, ${v2})`,
+                    summary: isEn
+                        ? `${cleaned} has 2 unknowns, so it has infinitely many solutions.\nIsolated form: ${isolatedExpr}\nSample solution pairs: ${pairs.join(', ')}`
+                        : `${cleaned} tənliyində 2 məchul olduğu üçün sonsuz sayda həlli var.\nDəyişəni ifadə edək: ${isolatedExpr}\nNümunə həll cütləri: ${pairs.join(', ')}`
+                };
+            }
+        }
+
+        return null;
+    }
+
+    function analyzePlaceValue(rawQuery, lang = null) {
+        const l = getActiveLang(lang);
+        const isEn = l === 'en';
+        const cleaned = normalizeDecimalCommas(String(rawQuery || ''))
+            .replace(/×/g, '*')
+            .replace(/÷/g, '/')
+            .replace(/−/g, '-')
+            .replace(/[?!]+$/g, '')
+            .trim();
+        const mc = getMathCore();
+        const clean = mc && mc.cleanPrecision ? mc.cleanPrecision : (n => Math.round(n * 1e10) / 1e10);
+
+        // Case A: Standalone integer with >= 2 digits (e.g. "555", "4072")
+        if (/^\d{2,10}$/.test(cleaned)) {
+            const digits = cleaned.split('').map(Number);
+            const len = digits.length;
+            const expandedTerms = [];
+            const factorTerms = [];
+            for (let i = 0; i < len; i++) {
+                const d = digits[i];
+                const place = Math.pow(10, len - 1 - i);
+                if (d !== 0) {
+                    expandedTerms.push(String(d * place));
+                    factorTerms.push(`${d}×${place}`);
+                }
+            }
+            const expandedStr = expandedTerms.join(' + ') || '0';
+            const factorStr = factorTerms.join(' + ') || '0×1';
+            return {
+                kind: 'integer',
+                value: Number(cleaned),
+                expandedStr,
+                factorStr,
+                title: isEn ? `Place-Value Breakdown: ${cleaned}` : `Mərtəbə Vahidlərinə Ayrılış: ${cleaned}`,
+                summary: `${cleaned} = ${expandedStr} (${factorStr})`
+            };
+        }
+
+        // Case B: Addition/Subtraction of 2 positive numbers (integers or decimals), e.g. "276.7 + 35.86"
+        const addSubMatch = cleaned.match(/^(\d+(?:\.\d+)?)\s*([+-])\s*(\d+(?:\.\d+)?)$/);
+        if (addSubMatch) {
+            const leftStr = addSubMatch[1];
+            const op = addSubMatch[2];
+            const rightStr = addSubMatch[3];
+            const n1 = parseFloat(leftStr);
+            const n2 = parseFloat(rightStr);
+            const hasMultiDigitOrDecimal = leftStr.includes('.') || rightStr.includes('.') || n1 >= 10 || n2 >= 10;
+            if (!hasMultiDigitOrDecimal || !isFinite(n1) || !isFinite(n2)) return null;
+
+            const result = clean(op === '+' ? n1 + n2 : n1 - n2);
+            if (op === '+') {
+                const int1 = Math.floor(n1);
+                const int2 = Math.floor(n2);
+                const frac1 = clean(n1 - int1);
+                const frac2 = clean(n2 - int2);
+
+                const maxPow = Math.max(
+                    int1 > 0 ? Math.floor(Math.log10(int1)) : 0,
+                    int2 > 0 ? Math.floor(Math.log10(int2)) : 0
+                );
+                const groupedExprs = [];
+                const groupSums = [];
+
+                for (let p = maxPow; p >= 0; p--) {
+                    const place = Math.pow(10, p);
+                    const p1 = Math.floor((int1 % (place * 10)) / place) * place;
+                    const p2 = Math.floor((int2 % (place * 10)) / place) * place;
+                    if (p1 === 0 && p2 === 0) continue;
+                    if (p1 > 0 && p2 > 0) {
+                        groupedExprs.push(`(${p1} + ${p2})`);
+                        groupSums.push(String(p1 + p2));
+                    } else {
+                        const nonzero = p1 || p2;
+                        groupedExprs.push(String(nonzero));
+                        groupSums.push(String(nonzero));
+                    }
+                }
+                if (frac1 > 0 || frac2 > 0) {
+                    const fSum = clean(frac1 + frac2);
+                    if (frac1 > 0 && frac2 > 0) {
+                        groupedExprs.push(`(${frac1} + ${frac2})`);
+                        groupSums.push(String(fSum));
+                    } else {
+                        const nzF = frac1 || frac2;
+                        groupedExprs.push(String(nzF));
+                        groupSums.push(String(nzF));
+                    }
+                }
+
+                const stepFormula = `${groupedExprs.join(' + ')} = ${groupSums.join(' + ')} = ${result}`;
+                return {
+                    kind: 'decimal_grouping',
+                    result,
+                    expr: `${leftStr} + ${rightStr}`,
+                    stepFormula,
+                    title: isEn ? `Place-Value Grouping: ${leftStr} + ${rightStr}` : `Mərtəbə Qruplaşdırması: ${leftStr} + ${rightStr}`,
+                    summary: stepFormula
+                };
+            }
+
+            // Subtraction place summary
+            const stepFormula = `${leftStr} − ${rightStr} = (${Math.floor(n1)} − ${Math.floor(n2)}) + (${clean(n1 - Math.floor(n1))} − ${clean(n2 - Math.floor(n2))}) = ${result}`;
+            return {
+                kind: 'decimal_grouping',
+                result,
+                expr: `${leftStr} - ${rightStr}`,
+                stepFormula,
+                title: isEn ? `Place-Value Subtraction: ${leftStr} − ${rightStr}` : `Mərtəbə Çıxması: ${leftStr} − ${rightStr}`,
+                summary: stepFormula
+            };
+        }
+
+        return null;
+    }
+
     function extractNamedParam(text, patterns) {
         for (const pat of patterns) {
             const m = text.match(pat);
@@ -714,13 +1029,15 @@
         const l = getActiveLang(lang);
         const isEn = l === 'en';
         const norm = normalizeQuery(rawQuery);
-        const text = normalizeDecimalCommas(norm.cleaned).toLowerCase();
+        const text = stripUnitsForParsing(normalizeDecimalCommas(norm.cleaned).toLowerCase());
         const nums = extractNumbers(text);
         const mc = getMathCore();
         const clean = mc && mc.cleanPrecision ? mc.cleanPrecision : (n => n);
 
-        // 1. Quadratic Equation word problem: e.g. "a=1, b=-5, c=6 kvadrat tənlik"
-        if (/(kvadrat|diskriminant|quadratic|discriminant)/.test(text) && nums.length >= 3) {
+        // 1. Quadratic Equation word problem: ONLY when algebraic equation keywords are explicitly present
+        const isGeomQuery = /(tərəf|perimetr|sahə|həcm|radius|diametr|hündür|üçbucaq|konus|silindr|kürə|kub\b|trapesiya|düzbucaqlı|side|perimeter|area|volume|radius|height|triangle|cone|cylinder|sphere|cube|trapezoid|rectangle)/.test(text);
+        const isExplicitQuad = /(kvadrat\s*tənli|diskriminant|quadratic|discriminant)/.test(text) || (/(kvadrat)/.test(text) && !isGeomQuery && (/tənli|equation|\ba\s*=/.test(text) || nums.length >= 3));
+        if (isExplicitQuad && nums.length >= 3) {
             const aNamed = extractNamedParam(text, [/\ba\s*[:=]\s*(-?\d+(?:\.\d+)?)/i]);
             const bNamed = extractNamedParam(text, [/\bb\s*[:=]\s*(-?\d+(?:\.\d+)?)/i]);
             const cNamed = extractNamedParam(text, [/\bc\s*[:=]\s*(-?\d+(?:\.\d+)?)/i]);
@@ -973,33 +1290,90 @@
             };
         }
 
+        // 11. Square (2D Geometry — e.g. "2 sm tərəfli kvadrat perimetri")
+        if (/(kvadrat|square)/.test(text) && !/(tənlik|diskriminant|quadratic|equation)/.test(text) && nums.length >= 1) {
+            const a = extractNamedParam(text, [/(?:tərəf\w*|side|a)\s*[:=]?\s*(\d+(?:\.\d+)?)/i]) || nums[0];
+            const P = clean(4 * a);
+            const S = clean(a * a);
+            return {
+                category: 'geometry',
+                title: isEn ? `Square (side a = ${a})` : `Kvadrat (tərəf a = ${a})`,
+                params: { shape: 'square', mode: 'a', a },
+                summary: `P = ${P}, S = ${S}`,
+                target: {
+                    tab: 'geometry',
+                    shape: 'square',
+                    mode: 'a',
+                    inputs: { geo_a: a },
+                    solverFn: 'calculateGeometry'
+                }
+            };
+        }
+
+        // 12. Trapezoid (with 3 bases+height parameters)
+        if (/(trapesiya|trapezoid)/.test(text) && nums.length >= 3) {
+            const a = nums[0];
+            const b = nums[1];
+            const h = nums[2];
+            const S = clean(((a + b) / 2) * h);
+            const m = clean((a + b) / 2);
+            return {
+                category: 'geometry',
+                title: isEn ? `Trapezoid (a=${a}, b=${b}, h=${h})` : `Trapesiya (a=${a}, b=${b}, h=${h})`,
+                params: { shape: 'trapezoid', mode: 'abh', a, b, h },
+                summary: `S = ${S}, ${isEn ? 'midline' : 'orta xətt'} m = ${m}`,
+                target: {
+                    tab: 'geometry',
+                    shape: 'trapezoid',
+                    mode: 'abh',
+                    inputs: { geo_a: a, geo_b: b, geo_h: h },
+                    solverFn: 'calculateGeometry'
+                }
+            };
+        }
+
         return null;
     }
 
     /* =====================================================================
-       D. FORMULA HUB FUZZY BRIDGE
+       D. FORMULA HUB FUZZY BRIDGE (Strictly Category-Filtered v1.7.0)
        ===================================================================== */
-    function findFormulaMatches(rawQuery, lang = null) {
+    function findFormulaMatches(rawQuery, lang = null, categoryFilter = null) {
         const fh = getFormulaHub();
         if (!fh || !Array.isArray(fh.FORMULAS)) return [];
         const l = getActiveLang(lang);
         const norm = normalizeQuery(rawQuery);
+        const qLow = norm.cleaned.toLowerCase();
         const stems = norm.stems;
         if (stems.length === 0) return [];
 
         const catAliases = {
             trigonometry: ['triqonometr', 'trigonometr', 'triqonometrik', 'trigonometric', 'sin', 'cos', 'tan', 'cot', 'bucaq', 'angle'],
-            algebra: ['cəbr', 'algebr', 'kvadrat', 'diskriminant', 'viyet', 'vieta', 'silsilə', 'quadratic', 'series'],
-            geometry: ['həndəs', 'geometr', 'heron', 'dairə', 'silindr', 'konus', 'kürə', 'circle', 'cone', 'sphere', 'cylinder', 'triangle'],
+            algebra: ['cəbr', 'algebr', 'diskriminant', 'viyet', 'vieta', 'silsilə', 'quadratic', 'series'],
+            geometry: ['həndəs', 'geometr', 'heron', 'dairə', 'silindr', 'konus', 'kürə', 'kvadrat', 'trapesiya', 'kub', 'perimetr', 'circle', 'cone', 'sphere', 'cylinder', 'triangle', 'square', 'trapezoid', 'cube'],
             calculus: ['analiz', 'calcul', 'törəmə', 'inteqral', 'limit', 'euler', 'derivative', 'integral']
         };
 
+        // Determine strict category if requested or strongly implied
+        let strictCat = categoryFilter || null;
+        if (!strictCat) {
+            if (/(triqonometr|trigonometr)/i.test(qLow)) strictCat = 'trigonometry';
+            else if (/(həndəs|geometr)/i.test(qLow)) strictCat = 'geometry';
+        }
+
+        const isGeomKeywordQuery = /(kvadrat|kub|trapesiya|konus|kürə|silindr|üçbucaq|dairə|perimetr|square|cube|trapezoid|cone|sphere|cylinder|triangle|circle)/i.test(qLow)
+            && !/(tənlik|diskriminant|viyet|fərq|cəm|equation|discriminant|vieta|difference)/i.test(qLow);
+
+        const pool = strictCat ? fh.FORMULAS.filter(f => f.category === strictCat) : fh.FORMULAS;
         const scored = [];
-        for (const f of fh.FORMULAS) {
+        for (const f of pool) {
             let score = 0;
             const loc = f[l] || f.az;
             const other = l === 'en' ? f.az : f.en;
             const haystack = [loc.title, loc.badge, loc.desc, other.title, ...(f.keywords || [])].join(' ').toLowerCase();
+
+            // Skip algebraic identities when geometry shapes are queried without identity/equation keywords
+            if (isGeomKeywordQuery && f.category === 'algebra') continue;
 
             const aliases = catAliases[f.category] || [];
             for (const s of stems) {
@@ -1103,13 +1477,33 @@
             return finalize({
                 intent: 'fallback',
                 lang,
-                title: isEn ? 'GuideBot 2.1' : 'Bələdçi 2.1',
+                title: isEn ? 'GuideBot 3.0' : 'Bələdçi 3.0',
                 replyText: isEn ? 'Ask a math expression, word problem, or formula name.' : 'Riyazi misal, mətn məsələsi və ya düstur adı yazın.',
                 actions: []
             });
         }
 
         const lowCleaned = norm.cleaned.toLowerCase();
+
+        // 0. Direct Navigation to Formula Hub ("Ağıllı düstur mərkəzi", "Formula Hub")
+        if (/(ağıllı düstur|düsturlar? mərkəzi|formula\s*hub)/i.test(lowCleaned)) {
+            return finalize({
+                intent: 'formula_hub_nav',
+                normalizedQuery: norm.cleaned,
+                lang,
+                title: isEn ? 'Smart Formula Hub' : 'Ağıllı Düstur Mərkəzi',
+                replyText: isEn
+                    ? 'Open Formula Hub to browse bilingual Algebra, Trigonometry, Geometry & Calculus templates and inject them into the Calculator.'
+                    : 'Cəbr, Triqonometriya, Həndəsə və Analiz üzrə hazır şablonları görmək və redaktora ötürmək üçün Düsturlar bölməsinə keçin.',
+                actions: [
+                    {
+                        type: 'openModule',
+                        label: isEn ? 'Open Formulas' : 'Düsturlara keç',
+                        payload: { tab: 'formulas' }
+                    }
+                ]
+            });
+        }
 
         // 1A. Specific Angle Education Questions ("DEG və RAD fərqi nədir?", "π radian neçə dərəcədir?")
         if (/(deg.*rad|rad.*deg).*(fərq|nədir|difference|what)|difference between deg and rad/i.test(lowCleaned)) {
@@ -1164,7 +1558,40 @@
             });
         }
 
-        // 2. Word-Problem Analyzer (Geometry / Quadratic / GCD-LCM / Statistics)
+        // 2A. Function (y = kx, y = x³) vs. Multi-Variable Equation (a + b = 7, 2x + 3y = 12) Classifier
+        const clsRes = classifyFunctionOrEquation(rawQuery, lang);
+        if (clsRes) {
+            if (clsRes.kind === 'function') {
+                return finalize({
+                    intent: 'function',
+                    normalizedQuery: clsRes.graphExpr,
+                    lang,
+                    title: clsRes.title,
+                    replyText: clsRes.summary,
+                    fnClass: clsRes.fnClass,
+                    actions: [
+                        {
+                            type: 'openGraph',
+                            label: isEn ? 'Plot on Graph' : 'Qrafikdə çək',
+                            payload: { expr: clsRes.plotFallback || clsRes.graphExpr }
+                        }
+                    ]
+                });
+            }
+            if (clsRes.kind === 'two_var_equation') {
+                return finalize({
+                    intent: 'two_var_equation',
+                    normalizedQuery: norm.cleaned,
+                    lang,
+                    title: clsRes.title,
+                    replyText: clsRes.summary,
+                    twoVarEquation: clsRes,
+                    actions: []
+                });
+            }
+        }
+
+        // 2B. Word-Problem Analyzer (Geometry w/ unit stripping / Quadratic / GCD-LCM / Statistics)
         const wp = analyzeWordProblem(rawQuery, lang);
         if (wp) {
             return finalize({
@@ -1184,15 +1611,15 @@
             });
         }
 
-        // 3. Equation with '=' and variable x (e.g. "x^2 - 5x + 6 = 0")
+        // 3. Single-Variable Equation with '=' and variable x (e.g. "2x + 5 = 13", "x^2 - 5x + 6 = 0")
         const eqRes = parsePolynomialEquation(rawQuery, lang);
         if (eqRes) {
             const actions = [];
-            if (eqRes.degree >= 1 && eqRes.a !== 0) {
+            if (eqRes.degree >= 1) {
                 actions.push({
                     type: 'openAlgebra',
                     label: isEn ? 'Open in Algebra' : 'Cəbr modulunda aç',
-                    payload: { a: eqRes.a, b: eqRes.b, c: eqRes.c }
+                    payload: { a: eqRes.a, b: eqRes.b, c: eqRes.c, degree: eqRes.degree }
                 });
             }
             return finalize({
@@ -1206,13 +1633,35 @@
             });
         }
 
+        // 3B. Place-Value & Decimal Grouping Mode (e.g. "555", "276.7 + 35.86")
+        const pvRes = analyzePlaceValue(rawQuery, lang);
+        if (pvRes) {
+            const exprForCalc = pvRes.expr || String(pvRes.value);
+            return finalize({
+                intent: 'place_value',
+                normalizedQuery: exprForCalc,
+                lang,
+                title: pvRes.title,
+                result: pvRes.result !== undefined ? pvRes.result : pvRes.value,
+                placeValue: pvRes,
+                replyText: pvRes.summary,
+                actions: [
+                    {
+                        type: 'openCalc',
+                        label: isEn ? 'Open in Calculator' : 'Kalkulyatora Göndər',
+                        payload: { expr: exprForCalc }
+                    }
+                ]
+            });
+        }
+
         // 4. Direct Math Evaluation (PRIORITIZED before keyword/FormulaHub lookup!)
-        // Handles: sin30, SIN(30), sin30°, cos(60°) hesabla, 7,2/5?, sqrt25, sqrt(144)+3^2
+        // Handles: sın30, sin30, SIN(30), sin30°, cos(60°) hesabla, 7,2/5?, sqrt25, nthRoot(24, 5)
         const rawCandidate = norm.exprReady;
         const hasDegreeSymbol = /°/.test(rawCandidate);
         const evalCandidate = rawCandidate.replace(/°/g, '').trim();
 
-        if (mc && typeof mc.evaluate === 'function' && /^[\d\s.+\-*/^()!%√πa-zA-Z_]+$/.test(evalCandidate)) {
+        if (mc && typeof mc.evaluate === 'function' && /^[\d\s.,+\-*/^()!%√πa-zA-Z_]+$/.test(evalCandidate)) {
             const hasMathOpOrFunc = /[\d+\-*/^()√]/.test(evalCandidate);
             if (hasMathOpOrFunc) {
                 const effectiveMode = hasDegreeSymbol ? 'DEG' : angleMode;
@@ -1232,7 +1681,7 @@
                         const actions = [
                             {
                                 type: 'openCalc',
-                                label: isEn ? 'Open in Calculator' : 'Kalkulyatorda Aç',
+                                label: isEn ? 'Open in Calculator' : 'Kalkulyatora Göndər',
                                 payload: {
                                     expr: evalCandidate,
                                     forceAngleMode: hasDegreeSymbol ? 'DEG' : null
@@ -1247,20 +1696,26 @@
                             });
                         }
 
-                        // Secondary related formulas chip if FormulaHub matches terms/functions in the expr
-                        const relatedTopicHint = /(sin|cos|tan|cot)/i.test(evalCandidate)
-                            ? (isEn ? 'trigonometric formulas' : 'triqonometrik düsturlar')
-                            : (/(sqrt|cbrt|nthroot)/i.test(evalCandidate) ? (isEn ? 'quadratic' : 'kvadrat') : null);
-                        if (relatedTopicHint) {
+                        // Secondary related formulas chip with strict category filter
+                        let relatedQuery = null;
+                        let relatedCategory = null;
+                        if (/(sin|cos|tan|cot)/i.test(evalCandidate)) {
+                            relatedQuery = isEn ? 'trigonometric formulas' : 'triqonometrik düsturlar';
+                            relatedCategory = 'trigonometry';
+                        } else if (/(sqrt|cbrt|nthroot)/i.test(evalCandidate)) {
+                            relatedQuery = isEn ? 'algebra formulas' : 'cəbr düsturları';
+                            relatedCategory = 'algebra';
+                        }
+                        if (relatedQuery) {
                             actions.push({
                                 type: 'relatedFormulas',
                                 isSecondaryChip: true,
                                 label: isEn ? 'Related Formulas' : 'Əlaqəli düsturlar',
-                                payload: { query: relatedTopicHint }
+                                payload: { query: relatedQuery, category: relatedCategory }
                             });
                         }
 
-                        const dispInput = hasDegreeSymbol ? rawCandidate : evalCandidate;
+                        const dispInput = formatHumanMath(hasDegreeSymbol ? rawCandidate : evalCandidate);
                         return finalize({
                             intent: 'arithmetic',
                             normalizedQuery: evalCandidate,
@@ -1276,13 +1731,37 @@
                         });
                     }
                 } catch {
-                    // Fall through to FormulaHub / Topic search
+                    // Fall through to Topic / FormulaHub search
                 }
             }
         }
 
-        // 5. FormulaHub Query Bridge
-        const formulaMatches = findFormulaMatches(rawQuery, lang);
+        // 5A. Prioritize direct 2D/3D Geometry Shape Topics (e.g. "Trapesiya") before general formula cards
+        const isPureShapeQuery = /(trapesiya|kvadrat|kub\b|konus|kürə|silindr|dairə|üçbucaq|trapezoid|square|cube|cone|sphere|cylinder|circle|triangle)/i.test(lowCleaned)
+            && !/(düstur|formula|teorem|theorem|tənlik|equation)/i.test(lowCleaned);
+        if (isPureShapeQuery) {
+            const shapeTopics = searchTopics(norm.cleaned, lang);
+            if (shapeTopics.length > 0 && shapeTopics[0].tab === 'geometry') {
+                return finalize({
+                    intent: 'topic',
+                    normalizedQuery: norm.exprReady,
+                    lang,
+                    title: shapeTopics[0].title,
+                    replyText: shapeTopics[0].desc,
+                    topics: shapeTopics,
+                    actions: [
+                        {
+                            type: 'openModule',
+                            label: isEn ? 'Open Module' : 'Bölməyə keç',
+                            payload: { tab: shapeTopics[0].tab, subtab: shapeTopics[0].subtab, shape: shapeTopics[0].shape }
+                        }
+                    ]
+                });
+            }
+        }
+
+        // 5B. FormulaHub Query Bridge (with strict category filtering)
+        const formulaMatches = findFormulaMatches(rawQuery, lang, context.category || null);
         if (formulaMatches.length > 0) {
             return finalize({
                 intent: 'formula_hub',
@@ -1317,7 +1796,7 @@
                     {
                         type: 'openModule',
                         label: isEn ? 'Open Module' : 'Bölməyə keç',
-                        payload: { tab: topics[0].tab, subtab: topics[0].subtab }
+                        payload: { tab: topics[0].tab, subtab: topics[0].subtab, shape: topics[0].shape }
                     }
                 ]
             });
@@ -1341,7 +1820,8 @@
     function buildSocraticStepExplanation(stepObj, expression = '', lang = null) {
         const l = getActiveLang(lang);
         const isEn = l === 'en';
-        const title = String((stepObj && stepObj.title) || '');
+        const title = formatHumanMath(String((stepObj && stepObj.title) || ''));
+        const humanExpr = formatHumanMath(expression);
         const low = title.toLowerCase();
 
         if (/qarışıq|mixed/.test(low)) {
@@ -1364,8 +1844,8 @@
             return {
                 title: isEn ? 'Why follow PEMDAS order?' : 'Niyə PEMDAS ardıcıllığı tətbiq olunur?',
                 body: isEn
-                    ? `PEMDAS guarantees every mathematician gets the exact same answer for ${expression || 'this expression'}. Parentheses group priority parts first, then powers/roots (repeated multiplication), then ×/÷, and finally +/−.`
-                    : `PEMDAS qaydası ${expression || 'bu ifadə'} üçün bütün dünyada eyni nəticənin alınmasını təmin edir: əvvəlcə mötərizələr, sonra qüvvətlər/köklər, ardınca vurma/bölmə, sonda isə toplama/çıxma icra edilir.`
+                    ? `PEMDAS guarantees every mathematician gets the exact same answer for ${humanExpr || 'this expression'}. Parentheses group priority parts first, then powers/roots (repeated multiplication), then ×/÷, and finally +/−.`
+                    : `PEMDAS qaydası ${humanExpr || 'bu ifadə'} üçün bütün dünyada eyni nəticənin alınmasını təmin edir: əvvəlcə mötərizələr, sonra qüvvətlər/köklər, ardınca vurma/bölmə, sonda isə toplama/çıxma icra edilir.`
             };
         }
         if (/kök|root|nth|dərəcədən/.test(low)) {
@@ -1393,13 +1873,12 @@
             };
         }
 
+        const rawExp = (stepObj && stepObj.explanation) ? formatHumanMath(stepObj.explanation) : '';
         return {
-            title: isEn ? (stepObj && stepObj.title ? stepObj.title : 'Step Insight') : (stepObj && stepObj.title ? stepObj.title : 'Addımın İzahı'),
-            body: (stepObj && stepObj.explanation)
-                ? stepObj.explanation
-                : (isEn
-                    ? 'Each step transforms the expression equivalently so the final numerical value stays exact.'
-                    : 'Hər bir addım ifadəni ekvivalent formada sadələşdirir və yekun qiymətin dəqiqliyini qoruyur.')
+            title: isEn ? (title || 'Step Insight') : (title || 'Addımın İzahı'),
+            body: rawExp || (isEn
+                ? 'Each step transforms the expression equivalently so the final numerical value stays exact.'
+                : 'Hər bir addım ifadəni ekvivalent formada sadələşdirir və yekun qiymətin dəqiqliyini qoruyur.')
         };
     }
 
@@ -1407,12 +1886,13 @@
         const l = getActiveLang(lang);
         const isEn = l === 'en';
         const msg = String(errorMsg || '').toLowerCase();
+        const humanExpr = formatHumanMath(expression);
 
         if (/(sıfıra bölmə|division by zero|div_zero)/.test(msg)) {
             return {
                 title: isEn ? 'Why is division by zero undefined?' : 'Niyə sıfıra bölmək olmaz?',
                 body: isEn
-                    ? `Think of a ÷ b = c as "what number c times b equals a?" If b = 0, then c × 0 is always 0 — so no finite number can ever work when a ≠ 0! Fix: check your denominator (${expression || 'expr'}) and make sure it is non-zero.`
+                    ? `Think of a ÷ b = c as "what number c times b equals a?" If b = 0, then c × 0 is always 0 — so no finite number can ever work when a ≠ 0! Fix: check your denominator (${humanExpr || 'expr'}) and make sure it is non-zero.`
                     : `a ÷ b = c yazılışı "hansı c ədədini b-yə vursaq a alınar?" deməkdir. Əgər b = 0 olarsa, c × 0 həmişə 0 verər! İfadənin məxrəcini yoxlayın və sıfırdan fərqli qiymət daxil edin.`
             };
         }
@@ -1456,14 +1936,100 @@
     }
 
     /* =====================================================================
-       BROWSER DOM CONTROLLER: DRAGGABLE FAB + ELEVATED BOTTOM SHEET
+       BROWSER DOM CONTROLLER: PERSISTENT CHAT, EDGE HANDLE / CIRCLE SWITCHER
        ===================================================================== */
     const FAB_POS_KEY = 'math_engine_az_guide_fab_pos';
+    const HISTORY_KEY = 'math_engine_az_guide_history';
+    const TRIGGER_STYLE_KEY = 'math_engine_az_guide_style'; // 'edge_handle' | 'floating_circle'
+    const MAX_CHAT_HISTORY = 50;
+
     let isOpen = false;
     let selectedTopicId = null;
     let tourIndex = -1;
     let chatMessages = [];
     let suppressNextTriggerClick = false;
+    let activeContextExpr = '';
+    let activeContextResult = '';
+
+    function loadChatHistory() {
+        if (typeof localStorage === 'undefined') return [];
+        try {
+            const raw = localStorage.getItem(HISTORY_KEY);
+            if (!raw) return [];
+            const parsed = JSON.parse(raw);
+            return Array.isArray(parsed) ? parsed.slice(-MAX_CHAT_HISTORY) : [];
+        } catch {
+            return [];
+        }
+    }
+
+    function saveChatHistory(messages) {
+        if (typeof localStorage === 'undefined') return;
+        try {
+            const clipped = Array.isArray(messages) ? messages.slice(-MAX_CHAT_HISTORY) : [];
+            localStorage.setItem(HISTORY_KEY, JSON.stringify(clipped));
+        } catch {}
+    }
+
+    function clearChatHistory() {
+        chatMessages = [];
+        if (typeof localStorage !== 'undefined') {
+            try { localStorage.removeItem(HISTORY_KEY); } catch {}
+        }
+        renderPopover();
+    }
+
+    function getTriggerStyle() {
+        if (typeof localStorage === 'undefined') return 'edge_handle';
+        try {
+            const val = localStorage.getItem(TRIGGER_STYLE_KEY);
+            return val === 'floating_circle' ? 'floating_circle' : 'edge_handle';
+        } catch {
+            return 'edge_handle';
+        }
+    }
+
+    function applyTriggerStyle(style) {
+        if (typeof document === 'undefined') return;
+        const trigger = document.getElementById('guideBotTrigger');
+        const resolved = style === 'floating_circle' ? 'floating_circle' : 'edge_handle';
+        if (trigger) {
+            const isHandle = resolved === 'edge_handle';
+            trigger.classList.toggle('style-edge-handle', isHandle);
+            trigger.classList.toggle('style-floating-circle', !isHandle);
+            if (isHandle) {
+                trigger.style.left = '';
+                trigger.style.right = '0px';
+                trigger.style.top = '50%';
+                trigger.style.bottom = '';
+            } else {
+                applyFabPosition(trigger, readFabPosition());
+            }
+        }
+        const seg = document.getElementById('guideStyleSegmented');
+        if (seg) {
+            seg.querySelectorAll('[data-style-val]').forEach(btn => {
+                btn.classList.toggle('active', btn.dataset.styleVal === resolved);
+            });
+        }
+    }
+
+    function setTriggerStyle(style) {
+        const resolved = style === 'floating_circle' ? 'floating_circle' : 'edge_handle';
+        if (typeof localStorage !== 'undefined') {
+            try { localStorage.setItem(TRIGGER_STYLE_KEY, resolved); } catch {}
+        }
+        applyTriggerStyle(resolved);
+        return resolved;
+    }
+
+    function updateContextBanner(expr, result = '') {
+        activeContextExpr = String(expr || '').trim();
+        activeContextResult = String(result || '').trim();
+        if (isOpen && typeof document !== 'undefined') {
+            renderPopover();
+        }
+    }
 
     function clearTourHighlight() {
         if (typeof document === 'undefined') return;
@@ -1532,14 +2098,30 @@
 
         if (action.type === 'relatedFormulas') {
             const q = payload.query || '';
-            const res = processQuery(q, { angleMode: getCurrentAngleMode(), lang: getActiveLang() });
+            const res = processQuery(q, {
+                angleMode: getCurrentAngleMode(),
+                lang: getActiveLang(),
+                category: payload.category || null
+            });
             pushUserAndBotTurn(q, res);
+            return true;
+        }
+
+        if (action.type === 'openGraph') {
+            navigateTo('graphing', 'functions');
+            if (typeof window !== 'undefined') {
+                if (typeof window.plotExpressionInGraphingHub === 'function') {
+                    window.plotExpressionInGraphingHub(payload.expr || '');
+                } else if (typeof window.addExpressionRow === 'function' && payload.expr) {
+                    window.addExpressionRow(payload.expr);
+                }
+            }
             return true;
         }
 
         if (action.type === 'openAlgebra') {
             navigateTo('algebra', 'quadratic');
-            if (typeof document !== 'undefined') {
+            if (typeof document !== 'undefined' && payload.a !== undefined && payload.a !== 0) {
                 const qa = document.getElementById('qa');
                 const qb = document.getElementById('qb');
                 const qc = document.getElementById('qc');
@@ -1597,6 +2179,22 @@
 
         if (action.type === 'openModule') {
             navigateTo(payload.tab, payload.subtab);
+            if (typeof document !== 'undefined' && payload.tab === 'geometry' && (payload.shape || payload.subtab)) {
+                const shape = payload.shape || payload.subtab;
+                const shapeSel = document.getElementById('shapeSelect');
+                if (shapeSel) {
+                    shapeSel.value = shape;
+                    if (typeof shapeSel.dispatchEvent === 'function') {
+                        shapeSel.dispatchEvent(new Event('change', { bubbles: true }));
+                    }
+                    if (typeof window !== 'undefined' && typeof window.onShapeSelect === 'function') {
+                        window.onShapeSelect(false);
+                    }
+                }
+                if (typeof window !== 'undefined' && typeof window.updateGeometryDiagram === 'function') {
+                    window.updateGeometryDiagram();
+                }
+            }
             return true;
         }
 
@@ -1609,10 +2207,14 @@
         const backdrop = document.getElementById('guideBotBackdrop');
         const popover = document.getElementById('guideBotPopover');
         const trigger = document.getElementById('guideBotTrigger');
+        const miniSettings = document.getElementById('guideBotMiniSettings');
         if (backdrop) backdrop.classList.toggle('hidden', !isOpen);
         if (popover) {
             popover.classList.toggle('hidden', !isOpen);
             popover.style.transform = '';
+        }
+        if (!isOpen && miniSettings) {
+            miniSettings.classList.add('hidden');
         }
         if (trigger) trigger.setAttribute('aria-expanded', isOpen ? 'true' : 'false');
         if (!isOpen) {
@@ -1628,9 +2230,10 @@
             chatMessages.push({ role: 'user', text: userText });
         }
         chatMessages.push({ role: 'bot', response: responseObj });
-        if (chatMessages.length > 24) {
-            chatMessages = chatMessages.slice(-24);
+        if (chatMessages.length > MAX_CHAT_HISTORY) {
+            chatMessages = chatMessages.slice(-MAX_CHAT_HISTORY);
         }
+        saveChatHistory(chatMessages);
         tourIndex = -1;
         clearTourHighlight();
         openPopover(true);
@@ -1716,8 +2319,8 @@
 
         return `
             <div class="guide-msg guide-msg-bot">
-                <div class="guide-topic-title">${esc(r.title || 'GuideBot 2.1')}</div>
-                <p class="guide-topic-desc">${esc(r.replyText || '')}</p>
+                <div class="guide-topic-title">${esc(r.title || 'GuideBot 3.0')}</div>
+                <p class="guide-topic-desc" style="white-space: pre-line;">${esc(r.replyText || '')}</p>
                 ${extraHtml}
                 ${actionsHtml}
                 ${followUpsHtml}
@@ -1740,7 +2343,7 @@
         const chipsEl = document.getElementById('guideBotChips');
         const bodyEl = document.getElementById('guideBotBody');
 
-        if (titleEl) titleEl.textContent = isEn ? 'GuideBot 2.1' : 'Bələdçi 2.1';
+        if (titleEl) titleEl.textContent = isEn ? 'GuideBot 3.0' : 'Bələdçi 3.0';
         if (tourBtn) tourBtn.textContent = isEn ? 'Quick Tour' : 'İnterfeys turu';
         if (inputEl) {
             inputEl.placeholder = isEn
@@ -1775,19 +2378,29 @@
             ).join('');
         }
 
+        const contextBannerHtml = activeContextExpr ? `
+            <div id="guideBotContextBanner" class="guide-context-banner">
+                <div class="guide-context-info">
+                    <span class="guide-context-badge">${isEn ? 'Active Expression' : 'Aktiv İfadə'}</span>
+                    <span class="guide-context-expr">${esc(formatHumanMath(activeContextExpr))}${activeContextResult ? ` = ${esc(activeContextResult)}` : ''}</span>
+                </div>
+                <button type="button" class="guide-context-btn" id="guideContextExplainBtn">${isEn ? 'Explain in Guide' : 'Bələdçidə izah et'}</button>
+            </div>
+        ` : '';
+
         if (bodyEl) {
             if (chatMessages.length > 0) {
-                bodyEl.innerHTML = chatMessages.map((m, idx) => renderChatMessageCard(m, idx)).join('');
+                bodyEl.innerHTML = contextBannerHtml + chatMessages.map((m, idx) => renderChatMessageCard(m, idx)).join('');
                 bodyEl.scrollTop = bodyEl.scrollHeight;
             } else {
                 const defaultTopic = selectedTopicId ? getTopicById(selectedTopicId, lang) : (chips[0] || null);
                 const welcomeCard = `
                     <div class="guide-msg guide-msg-bot">
                         <div class="guide-topic-title">${isEn ? '100% Offline Math Assistant' : '100% Oflayn Riyazi Köməkçi'}</div>
-                        <p class="guide-topic-desc">${isEn ? 'Try "sin30°", "x^2 - 5x + 6 = 0", "cone radius 4 height 9", or "trigonometric formulas".' : '"sin30°", "x^2 - 5x + 6 = 0", "tərəfləri 3, 4, 5 olan üçbucaq" və ya "triqonometrik düsturlar" yazın.'}</p>
+                        <p class="guide-topic-desc">${isEn ? 'Try "sın30", "555", "y = kx", "a + b = 7", or "trigonometric formulas".' : '"sın30", "555", "y = kx", "a + b = 7" və ya "triqonometrik düsturlar" yazın.'}</p>
                         <div class="guide-followup-chips">
-                            <button type="button" class="guide-followup-chip" data-followup-query="${isEn ? 'sin30°' : 'sin30°'}">sin30°</button>
-                            <button type="button" class="guide-followup-chip" data-followup-query="${isEn ? 'cone radius 4 height 9' : 'radiusu 4, hündürlüyü 9 olan konus'}">${isEn ? 'Cone r=4, h=9' : 'Konus r=4, h=9'}</button>
+                            <button type="button" class="guide-followup-chip" data-followup-query="sin30°">sin30°</button>
+                            <button type="button" class="guide-followup-chip" data-followup-query="y = kx">y = kx</button>
                             <button type="button" class="guide-followup-chip" data-followup-query="${isEn ? 'trigonometric formulas' : 'triqonometrik düsturlar'}">${isEn ? 'Trig Formulas' : 'Triq. Düsturlar'}</button>
                         </div>
                     </div>
@@ -1797,12 +2410,12 @@
                         <div class="guide-topic-title">${esc(defaultTopic.title)}</div>
                         <div class="guide-topic-formula">${esc(defaultTopic.formula)}</div>
                         <p class="guide-topic-desc">${esc(defaultTopic.desc)}</p>
-                        <button type="button" class="guide-open-btn" data-open-tab="${esc(defaultTopic.tab)}" data-open-subtab="${esc(defaultTopic.subtab || '')}">
+                        <button type="button" class="guide-open-btn" data-open-tab="${esc(defaultTopic.tab)}" data-open-subtab="${esc(defaultTopic.subtab || '')}" data-open-shape="${esc(defaultTopic.shape || '')}">
                             ${isEn ? 'Open Module' : 'Bölməyə keç'} →
                         </button>
                     </div>
                 ` : '';
-                bodyEl.innerHTML = welcomeCard + topicCard;
+                bodyEl.innerHTML = contextBannerHtml + welcomeCard + topicCard;
             }
         }
     }
@@ -1887,27 +2500,31 @@
         trigger.style.bottom = 'auto';
     }
 
-    function initDraggableFab(trigger, onTap) {
+    function initDraggableFab(trigger, onTap, onSwipeLeft) {
         if (!trigger || trigger.dataset.dragBound) return;
         trigger.dataset.dragBound = '1';
 
-        const initialPos = readFabPosition();
-        applyFabPosition(trigger, initialPos);
+        applyTriggerStyle(getTriggerStyle());
 
         let dragState = null;
 
         trigger.addEventListener('pointerdown', (e) => {
             if (e.button !== undefined && e.button !== 0) return;
+            const style = getTriggerStyle();
             const rect = trigger.getBoundingClientRect ? trigger.getBoundingClientRect() : { left: parseFloat(trigger.style.left) || 320, top: parseFloat(trigger.style.top) || 380 };
             dragState = {
+                style,
                 pointerId: e.pointerId,
                 startX: e.clientX,
                 startY: e.clientY,
                 origLeft: rect.left,
                 origTop: rect.top,
-                moved: false
+                moved: false,
+                swipedOpen: false
             };
-            trigger.classList.add('is-dragging');
+            if (style === 'floating_circle') {
+                trigger.classList.add('is-dragging');
+            }
             if (typeof trigger.setPointerCapture === 'function' && e.pointerId !== undefined) {
                 try { trigger.setPointerCapture(e.pointerId); } catch {}
             }
@@ -1917,6 +2534,16 @@
             if (!dragState) return;
             const dx = e.clientX - dragState.startX;
             const dy = e.clientY - dragState.startY;
+            if (dragState.style === 'edge_handle') {
+                // Swipe right-to-left opens drawer
+                if (!dragState.swipedOpen && dx < -18) {
+                    dragState.swipedOpen = true;
+                    dragState.moved = true;
+                    suppressNextTriggerClick = true;
+                    if (typeof onSwipeLeft === 'function') onSwipeLeft();
+                }
+                return;
+            }
             if (!dragState.moved && Math.hypot(dx, dy) >= 6) {
                 dragState.moved = true;
             }
@@ -1932,13 +2559,21 @@
             trigger.style.top = `${Math.round(nextTop)}px`;
         });
 
-        const finishDrag = (e) => {
+        const finishDrag = () => {
             if (!dragState) return;
-            const wasMoved = dragState.moved;
+            const st = dragState;
             dragState = null;
             trigger.classList.remove('is-dragging');
 
-            if (!wasMoved) {
+            if (st.style === 'edge_handle') {
+                if (!st.swipedOpen) {
+                    suppressNextTriggerClick = true;
+                    onTap();
+                }
+                return;
+            }
+
+            if (!st.moved) {
                 suppressNextTriggerClick = true;
                 onTap();
                 return;
@@ -1963,7 +2598,9 @@
 
         if (typeof window !== 'undefined') {
             window.addEventListener('resize', () => {
-                applyFabPosition(trigger, readFabPosition());
+                if (getTriggerStyle() === 'floating_circle') {
+                    applyFabPosition(trigger, readFabPosition());
+                }
             });
         }
     }
@@ -1972,34 +2609,43 @@
         if (!popover || popover.dataset.swipeBound) return;
         popover.dataset.swipeBound = '1';
 
+        let swipeStartX = null;
         let swipeStartY = null;
+        let currentDx = 0;
         let currentDy = 0;
 
         popover.addEventListener('pointerdown', (e) => {
             if (!e.target || !e.target.closest('.guide-sheet-handle-bar, .guide-bot-header')) return;
             if (e.target.closest('button')) return;
+            swipeStartX = e.clientX;
             swipeStartY = e.clientY;
+            currentDx = 0;
             currentDy = 0;
         });
 
         popover.addEventListener('pointermove', (e) => {
             if (swipeStartY === null) return;
+            const dx = e.clientX - swipeStartX;
             const dy = e.clientY - swipeStartY;
             if (dy > 0) {
                 currentDy = dy;
                 popover.style.transform = `translateY(${Math.min(dy, 240)}px)`;
+            } else if (dx > 0) {
+                currentDx = dx;
             }
         });
 
         const endSwipe = () => {
             if (swipeStartY === null) return;
+            swipeStartX = null;
             swipeStartY = null;
-            if (currentDy > 65) {
+            if (currentDy > 65 || currentDx > 55) {
                 popover.style.transform = '';
                 openPopover(false);
             } else {
                 popover.style.transform = '';
             }
+            currentDx = 0;
             currentDy = 0;
         };
 
@@ -2008,16 +2654,8 @@
     }
 
     const LABS_GUIDE_KEY = 'math_engine_az_labs_guide';
-    let isEnabled = false;
-
-    function readLabsEnabled() {
-        if (typeof localStorage === 'undefined') return false;
-        try {
-            return localStorage.getItem(LABS_GUIDE_KEY) === '1';
-        } catch {
-            return false;
-        }
-    }
+    // v1.7.0: GuideBot graduated out of Advanced Features — enabled by default across the app
+    let isEnabled = true;
 
     function setEnabled(enabled) {
         isEnabled = Boolean(enabled);
@@ -2040,7 +2678,7 @@
                 if (popover) popover.classList.add('hidden');
                 if (trigger) trigger.setAttribute('aria-expanded', 'false');
             } else if (trigger) {
-                applyFabPosition(trigger, readFabPosition());
+                applyTriggerStyle(getTriggerStyle());
             }
         }
         return isEnabled;
@@ -2096,6 +2734,7 @@
                     id: topic.id,
                     tab: topic.tab,
                     subtab: topic.subtab || null,
+                    shape: topic.shape || null,
                     title: loc.title,
                     formula: loc.formula,
                     desc: loc.desc
@@ -2115,6 +2754,7 @@
             id: topic.id,
             tab: topic.tab,
             subtab: topic.subtab || null,
+            shape: topic.shape || null,
             title: topic[l].title,
             formula: topic[l].formula,
             desc: topic[l].desc
@@ -2129,15 +2769,19 @@
         const popover = document.getElementById('guideBotPopover');
         const closeBtn = document.getElementById('guideBotClose');
         const tourBtn = document.getElementById('guideBotTourBtn');
-        const clearBtn = document.getElementById('guideBotClearBtn');
+        const settingsBtn = document.getElementById('guideBotSettingsBtn');
+        const miniSettings = document.getElementById('guideBotMiniSettings');
+        const styleSeg = document.getElementById('guideStyleSegmented');
+        const clearHistBtn = document.getElementById('guideBotClearHistoryBtn');
         const formEl = document.getElementById('guideBotInputForm');
         const inputEl = document.getElementById('guideBotInput');
         const chipsEl = document.getElementById('guideBotChips');
         const bodyEl = document.getElementById('guideBotBody');
 
-        isEnabled = readLabsEnabled();
+        isEnabled = true;
+        chatMessages = loadChatHistory();
         if (container) {
-            container.classList.toggle('hidden', !isEnabled);
+            container.classList.remove('hidden');
         }
 
         if (!trigger || !popover) return;
@@ -2146,7 +2790,7 @@
             openPopover(typeof force === 'boolean' ? force : !isOpen);
         };
 
-        initDraggableFab(trigger, () => toggle());
+        initDraggableFab(trigger, () => toggle(), () => openPopover(true));
         initBottomSheetSwipe(popover);
 
         trigger.addEventListener('click', () => {
@@ -2162,14 +2806,36 @@
 
         if (tourBtn) {
             tourBtn.addEventListener('click', () => {
+                if (miniSettings) miniSettings.classList.add('hidden');
                 applyTourStep(0);
             });
         }
 
-        if (clearBtn) {
-            clearBtn.addEventListener('click', () => {
-                chatMessages = [];
-                renderPopover();
+        if (settingsBtn && miniSettings) {
+            settingsBtn.addEventListener('click', (e) => {
+                e.stopPropagation();
+                miniSettings.classList.toggle('hidden');
+            });
+            popover.addEventListener('pointerdown', (e) => {
+                if (!miniSettings.classList.contains('hidden') && !e.target.closest('#guideBotMiniSettings') && !e.target.closest('#guideBotSettingsBtn')) {
+                    miniSettings.classList.add('hidden');
+                }
+            });
+        }
+
+        if (styleSeg) {
+            styleSeg.querySelectorAll('[data-style-val]').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    setTriggerStyle(btn.dataset.styleVal);
+                    if (miniSettings) miniSettings.classList.add('hidden');
+                });
+            });
+        }
+
+        if (clearHistBtn) {
+            clearHistBtn.addEventListener('click', () => {
+                clearChatHistory();
+                if (miniSettings) miniSettings.classList.add('hidden');
             });
         }
 
@@ -2202,11 +2868,13 @@
                                 {
                                     type: 'openModule',
                                     label: getActiveLang() === 'en' ? 'Open Module' : 'Bölməyə keç',
-                                    payload: { tab: topic.tab, subtab: topic.subtab }
+                                    payload: { tab: topic.tab, subtab: topic.subtab, shape: topic.shape }
                                 }
                             ]
                         }
                     });
+                    if (chatMessages.length > MAX_CHAT_HISTORY) chatMessages = chatMessages.slice(-MAX_CHAT_HISTORY);
+                    saveChatHistory(chatMessages);
                 }
                 tourIndex = -1;
                 clearTourHighlight();
@@ -2216,6 +2884,11 @@
 
         if (bodyEl) {
             bodyEl.addEventListener('click', (e) => {
+                const ctxExplainBtn = e.target.closest('#guideContextExplainBtn');
+                if (ctxExplainBtn && activeContextExpr) {
+                    submitQuery(activeContextExpr);
+                    return;
+                }
                 const followBtn = e.target.closest('[data-followup-query]');
                 if (followBtn) {
                     submitQuery(followBtn.dataset.followupQuery);
@@ -2245,7 +2918,8 @@
                 if (openBtn) {
                     const tab = openBtn.dataset.openTab;
                     const subtab = openBtn.dataset.openSubtab || undefined;
-                    navigateTo(tab, subtab);
+                    const shape = openBtn.dataset.openShape || undefined;
+                    executeAction({ type: 'openModule', payload: { tab, subtab, shape } });
                     toggle(false);
                     return;
                 }
@@ -2278,9 +2952,12 @@
         TOPICS,
         CONTEXT_CHIPS,
         TOUR_STEPS,
+        formatHumanMath,
         normalizeMathExpression,
         normalizeQuery,
         diagnoseAngleMode,
+        classifyFunctionOrEquation,
+        analyzePlaceValue,
         parsePolynomialEquation,
         analyzeWordProblem,
         findFormulaMatches,
@@ -2292,6 +2969,10 @@
         buildSocraticErrorDiagnosis,
         explainStep,
         explainError,
+        clearChatHistory,
+        getTriggerStyle,
+        setTriggerStyle,
+        updateContextBanner,
         getQuickChips,
         searchTopics,
         getTopicById,

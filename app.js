@@ -1,10 +1,10 @@
 /* ============================================================
-   ELMI KALKULYATOR — APP.JS (Mobile v1.6.0 — Capacitor Android Edition)
+   ELMI KALKULYATOR — APP.JS (Mobile v1.7.0 — Capacitor Android Edition)
    Bütün riyazi hesablamalar lokal olaraq MathCore mühərriki ilə icra olunur.
    Heç bir eval() və ya new Function() istifadə olunmur.
    ============================================================ */
 
-const APP_MOBILE_VERSION = '1.6.0';
+const APP_MOBILE_VERSION = '1.7.0';
 const GITHUB_RELEASES_API = 'https://api.github.com/repos/SabirliUgur/Math-Engine-AZ-Mobile/releases/latest';
 const GITHUB_RELEASES_URL = 'https://github.com/SabirliUgur/Math-Engine-AZ-Mobile/releases';
 
@@ -138,9 +138,18 @@ function initSettings() {
         });
     }
 
-    // 4. Haptic Feedback Setting
+    // 4. Haptic Feedback Setting (Single Toggle Switch)
     const savedHaptic = localStorage.getItem('math_engine_az_haptic');
     isHapticEnabled = savedHaptic !== '0';
+    const hapticToggle = document.getElementById('hapticToggle');
+    if (hapticToggle) {
+        hapticToggle.checked = isHapticEnabled;
+        hapticToggle.addEventListener('change', () => {
+            isHapticEnabled = hapticToggle.checked;
+            localStorage.setItem('math_engine_az_haptic', isHapticEnabled ? '1' : '0');
+            triggerHaptic();
+        });
+    }
     const hapticSegmented = document.getElementById('hapticSegmented');
     if (hapticSegmented) {
         hapticSegmented.querySelectorAll('.seg-btn').forEach(btn => {
@@ -150,40 +159,17 @@ function initSettings() {
                 isHapticEnabled = btn.dataset.hapticVal === '1';
                 localStorage.setItem('math_engine_az_haptic', isHapticEnabled ? '1' : '0');
                 hapticSegmented.querySelectorAll('.seg-btn').forEach(b => b.classList.toggle('active', b === btn));
+                if (hapticToggle) hapticToggle.checked = isHapticEnabled;
                 triggerHaptic();
             });
         });
     }
 
-    // 5. Labs Toggle: Interactive Guide (Disabled by default)
-    const labsGuideToggle = document.getElementById('labsGuideToggle');
-    if (labsGuideToggle) {
-        const isGuideEnabled = localStorage.getItem('math_engine_az_labs_guide') === '1';
-        labsGuideToggle.checked = isGuideEnabled;
-        if (window.GuideBot && typeof GuideBot.setEnabled === 'function') {
-            GuideBot.setEnabled(isGuideEnabled);
-        } else {
-            const guideContainer = document.getElementById('guideBotContainer');
-            if (guideContainer) guideContainer.classList.toggle('hidden', !isGuideEnabled);
-        }
-
-        labsGuideToggle.addEventListener('change', () => {
-            const enabled = labsGuideToggle.checked;
-            if (window.GuideBot && typeof GuideBot.setEnabled === 'function') {
-                GuideBot.setEnabled(enabled);
-            } else {
-                localStorage.setItem('math_engine_az_labs_guide', enabled ? '1' : '0');
-                const guideContainer = document.getElementById('guideBotContainer');
-                if (guideContainer) guideContainer.classList.toggle('hidden', !enabled);
-            }
-            if (typeof updateCalcDisplay === 'function') {
-                updateCalcDisplay(lastCalcIsError);
-            }
-            if (calcState && calcState.expression) {
-                updateSolverOrGraph(calcState.expression);
-            }
-            triggerHaptic();
-        });
+    // 5. GuideBot is Always Enabled across the app in v1.7.0
+    const guideContainer = document.getElementById('guideBotContainer');
+    if (guideContainer) guideContainer.classList.remove('hidden');
+    if (window.GuideBot && typeof GuideBot.setEnabled === 'function') {
+        GuideBot.setEnabled(true);
     }
 }
 
@@ -715,10 +701,16 @@ function renderSolutionSteps(data) {
         emptyEl.classList.remove('hidden');
         contentEl.classList.add('hidden');
         contentEl.innerHTML = '';
+        if (window.GuideBot && typeof GuideBot.updateContextBanner === 'function') {
+            GuideBot.updateContextBanner('', '');
+        }
         return;
     }
 
     lastSolvedSolutionData = data;
+    if (window.GuideBot && typeof GuideBot.updateContextBanner === 'function') {
+        GuideBot.updateContextBanner(calcState ? calcState.expression : '', calcState ? calcState.result : '');
+    }
     emptyEl.classList.add('hidden');
     contentEl.classList.remove('hidden');
 
@@ -737,7 +729,7 @@ function renderSolutionSteps(data) {
             <div class="step-card">
                 <div class="step-header">
                     <span class="step-badge" style="background: rgba(239, 68, 68, 0.15); color: #ef4444; border-color: rgba(239, 68, 68, 0.3);">${errorBadgeText}</span>
-                    ${guideEnabled ? `<button type="button" class="socratic-explain-btn" onclick="explainActiveError()">${isEn ? 'Explain (?)' : 'İzah et (?)'}</button>` : ''}
+                    ${guideEnabled ? `<button type="button" class="socratic-explain-btn" onclick="explainActiveError()">${isEn ? 'Explain in Guide' : 'Bələdçidə izah et'}</button>` : ''}
                 </div>
                 <div class="step-explanation" style="color: #ef4444;">${escHtml(data.error)}</div>
             </div>
@@ -747,8 +739,8 @@ function renderSolutionSteps(data) {
     }
 
     const deckCards = [];
-    const guideEnabled = window.GuideBot && typeof GuideBot.isEnabled === 'function' && GuideBot.isEnabled();
-    const explainLabel = isEn ? 'Explain (?)' : 'İzah et (?)';
+    const guideEnabled = !window.GuideBot || (typeof GuideBot.isEnabled === 'function' ? GuideBot.isEnabled() : true);
+    const explainLabel = isEn ? 'Explain in Guide' : 'Bələdçidə izah et';
 
     // Render Steps with Expandable Sub-steps Accordion into Stacked Card Deck
     if (Array.isArray(data.steps)) {
@@ -1170,14 +1162,15 @@ window.resetSettingsDefaults = function() {
     if (langSeg) {
         langSeg.querySelectorAll('.seg-btn').forEach(b => b.classList.toggle('active', b.dataset.langVal === 'az'));
     }
+    const hapticToggle = document.getElementById('hapticToggle');
+    if (hapticToggle) hapticToggle.checked = true;
     const hapticSeg = document.getElementById('hapticSegmented');
     if (hapticSeg) {
         hapticSeg.querySelectorAll('.seg-btn').forEach(b => b.classList.toggle('active', b.dataset.hapticVal === '1'));
     }
-    const labsToggle = document.getElementById('labsGuideToggle');
-    if (labsToggle) labsToggle.checked = false;
-    if (window.GuideBot && typeof GuideBot.setEnabled === 'function') {
-        GuideBot.setEnabled(false);
+    if (window.GuideBot) {
+        if (typeof GuideBot.setEnabled === 'function') GuideBot.setEnabled(true);
+        if (typeof GuideBot.setTriggerStyle === 'function') GuideBot.setTriggerStyle('edge_handle');
     }
 
     refreshLocalizedUI();
@@ -1232,7 +1225,7 @@ window.checkAndroidReleaseUpdate = async function() {
 
         if (res.status === 404) {
             statusEl.classList.add('is-success');
-            statusEl.textContent = tr('updateNoRelease', isEn ? 'No GitHub .apk releases published yet — running Mobile v1.6.0.' : 'Hələ GitHub .apk buraxılışı dərc olunmayıb — Mobile v1.6.0 aktivdir.');
+            statusEl.textContent = tr('updateNoRelease', isEn ? 'No GitHub .apk releases published yet — running Mobile v1.7.0.' : 'Hələ GitHub .apk buraxılışı dərc olunmayıb — Mobile v1.7.0 aktivdir.');
             return;
         }
         if (!res.ok) {
@@ -1272,7 +1265,7 @@ window.checkAndroidReleaseUpdate = async function() {
             }
         } else {
             statusEl.classList.add('is-success');
-            statusEl.textContent = tr('updateLatest', isEn ? 'You are on the latest release (Mobile v1.6.0).' : 'Ən son versiyadan istifadə edirsiniz (Mobile v1.6.0).');
+            statusEl.textContent = tr('updateLatest', isEn ? 'You are on the latest release (Mobile v1.7.0).' : 'Ən son versiyadan istifadə edirsiniz (Mobile v1.7.0).');
         }
     } catch (err) {
         statusEl.classList.add('is-error');
@@ -3379,6 +3372,7 @@ function onInputModeChange() {
 }
 window.onShapeSelect = onShapeSelect;
 window.onInputModeChange = onInputModeChange;
+window.updateGeometryDiagram = updateGeometryDiagram;
 
 function renderShapeInputs() {
     const shape = shapes[currentShape];
@@ -4342,6 +4336,22 @@ function addExpressionRow(initialExpr = '') {
     syncGraphParameters();
     return id;
 }
+window.addExpressionRow = addExpressionRow;
+window.plotExpressionInGraphingHub = function(exprStr) {
+    const cleanExpr = String(exprStr || '').trim();
+    if (!cleanExpr) return;
+    if (Array.isArray(graphingState.functions) && graphingState.functions.length > 0 && !String(graphingState.functions[0].expr || '').trim()) {
+        graphingState.functions[0].expr = cleanExpr;
+        graphingState.functions[0].visible = true;
+        renderGraphFunctionRows(graphingState.functions[0].id);
+        syncGraphParameters();
+    } else {
+        addExpressionRow(cleanExpr);
+    }
+    if (typeof plotGraphingHub === 'function') {
+        plotGraphingHub(true);
+    }
+};
 
 function toggleRowVisibility(id) {
     const fn = graphingState.functions.find(f => f.id === id);
