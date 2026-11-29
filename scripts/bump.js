@@ -51,6 +51,31 @@ const targets = [
       [/latest version \(Mobile v\d+\.\d+\.\d+\)\./g, `latest version (Mobile v${version}).`],
     ],
   },
+  {
+    file: 'test_v300.js',
+    rules: [
+      [/(scripts with v=)\d+\.\d+\.\d+( query string)/g, `$1${version}$2`],
+      [/(['"](?:style\.css|\.\/js\/[^'"]+|js\/[^'"]+|app\.js)\?v=)\d+\.\d+\.\d+(['"])/g, `$1${version}$2`],
+      [/(CACHE_NAME = 'math-engine-az-mobile-v)\d+\.\d+\.\d+(')/g, `$1${version}$2`],
+      [/(math-engine-az-mobile-v)\d+\.\d+\.\d+/g, `$1${version}`],
+      [/(versions are set to Mobile v)\d+\.\d+\.\d+/g, `versions are set to Mobile v${version}`],
+    ],
+  },
+  {
+    file: 'test_mobile_v1.js',
+    rules: [
+      [/(match Mobile v)\d+\.\d+\.\d+( Android specs)/g, `$1${version}$2`],
+      [/(reflects Mobile v)\d+\.\d+\.\d+( & Update Checker)/g, `$1${version}$2`],
+      [/(html\.includes\('Mobile v)\d+\.\d+\.\d+('\))/g, `$1${version}$2`],
+      [/(appVersionVal\.includes\('Mobile v)\d+\.\d+\.\d+('\))/g, `$1${version}$2`],
+      [/pkg\.version,\s*['"]\d+\.\d+\.\d+['"]/g, `pkg.version, '${version}'`],
+      [/versionCode \d+/g, `versionCode ${versionCode}`],
+      [/versionName "\d+\.\d+\.\d+"/g, `versionName "${version}"`],
+      [/const APP_MOBILE_VERSION = '[\d\.]+';?/g, `const APP_MOBILE_VERSION = '${version}'`],
+      [/APP_MOBILE_VERSION must be [\d\.]+/g, `APP_MOBILE_VERSION must be ${version}`],
+      [/latest version \(Mobile v\d+\.\d+\.\d+\)\./g, `latest version (Mobile v${version}).`],
+    ],
+  },
 ];
 
 let totalReplacements = 0;

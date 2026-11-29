@@ -493,13 +493,20 @@ button, input, select, textarea {
 
 .mobile-sidebar-toggle {
     display: none;
-    padding: 0.5rem;
-    border-radius: 0.5rem;
+    width: 44px;
+    height: 44px;
+    min-width: 44px;
+    min-height: 44px;
+    padding: 0;
+    align-items: center;
+    justify-content: center;
+    border-radius: 12px;
     border: 1px solid var(--border);
     background: var(--bg-card);
     color: var(--text);
     cursor: pointer;
     box-shadow: var(--shadow-sm);
+    touch-action: manipulation;
 }
 
 .theme-pill-btn {
@@ -2228,21 +2235,38 @@ select:focus, input:focus {
     .main-workspace {
         margin-left: 0;
         width: 100%;
-        padding: calc(0.9rem + env(safe-area-inset-top, 0px)) calc(1rem + env(safe-area-inset-right, 0px)) calc(1.25rem + env(safe-area-inset-bottom, 0px)) calc(1rem + env(safe-area-inset-left, 0px));
+        padding: calc(0.35rem + env(safe-area-inset-top, 0px)) calc(1rem + env(safe-area-inset-right, 0px)) calc(1.25rem + env(safe-area-inset-bottom, 0px)) calc(1rem + env(safe-area-inset-left, 0px));
     }
 
     .workspace-top-bar {
-        display: flex;
-        justify-content: flex-start;
-        margin-bottom: 1rem;
+        display: block;
+        position: absolute;
+        top: 0;
+        left: 0;
+        width: 0;
+        height: 0;
+        margin: 0;
+        padding: 0;
+        border: none;
+        pointer-events: none;
     }
 
     .mobile-sidebar-toggle {
         display: inline-flex;
+        position: fixed;
+        top: calc(10px + env(safe-area-inset-top, 0px));
+        left: calc(12px + env(safe-area-inset-left, 0px));
+        z-index: 40;
+        pointer-events: auto;
+        box-shadow: 0 4px 14px rgba(0, 0, 0, 0.12);
+    }
+
+    .card-header-flex {
+        padding-left: 52px;
     }
 
     .split-workspace-grid {
-        --header-height: 68px;
+        --header-height: 0px;
         grid-template-columns: 1fr;
     }
 
@@ -2265,7 +2289,7 @@ select:focus, input:focus {
     }
 
     .main-workspace {
-        padding: calc(0.75rem + env(safe-area-inset-top, 0px)) calc(0.75rem + env(safe-area-inset-right, 0px)) calc(1rem + env(safe-area-inset-bottom, 0px)) calc(0.75rem + env(safe-area-inset-left, 0px));
+        padding: calc(0.35rem + env(safe-area-inset-top, 0px)) calc(0.75rem + env(safe-area-inset-right, 0px)) calc(1rem + env(safe-area-inset-bottom, 0px)) calc(0.75rem + env(safe-area-inset-left, 0px));
     }
 
     .workspace-card {
