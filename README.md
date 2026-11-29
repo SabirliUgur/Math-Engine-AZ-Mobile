@@ -1,7 +1,7 @@
-# 📱 Math-Engine-AZ-Mobile (`Mobile v1.7.1` — Standalone Android Application)
+# 📱 Math-Engine-AZ-Mobile (`Mobile v1.7.2` — Standalone Android Application)
 
 > [!IMPORTANT]
-> **Müstəqil Android Tətbiqi (`Math-Engine-AZ-Mobile`):** Layihə `v3.6.0` veb mərhələsindən tam müstəqil **Android tətbiqinə (`Mobile v1.7.1`)** keçid edib və [SabirliUgur/Math-Engine-AZ-Mobile](https://github.com/SabirliUgur/Math-Engine-AZ-Mobile) repozitoriyasında saxlanılır. Bütün riyazi mühərriklər (MathCore, VisualMathEditor, StepSolver, VisualCharts, FormulaHub, GuideBot 3.0) 100% oflayn şəkildə **Capacitor** ilə paketlənir.
+> **Müstəqil Android Tətbiqi (`Math-Engine-AZ-Mobile`):** Layihə `v3.6.0` veb mərhələsindən tam müstəqil **Android tətbiqinə (`Mobile v1.7.2`)** keçid edib və [SabirliUgur/Math-Engine-AZ-Mobile](https://github.com/SabirliUgur/Math-Engine-AZ-Mobile) repozitoriyasında saxlanılır. Bütün riyazi mühərriklər (MathCore, VisualMathEditor, StepSolver, VisualCharts, FormulaHub, GuideBot 3.0) 100% oflayn şəkildə **Capacitor** ilə paketlənir.
 
 Müasir mobil klaviatura (ağıllı mötərizələr, uzun basış menyuları, yuva naviqasiyası), Windows Calculator üslublu çoxfunksiyalı **Qrafik (`Graphing`)** mərkəzi (`Funksiyalar`, `Koordinatlar Metodu`, `Müstəvi Vektorları`), dinamik parametr slayderləri, **Düsturlar Mərkəzi (`FormulaHub`)**, **GuideBot** (sağ kənar slide-over drawer, üfüqi swipe-to-close, 3-nöqtəli mini-ayarlar menyusu, modul `|-5| = 5`, mərtəbə ayrılışı, funksiya/tənlik klassifikatoru, `sın30` normalizatoru), **Bərkidilən Tarixçə & Konspekt İxracı**, səlis səhifə keçidləri və 100% oflayn riyazi hesablamalı ikidilli (`Azərbaycan / English`) **Android Riyazi Mühərriki**.
 
@@ -11,7 +11,7 @@ Müasir mobil klaviatura (ağıllı mötərizələr, uzun basış menyuları, yu
 
 ---
 
-## ✨ Mobile v1.7.1 Yenilikləri
+## ✨ Mobile v1.7.2 Yenilikləri
 - **Sağ Kənar Slide-Over Drawer & Üfüqi Swipe (`style.css`, `js/guide-bot.js`)**: GuideBot alt vərəqdən sağdan sola açılan tam hündürlüklü üfüqi drawer-ə çevrildi (`translateX(100%)` ↔ `0`); sağ kənar çubuğundan sola çəkdikdə açılır, drawer üzərində sağa sürüşdürdükdə (`dx > 50px`) və ya sol arxa fona toxunduqda sağa bağlanır.
 - **İşlək `⋮` Mini-Ayarlar Menyu**: 44×44px toxunma sahəsi verildi, `pointerdown`/`touchstart`/`click` hadisələrinin udulması aradan qaldırıldı (`top: 54px; z-index: 1030`).
 - **Mütləq Qiymət (`|x|`, `|-5| = 5`)**: `MathCore` və `GuideBot`-da `|...|` modulu dəstəklənir, Sokratik qayda izah olunur və `"Kalkulyatora Göndər"` təqdim edilir.
@@ -20,39 +20,39 @@ Müasir mobil klaviatura (ağıllı mötərizələr, uzun basış menyuları, yu
 
 ---
 
-## ✨ Mobile v1.7.0 Yenilikləri
+## ✨ Mobile v1.7.2 Yenilikləri
 - **Parametrlər Təmizlənməsi (`index.html`, `style.css`, `app.js`)**: Köhnə masaüstü qısayolları çıxarıldı, `Düymə Vibrasiyası` tək toggle switch oldu və **GuideBot 3.0** standart olaraq bütün tətbiqdə aktiv edildi (`Təkmilləşmiş Xüsusiyyətlər` boş vəziyyət mesajı ilə).
 - **GuideBot 3.0 (`js/guide-bot.js`)**: 50 mesajlıq qalıcı söhbət keçmişi, `⋮` mini-ayarlar menyusu (`Kənar Çubuq` ↔ `Üzən Dairə` keçidi), mərtəbə ayrılışı (`555`, `276.7 + 35.86`), `sın30` AZ klaviatura normalizatoru, funksiya (`y = kx`) vs. tənlik (`a + b = 7`, `2x + 5 = 13`) klassifikatoru və ölçü vahidi (`sm`/`cm`/`m`) təmizlənməsi (`versionCode 8`).
 
 ---
 
-## ✨ Mobile v1.6.0 Yenilikləri
+## ✨ Mobile v1.7.2 Yenilikləri
 - **Sürüşdürülən Kənar-Yapışan FAB & Yüksəldilmiş Bottom-Sheet (`js/guide-bot.js`, `style.css`)**: GuideBot düyməsi artıq `=` düyməsini örtmür (default sağ orta kənar), sol/sağ ekran kənarlarına yapışır (`localStorage`-da saxlanır), açıldıqda `z-index: 990` bulanıq arxa fon + aşağı sürüşdürülən Bottom Sheet (`z-index: 1000`) açılır.
 - **Ağıllı `sin30` / `SIN(30)` / `sin30°` Parseri, `v1.6.0` Tur & Kontekstli Çiplər**: Riyazi hesab dərəcə (`°`) dəstəyi ilə formula axtarışından öndə tutulur, **"Kalkulyatorda Aç"** + **"Əlaqəli düsturlar"** çipi və 3 kliklənən davam çipi təqdim olunur (`versionCode 7`).
 
 ---
 
-## ✨ Mobile v1.5.0 Yenilikləri
+## ✨ Mobile v1.7.2 Yenilikləri
 - **GuideBot 2.0 (`js/guide-bot.js`)**: Söhbət interfeysi, ikidilli (`AZ`/`EN`) NLP normalizasiya, birbaşa misal (`7,2/5?`) və tənlik (`x^2 - 5x + 6 = 0`) həlli, mətn məsələlərindən (`üçbucaq`, `konus`, `kvadrat tənlik`, `əbob/əkob`, `statistika`) avtomatik modul doldurma və `FormulaHub` körpüsü.
 - **Bucaq Rejimi Diaqnostikası & Sokratik `"İzah et (?)"` Düymələri**: `DEG`/`RAD` uyğunsuzluğu üçün 1 toxunuşlu keçid, addım kartlarında və xətalarda izah düymələri (`versionCode 6`).
 
 ---
 
-## ✨ Mobile v1.4.0 Yenilikləri
+## ✨ Mobile v1.7.2 Yenilikləri
 - **Ağıllı Düstur Mərkəzi (`Düsturlar` / `js/formula-hub.js`)**: `Cəbr`, `Triqonometriya`, `Həndəsə` və `Analiz` kateqoriyalarında axtarışlı oflayn düsturlar kataloqu, `VisualMathEditor`-a boş `□` parametr yuvalı AST şablon ötürməsi və uyğun modullara birbaşa keçid.
 - **Ağıllı Tarixçə & Konspekt PNG İxracı**: Hesablamaları ulduzla yuxarı bərkitmə (`pinned`), xüsusi ad/qeyd vermə (`label`) və `Konspekt Seç` rejimi ilə 2–6 misalı `2x` HiDPI `math-engine-worksheet.png` konspekti kimi paylaşma.
 - **Avtomatik GitHub Actions Release Pipeline**: `v*` teqlərində avtomatik test, `cap:sync`, `app-release.apk` və Google Play `.aab` (`app-release.aab`) yığımı və buraxılışa əlavə edilməsi (`versionCode 5`).
 
 ---
 
-## ✨ Mobile v1.3.0 Yenilikləri
+## ✨ Mobile v1.7.2 Yenilikləri
 - **Oflayn PNG İxracı & Doğma Paylaşım**: `Qrafik` və `Həll Addımları` bölmələrindən bir toxunuşla `2x` HiDPI PNG şəkil ixracı (`Directory.Cache`) və `@capacitor/share` ilə Android Paylaşım pəncərəsi.
 - **WebView Performans Kilidi & Dinamik Status Bar**: `overscroll-behavior-y: none`, `touch-action: manipulation`, `text-size-adjust: 100%` və Açıq/Tünd temaya uyğun `@capacitor/status-bar` sinxronizasiyası.
 - **Sıfır-Brauzer Doğma OTA Yeniləyici (`ApkUpdaterPlugin.java`)**: `HttpURLConnection` ilə canlı `%`/MB proqresli arxa plan `.apk` yükləməsi, avtomatik `REQUEST_INSTALL_PACKAGES` icazə bərpası və `FileProvider` quraşdırıcısı (`versionCode 4`).
 
 ---
 
-## ✨ Mobile v1.2.0 Yenilikləri
+## ✨ Mobile v1.7.2 Yenilikləri
 - **Yığılı Kart Desti (`Həll Addımları`)**: Addım kartları `《` / `》` düymələri, `1 / N` sayğacı, üfüqi sürüşdürmə (swipe), `Haptics.selectionChanged()` və böyüdülmüş (`1.15rem`–`1.35rem`) riyazi tipoqrafiya ilə interaktiv kart destində göstərilir.
 - **Redaktə Olunan `ⁿ√□` Kök Dərəcəsi**: Elmi rejimdə `√` uzun basış menyusu (`√`, `∛`, `ⁿ√□`), iki yuvalı `nthroot` AST redaktoru və mənfi ədədlərin tək dərəcəli həqiqi kökləri ($\sqrt[3]{-8} = -2$).
 - **İnteraktiv Qrafik Mərkəzi (POI + Slayderlər)**: Köklər, Y-kəsişmələr, lokal ekstremumlar və kəsişmə nöqtələri üçün `24px` snap-to-point, `60fps` `requestAnimationFrame` parametr slayderləri və `XY` / `X` / `Y` zoom kilidi.
@@ -60,7 +60,7 @@ Müasir mobil klaviatura (ağıllı mötərizələr, uzun basış menyuları, yu
 
 ---
 
-## ✨ Mobile v1.1.0 Yenilikləri
+## ✨ Mobile v1.7.2 Yenilikləri
 - **Tam Hündürlüklü Kalkulyator & Şərti `Həll Addımları`**: `Həll Addımları` kartı açılışda, yazarkən və `C` basıldıqda gizli saxlanılır, yalnız `=` basıldıqda açılır; kalkulyator kartı `100dvh` boyunca tam ekran hündürlüyünə yayılır.
 - **Aşağı Kontrastlı İkidilli Ekran Placeholder-i**: Boş displeydə `0` əvəzinə AZ (`"Bir riyazi misal daxil edin..."`) və EN (`"Enter a math expression..."`) placeholder göstərilir.
 - **Doğma Android Haptics / Vibrasiya**: `AndroidManifest.xml`-ə `VIBRATE` icazəsi və Capacitor `Haptics` + `navigator.vibrate` dəstəyi əlavə edildi.
@@ -68,7 +68,7 @@ Müasir mobil klaviatura (ağıllı mötərizələr, uzun basış menyuları, yu
 
 ---
 
-## ✨ Mobile v1.0.0 Yenilikləri
+## ✨ Mobile v1.7.2 Yenilikləri
 - **Yenilənmiş Mobil Klaviatura (`Bəsit` & `Elmi`)**:
   - Displey başlığından `←`, `→`, `□/□`, `□ □/□` düymələri çıxarılaraq yalnız `DEG/RAD` və Kopyala saxlanıldı.
   - `AC` → **`C`**, `DEL` → vektor **`⌫`** (pentagon-cross SVG) ikonu ilə əvəzləndi; `Ans` yalnız `Elmi` rejimdə saxlanıldı.
@@ -248,7 +248,7 @@ npx cap sync android
 
 ```
 Math-Engine-AZ-Mobile/
-├── index.html             # Əsas HTML5 strukturu və mobil bölmələr (Mobile v1.0.0)
+├── index.html             # Əsas HTML5 strukturu və mobil bölmələr (Mobile v1.7.2)
 ├── style.css              # Dual tema, mobil klaviatura, keçidlər və safe-area CSS
 ├── app.js                 # UI kontrolleri, Qrafik mərkəzi, Labs və Release yoxlayıcısı
 ├── capacitor.config.json  # Capacitor Android konfiqurasiyası (com.sabirliugur.mathengineaz)
@@ -262,7 +262,7 @@ Math-Engine-AZ-Mobile/
 │   ├── visual-charts.js   # VisualCharts: 2D/3D Həndəsə SVG və Statistika qrafikləri
 │   ├── guide-bot.js       # GuideBot: Oflayn Bələdçi (Labs vasitəsilə aktivləşdirilir)
 │   └── i18n.js            # İkidilli tərcümə mühərriki (Azərbaycan & English)
-├── sw.js                  # Service Worker (veb fallback üçün, Mobile v1.0.0)
+├── sw.js                  # Service Worker (veb fallback üçün, Mobile v1.7.2)
 ├── manifest.json          # PWA manifesti
 ├── icon-192.png           # 192x192 tətbiq nişanı
 ├── icon-512.png           # 512x512 tətbiq nişanı

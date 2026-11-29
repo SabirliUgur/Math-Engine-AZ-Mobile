@@ -1,4 +1,4 @@
-﻿const fs = require('fs');
+const fs = require('fs');
 
 const [version, versionCode] = process.argv.slice(2);
 if (!version || !versionCode || !/^\d+\.\d+\.\d+$/.test(version) || !/^\d+$/.test(versionCode)) {
@@ -46,7 +46,44 @@ const targets = [
   },
   {
     file: 'js/i18n.js',
-    rules: [[/Mobile v\d+\.\d+\.\d+/g, `Mobile v${version}`]],
+    rules: [
+      [/Mobile v\d+\.\d+\.\d+/g, `Mobile v${version}`],
+      [/latest version \(Mobile v\d+\.\d+\.\d+\)\./g, `latest version (Mobile v${version}).`],
+    ],
+  },
+  {
+    file: 'test_v300.js',
+    rules: [
+      [/(scripts with v=)\d+\.\d+\.\d+( query string)/g, `$1${version}$2`],
+      [/(['"](?:style\.css|\.\/js\/[^'"]+|js\/[^'"]+|app\.js)\?v=)\d+\.\d+\.\d+(['"])/g, `$1${version}$2`],
+      [/(CACHE_NAME = 'math-engine-az-mobile-v)\d+\.\d+\.\d+(')/g, `$1${version}$2`],
+      [/(math-engine-az-mobile-v)\d+\.\d+\.\d+/g, `$1${version}`],
+      [/(versions are set to Mobile v)\d+\.\d+\.\d+/g, `versions are set to Mobile v${version}`],
+    ],
+  },
+  {
+    file: 'test_mobile_v1.js',
+    rules: [
+      [/Mobile v\d+\.\d+\.\d+/g, `Mobile v${version}`],
+      [/versionCode \d+/g, `versionCode ${versionCode}`],
+      [/versionName "\d+\.\d+\.\d+"/g, `versionName "${version}"`],
+      [/pkg\.version,\s*['"]\d+\.\d+\.\d+['"]/g, `pkg.version, '${version}'`],
+      [/const APP_MOBILE_VERSION = '[\d\.]+';?/g, `const APP_MOBILE_VERSION = '${version}'`],
+      [/APP_MOBILE_VERSION must be [\d\.]+/g, `APP_MOBILE_VERSION must be ${version}`],
+      [/latest version \(Mobile v\d+\.\d+\.\d+\)\./g, `latest version (Mobile v${version}).`],
+    ],
+  },
+  {
+    file: 'README.md',
+    rules: [
+      [/Mobile v\d+\.\d+\.\d+/g, `Mobile v${version}`],
+    ],
+  },
+  {
+    file: 'CHANGELOG.md',
+    rules: [
+      [/Mobile v\d+\.\d+\.\d+/g, `Mobile v${version}`],
+    ],
   },
 ];
 

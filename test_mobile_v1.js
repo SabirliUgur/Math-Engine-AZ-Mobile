@@ -1,11 +1,11 @@
 /**
- * Mobile v1.0.0 Verification Suite for Math-Engine-AZ
+ * Mobile v1.7.2 Verification Suite for Math-Engine-AZ
  * Validates:
  * 1. Keypad & Display Header Cleanup (Basic 6-row layout, Scientific alignment, C, ⌫ SVG, no Ans in Basic)
  * 2. Smart Parentheses ( ) & Long-Press Popover logic
  * 3. Dedicated Graphing Hub (Navigation reorganization, Multi-function inputs, parameter sliders, Graph Options)
  * 4. Labs Interactive Guide toggle (default hidden/disabled) & Smooth Page Transitions / Safe Area
- * 5. Capacitor Mobile v1.0.0 metadata, build script, and Android Release Update Checker
+ * 5. Capacitor Mobile v1.7.2 metadata, build script, and Android Release Update Checker
  */
 
 const fs = require('fs');
@@ -14,7 +14,7 @@ const assert = require('assert');
 const vm = require('vm');
 
 const ROOT = __dirname;
-console.log('=== Math-Engine-AZ Mobile v1.0.0 Verification Suite ===\n');
+console.log('=== Math-Engine-AZ Mobile v1.7.2 Verification Suite ===\n');
 
 let passed = 0;
 let total = 0;
@@ -245,36 +245,36 @@ it('Smooth page transitions and mobile safe-area rules exist in CSS & HTML', () 
 });
 
 // -------------------------------------------------------------
-// 5. Capacitor Android Setup & Mobile v1.0.0 Metadata
+// 5. Capacitor Android Setup & Mobile v1.7.2 Metadata
 // -------------------------------------------------------------
-console.log('\n[5] Capacitor Config & Mobile v1.0.0 Metadata');
+console.log('\n[5] Capacitor Config & Mobile v1.7.2 Metadata');
 
-it('package.json & capacitor.config.json match Mobile v1.7.1 Android specs', () => {
+it('package.json & capacitor.config.json match Mobile v1.7.2 Android specs', () => {
     const pkg = JSON.parse(fs.readFileSync(path.join(ROOT, 'package.json'), 'utf8'));
     const cap = JSON.parse(fs.readFileSync(path.join(ROOT, 'capacitor.config.json'), 'utf8'));
-    assert.strictEqual(pkg.version, '1.7.1');
+    assert.strictEqual(pkg.version, '1.7.2');
     assert.strictEqual(cap.appId, 'com.sabirliugur.mathengineaz');
     assert.strictEqual(cap.appName, 'Math Engine AZ');
     assert.strictEqual(cap.webDir, 'www');
     assert.ok(fs.existsSync(path.join(ROOT, 'scripts/build-www.js')), 'scripts/build-www.js must exist');
 });
 
-it('Version metadata across index.html, i18n.js, README.md, CHANGELOG.md reflects Mobile v1.7.1 & Update Checker targets Math-Engine-AZ-Mobile', () => {
+it('Version metadata across index.html, i18n.js, README.md, CHANGELOG.md reflects Mobile v1.7.2 & Update Checker targets Math-Engine-AZ-Mobile', () => {
     const readme = fs.readFileSync(path.join(ROOT, 'README.md'), 'utf8');
     const changelog = fs.readFileSync(path.join(ROOT, 'CHANGELOG.md'), 'utf8');
     const pkg = JSON.parse(fs.readFileSync(path.join(ROOT, 'package.json'), 'utf8'));
-    assert.ok(html.includes('Mobile v1.7.1'), 'index.html should show Mobile v1.7.1');
+    assert.ok(html.includes('Mobile v1.7.2'), 'index.html should show Mobile v1.7.2');
     assert.ok(html.includes('id="checkUpdateBtn"') && appJs.includes('checkAndroidReleaseUpdate'), 'GitHub Release checker must be present');
-    assert.ok(appJs.includes("const APP_MOBILE_VERSION = '1.7.1'"), 'APP_MOBILE_VERSION must be 1.7.1');
+    assert.ok(appJs.includes("const APP_MOBILE_VERSION = '1.7.2'"), 'APP_MOBILE_VERSION must be 1.7.2');
     assert.ok(appJs.includes('https://api.github.com/repos/SabirliUgur/Math-Engine-AZ-Mobile/releases/latest'), 'Update API must point to Math-Engine-AZ-Mobile');
     assert.ok(appJs.includes('https://github.com/SabirliUgur/Math-Engine-AZ-Mobile/releases'), 'Releases URL must point to Math-Engine-AZ-Mobile');
     assert.ok(!appJs.includes('repos/SabirliUgur/Math-Engine-AZ/releases'), 'Old web repo release endpoint must not be referenced');
     assert.strictEqual(pkg.repository.url, 'git+https://github.com/SabirliUgur/Math-Engine-AZ-Mobile.git');
     assert.ok(!html.includes('class="settings-info-title"') && !html.includes('class="settings-info-desc"'), 'Duplicate inner Sistem Məlumatı heading/subtitle must be removed');
-    assert.ok(I18n.TRANSLATIONS.az.appVersionVal.includes('Mobile v1.7.1'));
-    assert.ok(I18n.TRANSLATIONS.en.appVersionVal.includes('Mobile v1.7.1'));
-    assert.ok(readme.includes('Mobile v1.7.1') && readme.includes('SabirliUgur/Math-Engine-AZ-Mobile'));
-    assert.ok(changelog.includes('Mobile v1.7.1'));
+    assert.ok(I18n.TRANSLATIONS.az.appVersionVal.includes('Mobile v1.7.2'));
+    assert.ok(I18n.TRANSLATIONS.en.appVersionVal.includes('Mobile v1.7.2'));
+    assert.ok(readme.includes('Mobile v1.7.2') && readme.includes('SabirliUgur/Math-Engine-AZ-Mobile'));
+    assert.ok(changelog.includes('Mobile v1.7.2'));
 });
 
 it('Capacitor android/ project is initialized with com.sabirliugur.mathengineaz and synced www assets', () => {
@@ -282,8 +282,8 @@ it('Capacitor android/ project is initialized with com.sabirliugur.mathengineaz 
     const strings = fs.readFileSync(path.join(ROOT, 'android/app/src/main/res/values/strings.xml'), 'utf8');
     const manifest = fs.readFileSync(path.join(ROOT, 'android/app/src/main/AndroidManifest.xml'), 'utf8');
     assert.ok(gradle.includes('applicationId "com.sabirliugur.mathengineaz"'));
-    assert.ok(gradle.includes('versionCode 9'));
-    assert.ok(gradle.includes('versionName "1.7.1"'));
+    assert.ok(gradle.includes('versionCode 10'));
+    assert.ok(gradle.includes('versionName "1.7.2"'));
     assert.ok(strings.includes('<string name="app_name">Math Engine AZ</string>'));
     assert.ok(manifest.includes('android:windowSoftInputMode="adjustResize"'));
     assert.ok(fs.existsSync(path.join(ROOT, 'android/app/src/main/assets/public/index.html')), 'Synced public/index.html must exist in Android assets');
@@ -667,7 +667,7 @@ it('Hold-to-delete on backspace performs single delete on tap and repeats at 75m
     assert.strictEqual(basicBackspace.classList.contains('is-repeating'), false, 'Repeat state clears automatically once empty');
     basicBackspace.dispatch('pointerup');
 
-    // 4. Semver comparison against Mobile v1.1.0
+    // 4. Semver comparison against Mobile v1.7.2
     assert.strictEqual(sb.compareSemver('v1.1.0', '1.1.0'), 0);
     assert.strictEqual(sb.compareSemver('v1.1.1', '1.1.0'), 1);
     assert.strictEqual(sb.compareSemver('v1.2.0', '1.1.0'), 1);
@@ -675,13 +675,13 @@ it('Hold-to-delete on backspace performs single delete on tap and repeats at 75m
 });
 
 // -----------------------------------------------------------------------------
-// 8. Mobile v1.1.0 UX, Layout, Placeholder, Haptics & Gesture Tests
+// 8. Mobile v1.7.2 UX, Layout, Placeholder, Haptics & Gesture Tests
 // -----------------------------------------------------------------------------
-console.log('\n[8] Mobile v1.1.0: Header Cleanup, Full-Height Calc, Placeholder, Haptics & Gestures');
+console.log('\n[8] Mobile v1.7.2: Header Cleanup, Full-Height Calc, Placeholder, Haptics & Gestures');
 
 it('Top header badge removed, Android VIBRATE permission added, and full-height calculator CSS configured', () => {
     const manifest = fs.readFileSync(path.join(ROOT, 'android/app/src/main/AndroidManifest.xml'), 'utf8');
-    assert.ok(!html.includes('class="mobile-top-version"'), 'Top header Mobile v1.0.0 badge must be removed from index.html');
+    assert.ok(!html.includes('class="mobile-top-version"'), 'Top header Mobile v1.7.2 badge must be removed from index.html');
     assert.ok(!css.includes('.mobile-top-version'), '.mobile-top-version CSS rule must be removed');
     assert.ok(html.includes('data-i18n="appVersionVal"'), 'Parametrlər -> Sistem Məlumatı version info must remain intact');
 
@@ -835,9 +835,9 @@ it('Conditional Həll Addımları, bilingual placeholder, Capacitor/navigator ha
 });
 
 // -----------------------------------------------------------------------------
-// 9. Mobile v1.2.0: Card-Deck Steps, N-th Root, Graph POI/Sliders & OTA Installer
+// 9. Mobile v1.7.2: Card-Deck Steps, N-th Root, Graph POI/Sliders & OTA Installer
 // -----------------------------------------------------------------------------
-console.log('\n[9] Mobile v1.2.0: Card-Deck Steps, N-th Root, Graph POI/Sliders & OTA Installer');
+console.log('\n[9] Mobile v1.7.2: Card-Deck Steps, N-th Root, Graph POI/Sliders & OTA Installer');
 
 it('Stacked Card-Deck Carousel CSS & markup are configured for Həll Addımları', () => {
     assert.ok(css.includes('.step-deck-stage .deck-card.is-deck-next') && css.includes('translateY(10px) scale(0.96)'), 'Next deck card peeking transform must exist');
@@ -907,9 +907,9 @@ it('In-App OTA APK Downloader & Native Android Installer (ApkInstallerPlugin) ar
 });
 
 // -----------------------------------------------------------------------------
-// 10. Mobile v1.3.0: Offline PNG Share, WebView Lock, StatusBar & ApkUpdaterPlugin
+// 10. Mobile v1.7.2: Offline PNG Share, WebView Lock, StatusBar & ApkUpdaterPlugin
 // -----------------------------------------------------------------------------
-console.log('\n[10] Mobile v1.3.0: Offline PNG Share, WebView Lock, StatusBar & ApkUpdaterPlugin');
+console.log('\n[10] Mobile v1.7.2: Offline PNG Share, WebView Lock, StatusBar & ApkUpdaterPlugin');
 
 it('Offline PNG Share buttons and Capacitor Share/Filesystem integration are wired', () => {
     const pkg = JSON.parse(fs.readFileSync(path.join(ROOT, 'package.json'), 'utf8'));
@@ -941,9 +941,9 @@ it('Native ApkUpdaterPlugin.java, file_paths.xml & zero-browser OTA flow are con
 });
 
 // -----------------------------------------------------------------------------
-// 11. Mobile v1.4.0: Smart Formula Hub, History Pin/Label/Worksheet & CI
+// 11. Mobile v1.7.2: Smart Formula Hub, History Pin/Label/Worksheet & CI
 // -----------------------------------------------------------------------------
-console.log('\n[11] Mobile v1.4.0: Smart Formula Hub, Pinned/Labeled History Worksheet & CI');
+console.log('\n[11] Mobile v1.7.2: Smart Formula Hub, Pinned/Labeled History Worksheet & CI');
 
 it('FormulaHub bilingual catalog covers all 4 categories and search filters work in AZ & EN', () => {
     const FormulaHub = require(path.join(ROOT, 'js/formula-hub.js'));
@@ -1052,9 +1052,9 @@ it('GitHub Actions Android APK & AAB Release Workflow is configured', () => {
 });
 
 // -----------------------------------------------------------------------------
-// 12. Mobile v1.5.0: GuideBot 2.0 (Conversational, Word-Problem Auto-Filler & Socratic)
+// 12. Mobile v1.7.2: GuideBot 2.0 (Conversational, Word-Problem Auto-Filler & Socratic)
 // -----------------------------------------------------------------------------
-console.log('\n[12] Mobile v1.5.0: GuideBot 2.0 Offline Assistant & Socratic Diagnostics');
+console.log('\n[12] Mobile v1.7.2: GuideBot 2.0 Offline Assistant & Socratic Diagnostics');
 
 it('GuideBot 2.0 evaluates decimal-comma expressions ("7,2/5?" -> 1.44) & quadratic equations ("x^2 - 5x + 6 = 0")', () => {
     assert.ok(html.includes('id="guideBotInputForm"') && html.includes('id="guideBotInput"'), 'Conversational bottom input bar must exist in GuideBot popover');
@@ -1135,9 +1135,9 @@ it('GuideBot 2.0 detects angle mode mismatch (RAD vs DEG) and provides bilingual
 });
 
 // -----------------------------------------------------------------------------
-// 13. Mobile v1.6.0: GuideBot 2.1 (Draggable FAB, Bottom-Sheet UI, Smart Trig & Follow-Up Chips)
+// 13. Mobile v1.7.2: GuideBot 2.1 (Draggable FAB, Bottom-Sheet UI, Smart Trig & Follow-Up Chips)
 // -----------------------------------------------------------------------------
-console.log('\n[13] Mobile v1.6.0: GuideBot 2.1 Draggable FAB, Bottom-Sheet UI & Smart Trig/Degree Parser');
+console.log('\n[13] Mobile v1.7.2: GuideBot 2.1 Draggable FAB, Bottom-Sheet UI & Smart Trig/Degree Parser');
 
 it('Elevated Bottom-Sheet UI, dimming backdrop, draggable FAB styles & short placeholders are configured', () => {
     assert.ok(html.includes('id="guideBotBackdrop"'), 'Dimming backdrop #guideBotBackdrop must exist in index.html');
@@ -1192,9 +1192,9 @@ it('Contextual follow-up chips & v1.6.0-accurate interface tour steps are presen
 });
 
 // -----------------------------------------------------------------------------
-// 14. Mobile v1.7.0: GuideBot 3.0 & Settings Cleanup
+// 14. Mobile v1.7.2: GuideBot 3.0 & Settings Cleanup
 // -----------------------------------------------------------------------------
-console.log('\n[14] Mobile v1.7.0: GuideBot 3.0 (Persistent Chat, Edge Handle/Circle, Place-Value, Classifier) & Settings Cleanup');
+console.log('\n[14] Mobile v1.7.2: GuideBot 3.0 (Persistent Chat, Edge Handle/Circle, Place-Value, Classifier) & Settings Cleanup');
 
 it('Settings Cleanup removes Shortcuts & legacy haptic notes, uses #hapticToggle & empty-state Advanced Features', () => {
     assert.ok(!html.includes('class="shortcuts-card"'), 'Desktop Keyboard Shortcuts card must be removed from Settings');
@@ -1279,9 +1279,9 @@ it('Strips measurement units ("2 sm tərəfli kvadrat perimetri"), fixes Trapezo
 });
 
 // -------------------------------------------------------------
-// 15. Mobile v1.7.1: Slide-Over Drawer, 3-Dot Mini-Settings, |x| Parser, Radical Formatting & Formula Hub Polish
+// 15. Mobile v1.7.2: Slide-Over Drawer, 3-Dot Mini-Settings, |x| Parser, Radical Formatting & Formula Hub Polish
 // -------------------------------------------------------------
-console.log('\n[15] Mobile v1.7.1: Slide-Over Drawer, 3-Dot Mini-Settings, |x| Parser, Radical Formatting & Formula Hub Polish');
+console.log('\n[15] Mobile v1.7.2: Slide-Over Drawer, 3-Dot Mini-Settings, |x| Parser, Radical Formatting & Formula Hub Polish');
 
 it('GuideBot popover has right-to-left slide-over drawer styles & 44px settings touch target', () => {
     assert.ok(css.includes('width: min(92vw, 420px);') && css.includes('transform: translateX(100%);'), 'Drawer must have slide-over styling and translateX(100%) when hidden');
@@ -1332,13 +1332,13 @@ it('Formula Hub contains b² superscript and Pythagorean Identity query isolates
     assert.ok(!pythMatches.formulas.some(f => f.id === 'alg_diff_squares'), 'Must not match Difference of Squares');
 });
 
-it('English up-to-date banner is localized as "You are using the latest version (Mobile v1.7.1)."', () => {
-    assert.strictEqual(I18n.TRANSLATIONS.en.updateLatest, 'You are using the latest version (Mobile v1.7.1).');
-    assert.ok(appJs.includes('You are using the latest version (Mobile v1.7.1).'), 'app.js must include v1.7.1 latest version string');
+it('English up-to-date banner is localized as "You are using the latest version (Mobile v1.7.2)."', () => {
+    assert.strictEqual(I18n.TRANSLATIONS.en.updateLatest, 'You are using the latest version (Mobile v1.7.2).');
+    assert.ok(appJs.includes('You are using the latest version (Mobile v1.7.2).'), 'app.js must include v1.7.1 latest version string');
 });
 
 console.log(`\n========================================`);
-console.log(`Mobile v1.0.0 Summary: ${passed} / ${total} tests passed (${Math.round((passed / total) * 100)}%)`);
+console.log(`Mobile v1.7.2 Summary: ${passed} / ${total} tests passed (${Math.round((passed / total) * 100)}%)`);
 console.log(`========================================\n`);
 
 if (passed !== total) {

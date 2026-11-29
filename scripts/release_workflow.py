@@ -1,4 +1,5 @@
-﻿import json
+import json
+import subprocess
 
 version = args.get("version", "1.7.2")
 version_code = str(args.get("version_code", "10"))
@@ -14,7 +15,8 @@ worker_results = await parallel(tasks, lambda t: agent(
     "STRICT CONSTRAINTS:\n"
     "1. Edit ONLY the target file (and style.css if CSS is strictly required for this component).\n"
     "2. Do NOT edit js/i18n.js, index.html, or version files directly.\n"
-    "3. Return all required new AZ and EN translation key-value pairs in the 'i18n_keys' field.",
+    "3. Return all required new AZ and EN translation key-value pairs in the 'i18n_keys' field.\n"
+    "4. If the task description is a placeholder or template text (e.g. 'Bura ... tapşırığı yaz'), do NOT edit any files; return empty i18n_keys and an informative summary.",
     schema={
         "type": "object",
         "properties": {
@@ -51,9 +53,15 @@ if all_keys:
     )
 
 phase("3. Versiya, Test ve Capacitor Sync (0-Token)")
-bump_out = await call_tool("run_command", CommandLine=f"npm run bump {version} {version_code}")
-test_out = await call_tool("run_command", CommandLine="npm test")
-sync_out = await call_tool("run_command", CommandLine="npm run cap:sync")
+def run_cmd(cmd):
+    res = subprocess.run(cmd, capture_output=True, text=True, shell=True)
+    out = (res.stdout or "") + (res.stderr or "")
+    log(f"[{cmd}] (exit code {res.returncode}):\n{out.strip()}")
+    return out
+
+bump_out = run_cmd(f"npm run bump {version} {version_code}")
+test_out = run_cmd("npm test")
+sync_out = run_cmd("npm run cap:sync")
 
 phase("4. Final QA Hesabati")
 report = await agent(
@@ -62,7 +70,7 @@ report = await agent(
     f"Bump output:\n{bump_out}\n"
     f"Test output:\n{test_out}\n"
     f"Cap sync:\n{sync_out}\n"
-    "Create a local git commit and ask user confirmation before git push.",
+    "List modified files clearly and state that user confirmation is required before git push.",
     schema={"type": "string"},
     role="Release Gatekeeper",
     model="flash",

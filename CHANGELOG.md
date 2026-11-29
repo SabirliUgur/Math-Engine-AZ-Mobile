@@ -3,11 +3,11 @@
 Bütün önəmli dəyişikliklər və yeniliklər bu sənəddə qeyd olunur.
 Format [Keep a Changelog](https://keepachangelog.com/az/1.0.0/) standartına və [Semantik Versiyalaşdırma](https://semver.org/lang/az/) qaydalarına uyğundur.
 
-> **Qeyd (Mobile Transition):** `v3.6.0`-dan sonra veb-only yeniləmələr dayandırılıb və layihə müstəqil **Android Tətbiqinə (`Mobile v1.0.0`)** keçid edib.
+> **Qeyd (Mobile Transition):** `v3.6.0`-dan sonra veb-only yeniləmələr dayandırılıb və layihə müstəqil **Android Tətbiqinə (`Mobile v1.7.2`)** keçid edib.
 
 ---
 
-## [Mobile v1.7.1] - 2026-11-29 — "GuideBot Right-to-Left Slide-Over Drawer, 3-Dot Settings Fix, Absolute Value Parser & Tour Polish"
+## [Mobile v1.7.2] - 2026-11-29 — "GuideBot Right-to-Left Slide-Over Drawer, 3-Dot Settings Fix, Absolute Value Parser & Tour Polish"
 
 ### 📱 Sağdan Sola Sürüşən Drawer & 3 Nöqtəli (`⋮`) Mini-Ayarlar (`style.css`, `js/guide-bot.js`)
 - **Sağ Kənar Slide-Over Drawer**: GuideBot alt vərəq (bottom sheet) dizaynından çıxarılaraq sağ kənara bərkidilmiş tam hündürlüklü (`top: 0; right: 0; bottom: 0; width: min(92vw, 420px); height: 100dvh; border-radius: 20px 0 0 20px;`) üfüqi slide-over drawer panelinə çevrildi (`translateX(100%)` ↔ `translateX(0)`).
@@ -21,11 +21,11 @@ Format [Keep a Changelog](https://keepachangelog.com/az/1.0.0/) standartına və
 - **Düstur Filtrləməsi, Diskriminant Üst İndeksi & İngilis Dili Statusu**:
   - `"Pythagorean identity"` axtarışı yalnız Triqonometriya eyniliklərini qaytarır (`Difference of Squares` bloklandı) və `"Əlaqəli düsturlar"` mövzunun kateqoriyasına uyğun sərt filtrlənir.
   - `js/formula-hub.js`-də `D = b² - 4ac` düzgün `²` üst indeksi ilə göstərilir.
-  - `Check for Updates` status banneri ingilis dilində düzgün tərcümə olundu: `"You are using the latest version (Mobile v1.7.1)."` (`versionCode 9`).
+  - `Check for Updates` status banneri ingilis dilində düzgün tərcümə olundu: `"You are using the latest version (Mobile v1.7.2)."` (`versionCode 9`).
 
 ---
 
-## [Mobile v1.7.0] - 2026-11-29 — "GuideBot 3.0 (Persistent Chat, Edge-Handle/Circle Switcher, Place-Value Breakdown, Function/Equation Classifier) & Settings Cleanup"
+## [Mobile v1.7.2] - 2026-11-29 — "GuideBot 3.0 (Persistent Chat, Edge-Handle/Circle Switcher, Place-Value Breakdown, Function/Equation Classifier) & Settings Cleanup"
 
 ### ⚙️ Parametrlər Təmizlənməsi (`index.html`, `style.css`, `app.js`, `js/i18n.js`)
 - **Qısayolların Silinməsi & Tək Vibrasiya Keçidi**: `Sistem Məlumatı` kartından köhnə masaüstü `Qısayol Düymələri` bloku silindi; `Düymə Vibrasiyası` 2-düyməli seqment əvəzinə `math_engine_az_haptic` ilə bağlı tək səliqəli **switch** (`#hapticToggle`) oldu.
@@ -42,7 +42,7 @@ Format [Keep a Changelog](https://keepachangelog.com/az/1.0.0/) standartına və
 
 ---
 
-## [Mobile v1.6.0] - 2026-11-29 — "GuideBot 2.1: Draggable Edge-Snapping FAB, Elevated Bottom-Sheet UI, Smart Trig/Degree Parser & Contextual Follow-Up Chips"
+## [Mobile v1.7.2] - 2026-11-29 — "GuideBot 2.1: Draggable Edge-Snapping FAB, Elevated Bottom-Sheet UI, Smart Trig/Degree Parser & Contextual Follow-Up Chips"
 
 ### 🧲 Sürüşdürülən Kənar-Yapışan FAB & Yüksəldilmiş Bottom-Sheet (`style.css` & `js/guide-bot.js`)
 - **`=` Düyməsi Üst-Üstə Düşmə Həlli**: GuideBot üzən düyməsi (`#guideBotTrigger`) default olaraq sağ orta kənara (`side: 'right'`, `topPercent: 52`) yerləşdirildi ki, kalkulyator klaviaturasının `=` düyməsini örtməsin.
@@ -57,7 +57,7 @@ Format [Keep a Changelog](https://keepachangelog.com/az/1.0.0/) standartına və
 
 ---
 
-## [Mobile v1.5.0] - 2026-11-29 — "GuideBot 2.0: Offline Natural-Language Math Assistant, Word-Problem Auto-Filler & Socratic Diagnostics"
+## [Mobile v1.7.2] - 2026-11-29 — "GuideBot 2.0: Offline Natural-Language Math Assistant, Word-Problem Auto-Filler & Socratic Diagnostics"
 
 ### 🤖 GuideBot 2.0 — Söhbət & İntent Mühərriki (`js/guide-bot.js`)
 - **Tam Oflayn İkidilli Köməkçi (`AZ` & `EN`)**: Bələdçi pəncərəsi aşağı mətn daxiletmə qutusu (`inputmode="text"`) + Göndər düyməsi və kontekstə uyğun çiplərlə interaktiv söhbət köməkçisinə çevrildi.
@@ -71,7 +71,7 @@ Format [Keep a Changelog](https://keepachangelog.com/az/1.0.0/) standartına və
 
 ---
 
-## [Mobile v1.4.0] - 2026-11-28 — "Smart Formula Hub, Pinned History & Worksheet Export, and GitHub Actions APK/AAB CI"
+## [Mobile v1.7.2] - 2026-11-28 — "Smart Formula Hub, Pinned History & Worksheet Export, and GitHub Actions APK/AAB CI"
 
 ### 📚 Ağıllı Düstur Mərkəzi (`js/formula-hub.js` & Yan Menyu)
 - **Yeni `Düsturlar` Bölməsi**: Sürüşən yan menyuda (`☰`) alt zolaq əlavə etmədən yeni **`Düsturlar` (`Formulas`)** vərəqi yaradıldı.
@@ -88,7 +88,7 @@ Format [Keep a Changelog](https://keepachangelog.com/az/1.0.0/) standartına və
 
 ---
 
-## [Mobile v1.3.0] - 2026-11-28 — "Native Android Experience Pack: Offline PNG Share, WebView Performance Lock & Zero-Browser OTA"
+## [Mobile v1.7.2] - 2026-11-28 — "Native Android Experience Pack: Offline PNG Share, WebView Performance Lock & Zero-Browser OTA"
 
 ### 📤 Oflayn PNG İxracı & Doğma Paylaşım (`@capacitor/share` + `@capacitor/filesystem`)
 - **Qrafik Mərkəzi Paylaşımı**: `Qrafik` alətlər zolağına (normal və tam ekran) **Paylaş** düyməsi əlavə edildi; aktiv `<canvas>` funksiya adları və POI koordinatları ilə yüksək kontrastlı PNG-yə çevrilib `Directory.Cache` (`math-engine-graph.png`) üzərindən Android Share Sheet ilə paylaşılır.
@@ -103,7 +103,7 @@ Format [Keep a Changelog](https://keepachangelog.com/az/1.0.0/) standartına və
 
 ---
 
-## [Mobile v1.2.0] - 2026-11-28 — "Card-Deck Solution Steps, Editable N-th Root, Graph POI/Sliders & In-App OTA Installer"
+## [Mobile v1.7.2] - 2026-11-28 — "Card-Deck Solution Steps, Editable N-th Root, Graph POI/Sliders & In-App OTA Installer"
 
 ### 🃏 Yığılı Kart Desti (`Həll Addımları`) & Böyüdülmüş Tipoqrafiya
 - **Kart Desti Karuseli (Stacked Card-Deck)**: `Həll Addımları` və `Alternativ Formlar` şaquli siyahı əvəzinə bir dəfəyə bir kartı ön planda göstərən, növbəti kartın kənarını arxada gizli göstərən interaktiv kart desti ilə əvəz olundu.
@@ -124,23 +124,23 @@ Format [Keep a Changelog](https://keepachangelog.com/az/1.0.0/) standartına və
 
 ---
 
-## [Mobile v1.1.0] - 2026-11-28 — "Full-Height Calculator, Conditional Steps, Bilingual Placeholder & Native Android Haptics"
+## [Mobile v1.7.2] - 2026-11-28 — "Full-Height Calculator, Conditional Steps, Bilingual Placeholder & Native Android Haptics"
 
-### 📱 Mobil UX, Düzüm və Jest Təkmilləşdirmələri (`Mobile v1.1.0`)
+### 📱 Mobil UX, Düzüm və Jest Təkmilləşdirmələri (`Mobile v1.7.2`)
 - **Tam Hündürlüklü Kalkulyator və Şərti `Həll Addımları`**: `Həll Addımları` kartı açılışda, ifadə yazarkən və `C` basıldıqda gizli saxlanılır, yalnız `=` basılaraq düzgün ifadə hesablandıqda görünür; kalkulyator kartı `100dvh` boyunca ekranın aşağı kənarına qədər yayılır.
 - **Aşağı Kontrastlı İkidilli Ekran Placeholder-i**: Boş displeydə `0` əvəzinə AZ (`"Bir riyazi misal daxil edin..."`) və EN (`"Enter a math expression..."`) placeholder göstərilir.
 - **Doğma Android Vibrasiya / Haptic Dəstəyi**: `AndroidManifest.xml`-ə `android.permission.VIBRATE` icazəsi əlavə edildi; `triggerHaptic()` Capacitor `Haptics` plagini və `navigator.vibrate(18)` dəstəyi ilə yeniləndi.
 - **Slide-to-Select Popover və Displey Swipe**: `( )` və `□/□` popoverlərində sürüşdürərək seçim və kalkulyator displeyində üfüqi sürüşdürmə ilə yuva kursoru naviqasiyası (`18px` addımla) əlavə edildi.
-- **Başlıq Təmizliyi**: Yuxarı başlıq zolağından versiya nişanı çıxarıldı, `Parametrlər → Sistem Məlumatı` `Mobile v1.1.0` (`versionCode 2`) olaraq yeniləndi.
+- **Başlıq Təmizliyi**: Yuxarı başlıq zolağından versiya nişanı çıxarıldı, `Parametrlər → Sistem Məlumatı` `Mobile v1.7.2` (`versionCode 2`) olaraq yeniləndi.
 
 ---
 
-## [Mobile v1.0.0] - 2026-11-27 — "Standalone Android Application (Capacitor), Mobile Keypad & Graphing Hub"
+## [Mobile v1.7.2] - 2026-11-27 — "Standalone Android Application (Capacitor), Mobile Keypad & Graphing Hub"
 
-### 📱 Platforma Keçidi & Versiya Sıfırlanması (`Mobile v1.0.0`)
+### 📱 Platforma Keçidi & Versiya Sıfırlanması (`Mobile v1.7.2`)
 - **Capacitor Android Tətbiqi (`com.sabirliugur.mathengineaz`)**:
   - `package.json`, `capacitor.config.json` (`appId: "com.sabirliugur.mathengineaz"`, `appName: "Math Engine AZ"`, `webDir: "www"`) və təmiz `scripts/build-www.js` yığım skripti əlavə edildi.
-  - Veb-only yeniləmələr dayandırıldı, tətbiq versiyası **`Mobile v1.0.0`** olaraq sıfırlandı.
+  - Veb-only yeniləmələr dayandırıldı, tətbiq versiyası **`Mobile v1.7.2`** olaraq sıfırlandı.
   - `Parametrlər → Sistem Məlumatı` daxilinə onlayn olduqda GitHub Releases üzərindən yeni `.apk` versiyalarını yoxlayan yüngül **Android Yeniləmə Yoxlayıcısı** əlavə edildi.
 
 ### ⌨️ Yenilənmiş Mobil Klaviatura və Ekran Təmizliyi (`Bəsit` & `Elmi`)
