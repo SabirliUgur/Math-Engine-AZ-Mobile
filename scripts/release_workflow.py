@@ -144,7 +144,7 @@ if wave1_domains:
     ]
     branches_before = get_current_branches()
 
-    wave1_results = await parallel(
+    wave1_results = await pipeline(
         wave1_groups,
         lambda g: agent(
             f"Domain: [{g['domain']}]\n"
