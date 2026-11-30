@@ -2049,6 +2049,1793 @@
         return intersections;
     }
 
+    // =========================================================
+    // 7G. POLYNOMIAL PARSER & FACTORIZATION ENGINE (v3.6.0)
+    // =========================================================
+
+    /** Exact rational helper { n, d } with d > 0 and gcd(|n|, d) === 1. */
+    function ratMake(n, d = 1) {
+        if (!Number.isFinite(n) || !Number.isFinite(d) || d === 0) return null;
+        if (Math.abs(n) < 1e-14) return { n: 0, d: 1 };
+        if (!Number.isInteger(n) || !Number.isInteger(d)) {
+            const f = toFraction(n / d);
+            if (!f) return null;
+            return { n: f.n, d: f.d };
+        }
+        if (d < 0) {
+            n = -n;
+            d = -d;
+        }
+        const g = gcd(Math.abs(n), d);
+        return { n: n / g, d: d / g };
+    }
+
+    function ratAdd(a, b) {
+        return ratMake(a.n * b.d + b.n * a.d, a.d * b.d);
+    }
+
+    function ratSub(a, b) {
+        return ratMake(a.n * b.d - b.n * a.d, a.d * b.d);
+    }
+
+    function ratMul(a, b) {
+        return ratMake(a.n * b.n, a.d * b.d);
+    }
+
+    function ratDiv(a, b) {
+        if (!b || b.n === 0) return null;
+        return ratMake(a.n * b.d, a.d * b.n);
+    }
+
+    function ratNeg(a) {
+        return { n: -a.n, d: a.d };
+    }
+
+    function ratAbs(a) {
+        return { n: Math.abs(a.n), d: a.d };
+    }
+
+    function ratIsZero(a) {
+        return !a || a.n === 0;
+    }
+
+    function ratIsOne(a) {
+        return a && a.n === 1 && a.d === 1;
+    }
+
+    function ratEq(a, b) {
+        return a && b && a.n === b.n && a.d === b.d;
+    }
+
+    function ratPowInt(a, exp) {
+        if (!Number.isInteger(exp) || exp < 0) return null;
+        if (exp === 0) return { n: 1, d: 1 };
+        return ratMake(Math.pow(a.n, exp), Math.pow(a.d, exp));
+    }
+
+    function ratFromDecimalString(str) {
+        const cleanStr = String(str).trim();
+        if (!cleanStr) return null;
+        if (/^-?\d+$/.test(cleanStr)) {
+            return ratMake(parseInt(cleanStr, 10), 1);
+        }
+        const m = cleanStr.match(/^(-?)(\d*)\.(\d+)$/);
+        if (m) {
+            const sign = m[1] === '-' ? -1 : 1;
+            const intPart = m[2] || '0';
+            const fracPart = m[3];
+            if (fracPart.length <= 9) {
+                const denom = Math.pow(10, fracPart.length);
+                const numer = parseInt(intPart, 10) * denom + parseInt(fracPart, 10);
+                return ratMake(sign * numer, denom);
+            }
+        }
+        const val = parseFloat(cleanStr);
+        return isFinite(val) ? ratMake(val, 1) : null;
+    }
+
+    function ratSqrtExact(r) {
+        if (!r || r.n < 0) return null;
+        if (r.n === 0) return { n: 0, d: 1 };
+        const rn = Math.round(Math.sqrt(r.n));
+        const rd = Math.round(Math.sqrt(r.d));
+        if (rn * rn === r.n && rd * rd === r.d) {
+            return ratMake(rn, rd);
+        }
+        return null;
+    }
+
+    function ratCbrtExact(r) {
+        if (!r) return null;
+        if (r.n === 0) return { n: 0, d: 1 };
+        const sign = r.n < 0 ? -1 : 1;
+        const an = Math.abs(r.n);
+        const rn = Math.round(Math.cbrt(an));
+        const rd = Math.round(Math.cbrt(r.d));
+        if (rn * rn * rn === an && rd * rd * rd === r.d) {
+            return ratMake(sign * rn, rd);
+        }
+        return null;
+    }
+
+    function simplifyIntSqrt(n) {
+        n = Math.round(n);
+        if (!Number.isInteger(n) || n < 0) return null;
+        if (n === 0) return { outer: 0, inner: 1 };
+        if (n === 1) return { outer: 1, inner: 1 };
+        const pf = primeFactorize(n);
+        let outer = 1;
+        let inner = 1;
+        for (const item of pf) {
+            outer *= Math.pow(item.prime, Math.floor(item.power / 2));
+            if (item.power % 2 === 1) inner *= item.prime;
+        }
+        return { outer, inner };
+    }
+
+    function toSuperscriptNum(n) {
+        const map = { '0': '⁰', '1': '¹', '2': '²', '3': '³', '4': '⁴', '5': '⁵', '6': '⁶', '7': '⁷', '8': '⁸', '9': '⁹', '-': '⁻' };
+        return String(n).split('').map(c => map[c] || c).join('');
+    }
+
+    function ratToDisplay(r, opts = {}) {
+        const ascii = Boolean(opts.ascii);
+        if (!r) return '';
+        if (r.d === 1) return r.n < 0 && !ascii ? `−${Math.abs(r.n)}` : String(r.n);
+        const core = `${Math.abs(r.n)}/${r.d}`;
+        if (r.n < 0) return ascii ? `-${core}` : `−${core}`;
+        return core;
+    }
+
+    function monoKey(vars) {
+        const names = Object.keys(vars || {}).filter(v => vars[v] > 0).sort();
+        return names.map(v => vars[v] === 1 ? v : `${v}^${vars[v]}`).join('*');
+    }
+
+    function monoCloneVars(vars) {
+        const out = {};
+        for (const k of Object.keys(vars || {})) {
+            if (vars[k] > 0) out[k] = vars[k];
+        }
+        return out;
+    }
+
+    function monoTotalDeg(term) {
+        let sum = 0;
+        for (const k of Object.keys(term.vars)) sum += term.vars[k];
+        return sum;
+    }
+
+    function polyCompareTerms(a, b) {
+        const degDiff = monoTotalDeg(b) - monoTotalDeg(a);
+        if (degDiff !== 0) return degDiff;
+        const allVars = Array.from(new Set([...Object.keys(a.vars), ...Object.keys(b.vars)])).sort();
+        for (const v of allVars) {
+            const diff = (b.vars[v] || 0) - (a.vars[v] || 0);
+            if (diff !== 0) return diff;
+        }
+        return 0;
+    }
+
+    function polyNormalize(terms) {
+        const map = new Map();
+        for (const t of terms || []) {
+            if (!t || ratIsZero(t.coeff)) continue;
+            const vars = monoCloneVars(t.vars);
+            const k = monoKey(vars);
+            if (map.has(k)) {
+                const prev = map.get(k);
+                const sum = ratAdd(prev.coeff, t.coeff);
+                if (ratIsZero(sum)) map.delete(k);
+                else map.set(k, { coeff: sum, vars });
+            } else {
+                map.set(k, { coeff: t.coeff, vars });
+            }
+        }
+        return Array.from(map.values()).sort(polyCompareTerms);
+    }
+
+    function polyAdd(p1, p2) {
+        return polyNormalize([...p1, ...p2]);
+    }
+
+    function polySub(p1, p2) {
+        return polyNormalize([...p1, ...p2.map(t => ({ coeff: ratNeg(t.coeff), vars: t.vars }))]);
+    }
+
+    function polyMul(p1, p2) {
+        const raw = [];
+        for (const a of p1) {
+            for (const b of p2) {
+                const c = ratMul(a.coeff, b.coeff);
+                if (!c || ratIsZero(c)) continue;
+                const vars = monoCloneVars(a.vars);
+                for (const k of Object.keys(b.vars)) {
+                    vars[k] = (vars[k] || 0) + b.vars[k];
+                }
+                raw.push({ coeff: c, vars });
+            }
+        }
+        return polyNormalize(raw);
+    }
+
+    function polyPowInt(p, exp) {
+        if (!Number.isInteger(exp) || exp < 0 || exp > 24) return null;
+        let res = [{ coeff: { n: 1, d: 1 }, vars: {} }];
+        for (let i = 0; i < exp; i++) {
+            res = polyMul(res, p);
+            if (res.length > 150) return null;
+        }
+        return res;
+    }
+
+    function polyVarsList(poly) {
+        const s = new Set();
+        for (const t of poly) {
+            for (const v of Object.keys(t.vars)) s.add(v);
+        }
+        return Array.from(s).sort();
+    }
+
+    function polyEquals(p1, p2) {
+        if (p1.length !== p2.length) return false;
+        for (let i = 0; i < p1.length; i++) {
+            if (!ratEq(p1[i].coeff, p2[i].coeff)) return false;
+            if (monoKey(p1[i].vars) !== monoKey(p2[i].vars)) return false;
+        }
+        return true;
+    }
+
+    function monoFormat(term, opts = {}) {
+        const ascii = Boolean(opts.ascii);
+        const absCoeff = ratAbs(term.coeff);
+        const vNames = Object.keys(term.vars || {}).sort();
+        const hasVars = vNames.length > 0;
+        const parts = [];
+
+        if (!hasVars || !ratIsOne(absCoeff)) {
+            if (absCoeff.d === 1) {
+                parts.push(String(absCoeff.n));
+            } else {
+                parts.push(hasVars ? `(${absCoeff.n}/${absCoeff.d})` : `${absCoeff.n}/${absCoeff.d}`);
+            }
+        }
+
+        for (const v of vNames) {
+            const p = term.vars[v];
+            if (p === 1) parts.push(v);
+            else parts.push(ascii ? `${v}^${p}` : `${v}${toSuperscriptNum(p)}`);
+        }
+
+        const joiner = ascii ? '*' : '';
+        return parts.join(joiner);
+    }
+
+    function polyFormat(poly, opts = {}) {
+        const ascii = Boolean(opts.ascii);
+        if (!poly || poly.length === 0) return '0';
+        let out = '';
+        for (let i = 0; i < poly.length; i++) {
+            const t = poly[i];
+            const isNeg = t.coeff.n < 0;
+            const body = monoFormat(t, { ascii });
+            if (i === 0) {
+                out += isNeg ? (ascii ? `-${body}` : `−${body}`) : body;
+            } else {
+                out += isNeg ? (ascii ? ` - ${body}` : ` − ${body}`) : ` + ${body}`;
+            }
+        }
+        return out;
+    }
+
+    /** Parse a polynomial expression string into normalized monomial terms. */
+    function parsePolynomial(rawInput) {
+        if (rawInput === null || rawInput === undefined) {
+            throw new Error(ERRORS.EMPTY_EXPRESSION);
+        }
+        let s = String(rawInput).trim();
+        if (!s) throw new Error(ERRORS.EMPTY_EXPRESSION);
+
+        // Normalize visual operators, Unicode superscripts, and decimals
+        s = s
+            .replace(/×|·/g, '*')
+            .replace(/÷/g, '/')
+            .replace(/−|–/g, '-')
+            .replace(/\u2070|\u00b9|\u00b2|\u00b3|\u2074|\u2075|\u2076|\u2077|\u2078|\u2079/g, ch => {
+                const map = { '⁰': '0', '¹': '1', '²': '2', '³': '3', '⁴': '4', '⁵': '5', '⁶': '6', '⁷': '7', '⁸': '8', '⁹': '9' };
+                return `^${map[ch]}`;
+            })
+            .replace(/(\^\d+)\^(\d+)/g, '$1$2');
+
+        // Merge consecutive superscripts e.g. x¹² -> x^1^2 above became x^12 via next line
+        // Fix any sequence like ^1^2 produced by digit-by-digit replacement
+        s = s.replace(/\^([0-9]+)(?:\^([0-9]+))+/g, (m) => '^' + m.replace(/\^/g, ''));
+
+        // Handle optional "= 0" or "P(x) = ..." or "LHS = RHS"
+        if (s.includes('=')) {
+            const parts = s.split('=');
+            if (parts.length !== 2) throw new Error(ERRORS.INVALID_SYNTAX);
+            const lhs = parts[0].trim();
+            const rhs = parts[1].trim();
+            if (!lhs || !rhs) throw new Error(ERRORS.INVALID_SYNTAX);
+            if (/^[a-zA-Z]\s*\(\s*[a-zA-Z]\s*\)$/.test(lhs)) {
+                s = rhs;
+            } else if (/^(?:0|0\.0+)$/.test(rhs)) {
+                s = lhs;
+            } else {
+                s = `(${lhs}) - (${rhs})`;
+            }
+        }
+
+        // Convert decimal commas (only digits on both sides)
+        s = s.replace(/(\d),(\d)/g, '$1.$2');
+
+        // Tokenize for polynomial grammar (splitting multi-letter monomials like ab, xy -> a, b / x, y)
+        const tokens = [];
+        let i = 0;
+        const len = s.length;
+        while (i < len) {
+            const ch = s[i];
+            if (/\s/.test(ch)) { i++; continue; }
+
+            if (/[0-9.]/.test(ch)) {
+                let numStr = '';
+                let hasDot = false;
+                while (i < len && /[0-9.]/.test(s[i])) {
+                    if (s[i] === '.') {
+                        if (hasDot) throw new Error(ERRORS.INVALID_SYNTAX);
+                        hasDot = true;
+                    }
+                    numStr += s[i++];
+                }
+                const val = ratFromDecimalString(numStr);
+                if (!val) throw new Error(ERRORS.INVALID_SYNTAX);
+                tokens.push({ type: 'NUM', val, raw: numStr });
+                continue;
+            }
+
+            if (/[a-zA-Z]/.test(ch)) {
+                // Support numeric constant sqrt(k) inside coefficient expressions
+                if (s.slice(i).toLowerCase().startsWith('sqrt(')) {
+                    tokens.push({ type: 'SQRT' });
+                    i += 4;
+                    continue;
+                }
+                tokens.push({ type: 'VAR', name: ch });
+                i++;
+                continue;
+            }
+
+            if (ch === '√') {
+                tokens.push({ type: 'SQRT' });
+                i++;
+                continue;
+            }
+
+            if ('+-*/^()'.includes(ch)) {
+                tokens.push({ type: ch });
+                i++;
+                continue;
+            }
+
+            throw new Error(ERRORS.INVALID_SYNTAX);
+        }
+
+        if (tokens.length === 0) throw new Error(ERRORS.EMPTY_EXPRESSION);
+
+        let pos = 0;
+        const peek = () => tokens[pos] || null;
+        const consume = () => tokens[pos++];
+
+        function parseExpr() {
+            let left = parseTerm();
+            while (peek() && (peek().type === '+' || peek().type === '-')) {
+                const op = consume().type;
+                const right = parseTerm();
+                left = op === '+' ? polyAdd(left, right) : polySub(left, right);
+            }
+            return left;
+        }
+
+        function startsFactor(tok) {
+            return tok && (tok.type === 'NUM' || tok.type === 'VAR' || tok.type === '(' || tok.type === 'SQRT');
+        }
+
+        function parseTerm() {
+            let left = parseUnary();
+            while (peek()) {
+                const t = peek();
+                if (t.type === '*') {
+                    consume();
+                    left = polyMul(left, parseUnary());
+                } else if (t.type === '/') {
+                    consume();
+                    const right = parseUnary();
+                    if (right.length !== 1 || Object.keys(right[0].vars).length > 0 || ratIsZero(right[0].coeff)) {
+                        throw new Error(ERRORS.INVALID_SYNTAX);
+                    }
+                    const denom = right[0].coeff;
+                    left = polyNormalize(left.map(term => ({ coeff: ratDiv(term.coeff, denom), vars: term.vars })));
+                } else if (startsFactor(t)) {
+                    left = polyMul(left, parseUnary());
+                } else {
+                    break;
+                }
+            }
+            return left;
+        }
+
+        function parseUnary() {
+            if (peek() && peek().type === '+') {
+                consume();
+                return parseUnary();
+            }
+            if (peek() && peek().type === '-') {
+                consume();
+                const inner = parseUnary();
+                return polyNormalize(inner.map(t => ({ coeff: ratNeg(t.coeff), vars: t.vars })));
+            }
+            return parsePower();
+        }
+
+        function parsePower() {
+            let base = parsePrimary();
+            if (peek() && peek().type === '^') {
+                consume();
+                const expSign = (peek() && peek().type === '-') ? (consume(), -1) : 1;
+                if (expSign < 0) throw new Error(ERRORS.INVALID_SYNTAX);
+                const expTok = peek();
+                if (!expTok || expTok.type !== 'NUM' || expTok.val.d !== 1) {
+                    throw new Error(ERRORS.INVALID_SYNTAX);
+                }
+                consume();
+                const res = polyPowInt(base, expTok.val.n);
+                if (!res) throw new Error(ERRORS.INVALID_SYNTAX);
+                return res;
+            }
+            return base;
+        }
+
+        function parsePrimary() {
+            const tok = peek();
+            if (!tok) throw new Error(ERRORS.MISSING_OPERAND);
+            if (tok.type === 'NUM') {
+                consume();
+                return polyNormalize([{ coeff: tok.val, vars: {} }]);
+            }
+            if (tok.type === 'VAR') {
+                consume();
+                return [{ coeff: { n: 1, d: 1 }, vars: { [tok.name]: 1 } }];
+            }
+            if (tok.type === 'SQRT') {
+                consume();
+                let radPoly;
+                if (peek() && peek().type === '(') {
+                    consume();
+                    radPoly = parseExpr();
+                    if (!peek() || peek().type !== ')') throw new Error(ERRORS.UNBALANCED_PARENS);
+                    consume();
+                } else if (peek() && peek().type === 'NUM') {
+                    const numTok = consume();
+                    radPoly = [{ coeff: numTok.val, vars: {} }];
+                } else {
+                    throw new Error(ERRORS.INVALID_SYNTAX);
+                }
+                if (radPoly.length !== 1 || Object.keys(radPoly[0].vars).length > 0) {
+                    throw new Error(ERRORS.INVALID_SYNTAX);
+                }
+                const sq = ratSqrtExact(radPoly[0].coeff);
+                if (!sq) throw new Error(ERRORS.INVALID_SYNTAX);
+                return polyNormalize([{ coeff: sq, vars: {} }]);
+            }
+            if (tok.type === '(') {
+                consume();
+                const inner = parseExpr();
+                if (!peek() || peek().type !== ')') throw new Error(ERRORS.UNBALANCED_PARENS);
+                consume();
+                return inner;
+            }
+            throw new Error(ERRORS.INVALID_SYNTAX);
+        }
+
+        const poly = parseExpr();
+        if (pos < tokens.length) {
+            throw new Error(ERRORS.INVALID_SYNTAX);
+        }
+
+        // Preserve whether raw expression originally began with negative sign on 2-term constant-first expressions
+        const startsNegative = s.startsWith('-');
+        return {
+            poly,
+            startsNegative,
+            raw: String(rawInput).trim()
+        };
+    }
+
+    /** Extract numeric content and common variable powers from polynomial terms. */
+    function extractPolyContent(poly, preferNegative = false) {
+        if (!poly || poly.length === 0) return null;
+        const nums = poly.map(t => Math.abs(t.coeff.n));
+        const dens = poly.map(t => t.coeff.d);
+        const numGcd = gcdMulti(nums);
+        const denLcm = lcmMulti(dens);
+        let scalar = ratMake(numGcd, denLcm);
+
+        // Common variables across EVERY term
+        const commonVars = {};
+        const firstVars = Object.keys(poly[0].vars);
+        for (const v of firstVars) {
+            let minPow = poly[0].vars[v];
+            let allHave = true;
+            for (let i = 1; i < poly.length; i++) {
+                const p = poly[i].vars[v] || 0;
+                if (p === 0) {
+                    allHave = false;
+                    break;
+                }
+                if (p < minPow) minPow = p;
+            }
+            if (allHave && minPow > 0) commonVars[v] = minPow;
+        }
+
+        // Determine sign: factor out -1 when all terms negative, or multi-term leading negative, or user explicitly started with negative
+        const allNeg = poly.every(t => t.coeff.n < 0);
+        const leadNeg = poly[0].coeff.n < 0;
+        if (allNeg || (leadNeg && (poly.length >= 3 || preferNegative))) {
+            scalar = ratNeg(scalar);
+        }
+
+        const hasCommonVar = Object.keys(commonVars).length > 0;
+        const isTrivial = ratIsOne(scalar) && !hasCommonVar;
+
+        const quotient = polyNormalize(poly.map(t => {
+            const newVars = monoCloneVars(t.vars);
+            for (const v of Object.keys(commonVars)) {
+                newVars[v] -= commonVars[v];
+                if (newVars[v] <= 0) delete newVars[v];
+            }
+            return { coeff: ratDiv(t.coeff, scalar), vars: newVars };
+        }));
+
+        return {
+            isTrivial,
+            scalar,
+            commonVars,
+            factorTerm: { coeff: scalar, vars: commonVars },
+            quotient
+        };
+    }
+
+    function checkRationalDiffSquares(t1, t2) {
+        if (t1.coeff.n * t2.coeff.n >= 0) return null;
+        const pos = t1.coeff.n > 0 ? t1 : t2;
+        const neg = t1.coeff.n < 0 ? t1 : t2;
+
+        // Ensure all exponents even
+        for (const v of Object.keys(pos.vars)) if (pos.vars[v] % 2 !== 0) return null;
+        for (const v of Object.keys(neg.vars)) if (neg.vars[v] % 2 !== 0) return null;
+
+        const sA = ratSqrtExact(pos.coeff);
+        const sB = ratSqrtExact(ratAbs(neg.coeff));
+        if (!sA || !sB) return null;
+
+        const varsA = {};
+        for (const v of Object.keys(pos.vars)) varsA[v] = pos.vars[v] / 2;
+        const varsB = {};
+        for (const v of Object.keys(neg.vars)) varsB[v] = neg.vars[v] / 2;
+
+        const A = [{ coeff: sA, vars: varsA }];
+        const B = [{ coeff: sB, vars: varsB }];
+        return {
+            pos,
+            neg,
+            A,
+            B,
+            f1: polySub(A, B),
+            f2: polyAdd(A, B)
+        };
+    }
+
+    function checkRationalCubes(t1, t2) {
+        // Every exponent must be divisible by 3
+        for (const v of Object.keys(t1.vars)) if (t1.vars[v] % 3 !== 0) return null;
+        for (const v of Object.keys(t2.vars)) if (t2.vars[v] % 3 !== 0) return null;
+
+        const isSameSign = t1.coeff.n * t2.coeff.n > 0;
+        const c1 = ratCbrtExact(ratAbs(t1.coeff));
+        const c2 = ratCbrtExact(ratAbs(t2.coeff));
+        if (!c1 || !c2) return null;
+
+        if (isSameSign) {
+            if (t1.coeff.n < 0) return null; // (-1) was already factored out unless special case
+            const varsA = {}, varsB = {};
+            for (const v of Object.keys(t1.vars)) varsA[v] = t1.vars[v] / 3;
+            for (const v of Object.keys(t2.vars)) varsB[v] = t2.vars[v] / 3;
+            const A = [{ coeff: c1, vars: varsA }];
+            const B = [{ coeff: c2, vars: varsB }];
+            const linear = polyAdd(A, B);
+            const quad = polyAdd(polySub(polyMul(A, A), polyMul(A, B)), polyMul(B, B));
+            return { kind: 'sum_cubes', A, B, linear, quad };
+        }
+
+        const pos = t1.coeff.n > 0 ? t1 : t2;
+        const neg = t1.coeff.n < 0 ? t1 : t2;
+        const pC = ratCbrtExact(pos.coeff);
+        const nC = ratCbrtExact(ratAbs(neg.coeff));
+        const varsA = {}, varsB = {};
+        for (const v of Object.keys(pos.vars)) varsA[v] = pos.vars[v] / 3;
+        for (const v of Object.keys(neg.vars)) varsB[v] = neg.vars[v] / 3;
+        const A = [{ coeff: pC, vars: varsA }];
+        const B = [{ coeff: nC, vars: varsB }];
+        const linear = polySub(A, B);
+        const quad = polyAdd(polyAdd(polyMul(A, A), polyMul(A, B)), polyMul(B, B));
+        return { kind: 'diff_cubes', A, B, linear, quad };
+    }
+
+    /** Format irrational radical coefficient part for v ± radical */
+    function formatIrrationalRootParts(a, b, D, varName = 'x') {
+        const sim = simplifyIntSqrt(D);
+        const denom = 2 * a;
+        const g = gcdMulti([Math.abs(b), sim.outer, denom]);
+        const bp = -b / g;
+        const sp = sim.outer / g;
+        const dp = denom / g;
+        const inner = sim.inner;
+        const v = varName || 'x';
+
+        // Radical string: e.g. "√5" or "2√3"
+        const radDisplay = sp === 1 ? `√${inner}` : `${sp}√${inner}`;
+        const radAscii = sp === 1 ? `sqrt(${inner})` : `${sp}*sqrt(${inner})`;
+
+        // Roots r1 = (bp - rad)/dp (minus branch), r2 = (bp + rad)/dp (plus branch)
+        const buildRootStr = (minusBranch, ascii) => {
+            const rad = ascii ? radAscii : radDisplay;
+            const op = minusBranch ? (ascii ? ' - ' : ' − ') : ' + ';
+            if (dp === 1) {
+                if (bp === 0) return minusBranch ? (ascii ? `-${rad}` : `−${rad}`) : rad;
+                return `${bp}${op}${rad}`;
+            }
+            if (bp === 0) {
+                const negP = minusBranch ? (ascii ? '-' : '−') : '';
+                return `${negP}${rad}/${dp}`;
+            }
+            return `(${bp}${op}${rad})/${dp}`;
+        };
+
+        // Factor string (v - root)
+        const buildFactorStr = (minusBranch, ascii) => {
+            const rad = ascii ? radAscii : radDisplay;
+            const signSym = ascii ? ' - ' : ' − ';
+            if (bp === 0) {
+                const rTerm = dp === 1 ? rad : `${rad}/${dp}`;
+                return minusBranch ? `(${v}${signSym}${rTerm})` : `(${v} + ${rTerm})`;
+            }
+            if (dp === 1) {
+                const nb = -bp;
+                const bPart = nb > 0 ? ` + ${nb}` : (ascii ? ` - ${Math.abs(nb)}` : ` − ${Math.abs(nb)}`);
+                const rOp = minusBranch ? ' + ' : signSym;
+                return `(${v}${bPart}${rOp}${rad})`;
+            }
+            const rExpr = buildRootStr(minusBranch, ascii);
+            return `(${v}${signSym}${rExpr})`;
+        };
+
+        return {
+            radDisplay,
+            radAscii,
+            r1Display: buildRootStr(true, false),
+            r2Display: buildRootStr(false, false),
+            r1Ascii: buildRootStr(true, true),
+            r2Ascii: buildRootStr(false, true),
+            f1Display: buildFactorStr(true, false),
+            f2Display: buildFactorStr(false, false),
+            f1Ascii: buildFactorStr(true, true),
+            f2Ascii: buildFactorStr(false, true)
+        };
+    }
+
+    /**
+     * Recognize quadratic form ax² + bx + c (or ax^(2k) + bx^k + c, or homogeneous ax² + bxy + cy²).
+     * Expects primitive integer coefficients from extractPolyContent.
+     */
+    function analyzeQuadraticForm(poly) {
+        if (!poly || poly.length < 2 || poly.length > 3) return null;
+        if (!poly.every(t => t.coeff.d === 1)) return null;
+
+        const vars = polyVarsList(poly);
+        let mode = null;
+        let v1 = null, v2 = null, k = 1;
+        let a = 0, b = 0, c = 0;
+
+        if (vars.length === 1) {
+            v1 = vars[0];
+            const maxDeg = Math.max(...poly.map(t => t.vars[v1] || 0));
+            if (maxDeg < 2 || maxDeg % 2 !== 0) return null;
+            k = maxDeg / 2;
+            for (const t of poly) {
+                const d = t.vars[v1] || 0;
+                if (d === 2 * k) a = t.coeff.n;
+                else if (d === k) b = t.coeff.n;
+                else if (d === 0) c = t.coeff.n;
+                else return null;
+            }
+            mode = 'univariate';
+        } else if (vars.length === 2) {
+            v1 = vars[0];
+            v2 = vars[1];
+            const totalDeg = monoTotalDeg(poly[0]);
+            if (totalDeg < 2 || totalDeg % 2 !== 0) return null;
+            k = totalDeg / 2;
+            for (const t of poly) {
+                if (monoTotalDeg(t) !== totalDeg) return null;
+                const d1 = t.vars[v1] || 0;
+                const d2 = t.vars[v2] || 0;
+                if (d1 === 2 * k && d2 === 0) a = t.coeff.n;
+                else if (d1 === k && d2 === k) b = t.coeff.n;
+                else if (d1 === 0 && d2 === 2 * k) c = t.coeff.n;
+                else return null;
+            }
+            mode = 'homogeneous';
+        } else {
+            return null;
+        }
+
+        if (a <= 0 || c === 0) return null;
+        if (b === 0 && poly.length === 2) return null; // Binomial handled by diff_squares/cubes unless irrational fallback needed
+
+        const D = b * b - 4 * a * c;
+        const makeVarPoly = (coeff1, coeff2) => {
+            const terms = [];
+            if (coeff1 !== 0) terms.push({ coeff: ratMake(coeff1, 1), vars: { [v1]: k } });
+            if (coeff2 !== 0) terms.push({ coeff: ratMake(coeff2, 1), vars: mode === 'homogeneous' ? { [v2]: k } : {} });
+            return polyNormalize(terms);
+        };
+
+        return { mode, v1, v2, k, a, b, c, D, makeVarPoly };
+    }
+
+    /** Try 4-term pairwise grouping factorization. */
+    function tryGrouping4Terms(poly) {
+        if (!poly || poly.length !== 4) return null;
+        const pairs = [
+            [[poly[0], poly[1]], [poly[2], poly[3]]],
+            [[poly[0], poly[2]], [poly[1], poly[3]]],
+            [[poly[0], poly[3]], [poly[1], poly[2]]]
+        ];
+
+        for (const [g1Terms, g2Terms] of pairs) {
+            const p1 = polyNormalize(g1Terms);
+            const p2 = polyNormalize(g2Terms);
+            const c1 = extractPolyContent(p1, p1[0].coeff.n < 0);
+            const c2 = extractPolyContent(p2, p2[0].coeff.n < 0);
+            if (!c1 || !c2) continue;
+
+            // Check both same sign quotient and negated quotient
+            let matchQuot = null;
+            let cf2Term = c2.factorTerm;
+            if (polyEquals(c1.quotient, c2.quotient)) {
+                matchQuot = c1.quotient;
+            } else {
+                const negQ2 = polyNormalize(c2.quotient.map(t => ({ coeff: ratNeg(t.coeff), vars: t.vars })));
+                if (polyEquals(c1.quotient, negQ2)) {
+                    matchQuot = c1.quotient;
+                    cf2Term = { coeff: ratNeg(c2.factorTerm.coeff), vars: c2.factorTerm.vars };
+                }
+            }
+
+            if (matchQuot && matchQuot.length >= 2) {
+                const outerPoly = polyNormalize([c1.factorTerm, cf2Term]);
+                if (outerPoly.length >= 2) {
+                    return {
+                        g1: p1,
+                        g2: p2,
+                        cf1: [c1.factorTerm],
+                        cf2: [cf2Term],
+                        commonBinomial: matchQuot,
+                        otherFactor: outerPoly
+                    };
+                }
+            }
+        }
+        return null;
+    }
+
+    /** Core recursive polynomial factorizer building step traces & raw factor list. */
+    function factorPolyNode(poly, ctx) {
+        if (!poly || poly.length === 0) return [];
+        if (poly.length === 1) {
+            return [{ type: 'poly', poly, power: 1 }];
+        }
+
+        // Check binomial identities first when signs allow clean presentation (e.g. 9 - x² vs -x² + 9)
+        if (poly.length === 2) {
+            const wrapPowBase = s => (/^[a-zA-Z0-9]+$/.test(s) ? s : `(${s})`);
+            const sq = checkRationalDiffSquares(poly[0], poly[1]);
+            if (sq) {
+                const beforeStr = `${monoFormat(sq.pos)} − ${monoFormat({ coeff: ratAbs(sq.neg.coeff), vars: sq.neg.vars })}`;
+                const afterStr = `(${polyFormatFactor(sq.f1)})(${polyFormatFactor(sq.f2)})`;
+                const aBase = polyFormat(sq.A);
+                const bBase = polyFormat(sq.B);
+                ctx.methodsUsed.add('diff_squares');
+                ctx.trace.push({
+                    stage: 'diff_squares',
+                    before: beforeStr,
+                    after: afterStr,
+                    aTerm: aBase,
+                    bTerm: bBase,
+                    formula: `${beforeStr} = ${wrapPowBase(aBase)}² − ${wrapPowBase(bBase)}² = ${afterStr}`
+                });
+                return [
+                    ...factorPolyNode(sq.f1, ctx),
+                    ...factorPolyNode(sq.f2, ctx)
+                ];
+            }
+
+            const cb = checkRationalCubes(poly[0], poly[1]);
+            if (cb) {
+                ctx.methodsUsed.add(cb.kind);
+                const linStr = polyFormatFactor(cb.linear);
+                const quadStr = polyFormat(cb.quad);
+                const aStr = polyFormat(cb.A);
+                const bStr = polyFormat(cb.B);
+                const exprNorm = polyFormatFactor(poly);
+                ctx.trace.push({
+                    stage: cb.kind,
+                    before: exprNorm,
+                    after: `(${linStr})(${quadStr})`,
+                    aTerm: aStr,
+                    bTerm: bStr,
+                    formula: cb.kind === 'sum_cubes'
+                        ? `${wrapPowBase(aStr)}³ + ${wrapPowBase(bStr)}³ = (${linStr})(${quadStr})`
+                        : `${wrapPowBase(aStr)}³ − ${wrapPowBase(bStr)}³ = (${linStr})(${quadStr})`
+                });
+                return [
+                    ...factorPolyNode(cb.linear, ctx),
+                    { type: 'poly', poly: cb.quad, power: 1 }
+                ];
+            }
+        }
+
+        // Quadratic analysis (trinomials & homogeneous quadratics)
+        const q = analyzeQuadraticForm(poly);
+        if (q) {
+            ctx.discriminant = q.D;
+            ctx.quadraticInfo = { a: q.a, b: q.b, c: q.c, D: q.D, variable: q.v1, k: q.k, mode: q.mode };
+
+            if (q.D === 0) {
+                const sa = Math.round(Math.sqrt(q.a));
+                const sc = Math.round(Math.sqrt(Math.abs(q.c)));
+                if (sa * sa === q.a && sc * sc === Math.abs(q.c)) {
+                    const signedC = q.b >= 0 ? sc : -sc;
+                    const base = q.makeVarPoly(sa, signedC);
+                    const baseStr = polyFormat(base);
+                    ctx.methodsUsed.add('perfect_square');
+                    ctx.trace.push({
+                        stage: 'perfect_square',
+                        before: polyFormat(poly),
+                        after: `(${baseStr})²`,
+                        a: q.a, b: q.b, c: q.c, D: 0,
+                        root: ratMake(-q.b, 2 * q.a),
+                        sign: q.b >= 0 ? '+' : '−',
+                        aTerm: polyFormat(q.makeVarPoly(sa, 0)),
+                        bTerm: polyFormat(q.makeVarPoly(0, sc)),
+                        formula: `${polyFormat(poly)} = (${baseStr})²`
+                    });
+                    const subFactors = factorPolyNode(base, ctx);
+                    return [...subFactors, ...subFactors];
+                }
+            } else if (q.D > 0) {
+                const s = Math.round(Math.sqrt(q.D));
+                if (s * s === q.D) {
+                    const r1 = ratMake(-q.b - s, 2 * q.a);
+                    const r2 = ratMake(-q.b + s, 2 * q.a);
+                    // Primitive linear factors: (q1*x - p1)(q2*x - p2)
+                    const f1 = q.makeVarPoly(r1.d, -r1.n);
+                    const f2 = q.makeVarPoly(r2.d, -r2.n);
+                    const mSplit = -(q.a * r1.n) / r1.d;
+                    const nSplit = -(q.a * r2.n) / r2.d;
+
+                    ctx.roots = q.mode === 'univariate' && q.k === 1 ? [r1, r2] : null;
+                    ctx.methodsUsed.add('quadratic');
+                    ctx.trace.push({
+                        stage: 'quadratic',
+                        mode: q.mode,
+                        before: polyFormat(poly),
+                        after: `(${polyFormat(f1)})(${polyFormat(f2)})`,
+                        a: q.a, b: q.b, c: q.c, D: q.D, sqrtD: s,
+                        r1, r2, mSplit, nSplit,
+                        v1: q.v1,
+                        v2: q.v2,
+                        k: q.k,
+                        f1Str: polyFormat(f1),
+                        f2Str: polyFormat(f2),
+                        formula: `${polyFormat(poly)} = (${polyFormat(f1)})(${polyFormat(f2)})`
+                    });
+                    return [
+                        ...factorPolyNode(f1, ctx),
+                        ...factorPolyNode(f2, ctx)
+                    ];
+                } else if (ctx.allowIrrational && q.mode === 'univariate' && q.k === 1) {
+                    const irr = formatIrrationalRootParts(q.a, q.b, q.D, q.v1);
+                    ctx.overRationals = false;
+                    ctx.methodsUsed.add('quadratic_irrational');
+                    ctx.roots = [irr.r1Display, irr.r2Display];
+                    if (q.a !== 1) ctx.scalarExtra = ratMul(ctx.scalarExtra, ratMake(q.a, 1));
+                    const leadStr = q.a === 1 ? '' : String(q.a);
+                    ctx.trace.push({
+                        stage: 'quadratic_irrational',
+                        before: polyFormat(poly),
+                        after: `${leadStr}${irr.f1Display}${irr.f2Display}`,
+                        a: q.a, b: q.b, c: q.c, D: q.D, v1: q.v1,
+                        irr,
+                        formula: `${polyFormat(poly)} = ${leadStr}${irr.f1Display}${irr.f2Display}`
+                    });
+                    return [
+                        { type: 'raw', display: irr.f1Display, ascii: irr.f1Ascii, power: 1 },
+                        { type: 'raw', display: irr.f2Display, ascii: irr.f2Ascii, power: 1 }
+                    ];
+                }
+            } else {
+                // D < 0: irreducible over ℝ
+                ctx.irreducibleQuadratic = true;
+            }
+        }
+
+        // Irrational difference of squares fallback for x² - k (e.g. x² - 5) over ℝ
+        if (poly.length === 2 && ctx.allowIrrational) {
+            const vars = polyVarsList(poly);
+            if (vars.length === 1) {
+                const v = vars[0];
+                const d0 = monoTotalDeg(poly[0]);
+                const d1 = monoTotalDeg(poly[1]);
+                if ((d0 === 2 && d1 === 0) || (d0 === 0 && d1 === 2)) {
+                    const leadTerm = d0 === 2 ? poly[0] : poly[1];
+                    const constTerm = d0 === 0 ? poly[0] : poly[1];
+                    const a = leadTerm.coeff.n;
+                    const c = constTerm.coeff.n;
+                    if (leadTerm.coeff.d === 1 && constTerm.coeff.d === 1 && a > 0 && c < 0) {
+                        const D = -4 * a * c;
+                        const irr = formatIrrationalRootParts(a, 0, D, v);
+                        ctx.overRationals = false;
+                        ctx.discriminant = D;
+                        ctx.methodsUsed.add('diff_squares_irrational');
+                        if (a !== 1) ctx.scalarExtra = ratMul(ctx.scalarExtra, ratMake(a, 1));
+                        const leadStr = a === 1 ? '' : String(a);
+                        ctx.trace.push({
+                            stage: 'diff_squares_irrational',
+                            before: polyFormat(poly),
+                            after: `${leadStr}${irr.f1Display}${irr.f2Display}`,
+                            a, c, v1: v, irr,
+                            formula: `${polyFormat(poly)} = ${leadStr}${irr.f1Display}${irr.f2Display}`
+                        });
+                        return [
+                            { type: 'raw', display: irr.f1Display, ascii: irr.f1Ascii, power: 1 },
+                            { type: 'raw', display: irr.f2Display, ascii: irr.f2Ascii, power: 1 }
+                        ];
+                    }
+                }
+            }
+        }
+
+        // 4-term grouping factorization
+        if (poly.length === 4) {
+            const grp = tryGrouping4Terms(poly);
+            if (grp) {
+                ctx.methodsUsed.add('grouping');
+                const groupedStr = `${polyFormat(grp.cf1)}(${polyFormat(grp.commonBinomial)}) ${grp.cf2[0].coeff.n < 0 ? '−' : '+'} ${monoFormat(grp.cf2[0])}(${polyFormat(grp.commonBinomial)})`;
+                ctx.trace.push({
+                    stage: 'grouping',
+                    before: polyFormat(poly),
+                    grouped: groupedStr,
+                    after: `(${polyFormat(grp.otherFactor)})(${polyFormat(grp.commonBinomial)})`,
+                    formula: `${polyFormat(poly)} = ${groupedStr} = (${polyFormat(grp.otherFactor)})(${polyFormat(grp.commonBinomial)})`
+                });
+                return [
+                    ...factorPolyNode(grp.otherFactor, ctx),
+                    ...factorPolyNode(grp.commonBinomial, ctx)
+                ];
+            }
+        }
+
+        return [{ type: 'poly', poly, power: 1 }];
+    }
+
+    /** Format binomial factor nicely: order "-a + b" as "b − a". */
+    function polyFormatFactor(poly, opts = {}) {
+        if (poly && poly.length === 2 && poly[0].coeff.n < 0 && poly[1].coeff.n > 0) {
+            return polyFormat([poly[1], poly[0]], opts);
+        }
+        return polyFormat(poly, opts);
+    }
+
+    /** Combine scalar/monomial prefix + grouped factor powers into human & ASCII strings. */
+    function assembleFactoredExpression(prefixTerm, factorNodes, unwrapSingle = false) {
+        const hasPrefixCoeff = !ratIsOne(prefixTerm.coeff);
+        const hasPrefixVars = Object.keys(prefixTerm.vars).length > 0;
+        const isNegOnePrefix = prefixTerm.coeff.n === -1 && prefixTerm.coeff.d === 1 && !hasPrefixVars;
+
+        // Group identical factors while preserving order of appearance
+        const grouped = [];
+        for (const node of factorNodes) {
+            const innerDisp = node.type === 'raw' ? null : polyFormatFactor(node.poly);
+            const innerAsc = node.type === 'raw' ? null : polyFormatFactor(node.poly, { ascii: true });
+            const disp = node.type === 'raw' ? node.display : `(${innerDisp})`;
+            const asc = node.type === 'raw' ? node.ascii : `(${innerAsc})`;
+            const existing = grouped.find(g => g.ascii === asc);
+            if (existing) existing.power += node.power;
+            else grouped.push({ display: disp, ascii: asc, innerDisp, innerAsc, power: node.power, raw: node });
+        }
+
+        let prefixDisp = '';
+        let prefixAscii = '';
+        if (hasPrefixVars || (hasPrefixCoeff && !isNegOnePrefix)) {
+            const negSign = prefixTerm.coeff.n < 0;
+            const coreDisp = monoFormat({ coeff: ratAbs(prefixTerm.coeff), vars: prefixTerm.vars });
+            const coreAsc = monoFormat({ coeff: ratAbs(prefixTerm.coeff), vars: prefixTerm.vars }, { ascii: true });
+            const needsFractionParens = !hasPrefixVars && prefixTerm.coeff.d > 1 && grouped.length > 0;
+            prefixDisp = needsFractionParens
+                ? `${negSign ? '−' : ''}(${coreDisp})`
+                : `${negSign ? '−' : ''}${coreDisp}`;
+            prefixAscii = needsFractionParens
+                ? `${negSign ? '-' : ''}(${coreAsc})`
+                : `${negSign ? '-' : ''}${coreAsc}`;
+        } else if (isNegOnePrefix) {
+            prefixDisp = '−';
+            prefixAscii = '-';
+        }
+
+        const factorList = [];
+        const dispParts = [];
+        const ascParts = [];
+        if (prefixDisp) factorList.push(prefixDisp === '−' ? '−1' : prefixDisp);
+
+        for (const g of grouped) {
+            if (g.power > 1) {
+                dispParts.push(`${g.display}${toSuperscriptNum(g.power)}`);
+                ascParts.push(`${g.ascii}^${g.power}`);
+                factorList.push(`${g.display}${toSuperscriptNum(g.power)}`);
+            } else {
+                dispParts.push(g.display);
+                ascParts.push(g.ascii);
+                factorList.push(g.display);
+            }
+        }
+
+        // Handle monomial-only result (0 parenthesized factors)
+        if (dispParts.length === 0) {
+            const monoDisp = prefixDisp === '−' ? '−1' : (prefixDisp || '1');
+            const monoAsc = prefixAscii === '-' ? '-1' : (prefixAscii || '1');
+            return { factored: monoDisp, factoredAscii: monoAsc, factors: [monoDisp] };
+        }
+
+        // Unwrap single factor outer parentheses when irreducible (no prefix and power === 1)
+        if (unwrapSingle && !prefixDisp && grouped.length === 1 && grouped[0].power === 1 && grouped[0].innerDisp) {
+            return {
+                factored: grouped[0].innerDisp,
+                factoredAscii: grouped[0].innerAsc,
+                factors: [grouped[0].innerDisp]
+            };
+        }
+
+        const factored = `${prefixDisp}${dispParts.join('')}`;
+        const ascJoin = ascParts.join('*');
+        const factoredAscii = prefixAscii
+            ? (prefixAscii === '-' ? `-${ascJoin}` : `${prefixAscii}*${ascJoin}`)
+            : ascJoin;
+
+        return { factored, factoredAscii, factors: factorList };
+    }
+
+    /**
+     * Factor a polynomial expression or quadratic { a, b, c } into irreducible factors
+     * using common factor extraction, algebraic identities (a² - b², a³ ± b³),
+     * quadratic trinomial factorization (ax² + bx + c), and grouping.
+     */
+    function factorPolynomial(input, options = {}) {
+        const allowIrrational = options.allowIrrational !== false;
+        let parsed;
+        try {
+            if (input && typeof input === 'object' && !Array.isArray(input) && input.expr === undefined) {
+                const v = (input.variable && /^[a-zA-Z]$/.test(String(input.variable).trim())) ? String(input.variable).trim() : 'x';
+                const a = Number(input.a ?? 0);
+                const b = Number(input.b ?? 0);
+                const c = Number(input.c ?? 0);
+                if (![a, b, c].every(n => Number.isFinite(n))) {
+                    return { ok: false, error: ERRORS.INVALID_SYNTAX };
+                }
+                const terms = [];
+                if (a !== 0) terms.push({ coeff: ratMake(a, 1), vars: { [v]: 2 } });
+                if (b !== 0) terms.push({ coeff: ratMake(b, 1), vars: { [v]: 1 } });
+                if (c !== 0) terms.push({ coeff: ratMake(c, 1), vars: {} });
+                const poly = polyNormalize(terms);
+                parsed = { poly, startsNegative: a < 0, raw: polyFormat(poly) };
+            } else {
+                const exprStr = (input && typeof input === 'object') ? input.expr : input;
+                parsed = parsePolynomial(exprStr);
+            }
+        } catch (err) {
+            return {
+                ok: false,
+                input: String(input ?? ''),
+                error: err.message || ERRORS.INVALID_SYNTAX
+            };
+        }
+
+        const poly = parsed.poly;
+        if (poly.length === 0) {
+            return {
+                ok: true,
+                input: parsed.raw,
+                normalized: '0',
+                variables: [],
+                variable: null,
+                degree: 0,
+                method: 'constant',
+                methodsUsed: [],
+                commonFactor: null,
+                factored: '0',
+                factoredAscii: '0',
+                factors: ['0'],
+                irreducible: true,
+                overRationals: true,
+                discriminant: null,
+                roots: null,
+                trace: []
+            };
+        }
+
+        const vars = polyVarsList(poly);
+        const totalDeg = Math.max(...poly.map(monoTotalDeg));
+        const normalized = polyFormat(poly);
+        const normalizedAscii = polyFormat(poly, { ascii: true });
+
+        if (poly.length === 1) {
+            return {
+                ok: true,
+                input: parsed.raw,
+                normalized,
+                normalizedAscii,
+                variables: vars,
+                variable: vars[0] || null,
+                degree: totalDeg,
+                method: totalDeg === 0 ? 'constant' : 'monomial',
+                methodsUsed: [],
+                commonFactor: null,
+                factored: normalized,
+                factoredAscii: normalizedAscii,
+                factors: [normalized],
+                irreducible: true,
+                overRationals: true,
+                discriminant: null,
+                roots: null,
+                trace: []
+            };
+        }
+
+        const ctx = {
+            allowIrrational,
+            overRationals: true,
+            methodsUsed: new Set(),
+            trace: [],
+            discriminant: null,
+            roots: null,
+            quadraticInfo: null,
+            scalarExtra: { n: 1, d: 1 },
+            irreducibleQuadratic: false
+        };
+
+        // Stage 1: Common factor extraction
+        const content = extractPolyContent(poly, parsed.startsNegative);
+        let workingPoly = poly;
+        let prefixTerm = { coeff: { n: 1, d: 1 }, vars: {} };
+        let commonFactorStr = null;
+
+        if (content && !content.isTrivial) {
+            prefixTerm = content.factorTerm;
+            workingPoly = content.quotient;
+            const cfDisp = (prefixTerm.coeff.n === -1 && prefixTerm.coeff.d === 1 && Object.keys(prefixTerm.vars).length === 0)
+                ? '−1'
+                : (prefixTerm.coeff.n < 0
+                    ? `−${monoFormat({ coeff: ratAbs(prefixTerm.coeff), vars: prefixTerm.vars })}`
+                    : monoFormat(prefixTerm));
+            commonFactorStr = cfDisp;
+            ctx.methodsUsed.add('common_factor');
+            ctx.trace.push({
+                stage: 'common_factor',
+                before: normalized,
+                commonFactor: cfDisp,
+                quotient: polyFormat(workingPoly),
+                after: `${cfDisp === '−1' ? '−' : cfDisp}(${polyFormat(workingPoly)})`,
+                formula: `${normalized} = ${cfDisp === '−1' ? '−' : cfDisp}(${polyFormat(workingPoly)})`
+            });
+        }
+
+        // Stage 2: Identities, quadratic, grouping (recursive)
+        const factorsList = factorPolyNode(workingPoly, ctx);
+        const totalPrefix = {
+            coeff: ratMul(prefixTerm.coeff, ctx.scalarExtra),
+            vars: prefixTerm.vars
+        };
+
+        const usedList = Array.from(ctx.methodsUsed);
+        const didSplitIntoMultiple = factorsList.length > 1 || (factorsList[0] && factorsList[0].power > 1);
+        const didExtractCommon = usedList.includes('common_factor');
+        const isIrreducible = !didSplitIntoMultiple && !didExtractCommon;
+
+        const assembled = assembleFactoredExpression(totalPrefix, factorsList, isIrreducible);
+
+        let primaryMethod = 'irreducible';
+        if (usedList.length === 1) primaryMethod = usedList[0];
+        else if (usedList.length > 1) primaryMethod = usedList.filter(m => m !== 'common_factor')[0] || 'composite';
+
+        return {
+            ok: true,
+            input: parsed.raw,
+            normalized,
+            normalizedAscii,
+            variables: vars,
+            variable: vars[0] || null,
+            degree: totalDeg,
+            method: primaryMethod,
+            methodsUsed: usedList,
+            commonFactor: commonFactorStr,
+            factored: assembled.factored,
+            factoredAscii: assembled.factoredAscii,
+            factors: assembled.factors,
+            irreducible: isIrreducible,
+            irreducibleRemainder: ctx.irreducibleQuadratic,
+            overRationals: ctx.overRationals,
+            discriminant: ctx.discriminant,
+            roots: ctx.roots,
+            quadraticInfo: ctx.quadraticInfo,
+            trace: ctx.trace
+        };
+    }
+
+    /** Convenience wrapper for quadratic trinomial ax² + bx + c factorization. */
+    function factorQuadratic(a, b, c, variableOrOptions = 'x') {
+        const opts = (typeof variableOrOptions === 'object' && variableOrOptions !== null)
+            ? variableOrOptions
+            : { variable: variableOrOptions || 'x' };
+        return factorPolynomial({ a, b, c, variable: opts.variable || 'x' }, opts);
+    }
+
+    // =========================================================
+    // 7H. SCIENTIFIC UNIT CONVERTER (v3.6.0)
+    // =========================================================
+
+    /**
+     * Precision helper for scientific units spanning 1e-24 .. 1e24 without
+     * clamping valid small physical quantities (such as 1 eV = 1.602176634e-19 J) to 0.
+     */
+    function cleanUnitPrecision(num, sigDigits = 12) {
+        if (typeof num !== 'number' || !isFinite(num)) return num;
+        if (num === 0 || Object.is(num, -0)) return 0;
+        if (Math.abs(num) >= 1e-9 && Math.abs(num) <= 1e12) {
+            const nearest = Math.round(num);
+            if (Math.abs(num - nearest) < 1e-10 * Math.max(1, Math.abs(nearest))) {
+                return nearest === 0 ? 0 : nearest;
+            }
+        }
+        const cleaned = parseFloat(num.toPrecision(sigDigits));
+        return Object.is(cleaned, -0) ? 0 : cleaned;
+    }
+
+    /** Format numeric conversion result with clean decimal or Unicode scientific notation. */
+    function formatUnitValue(num, sigDigits = 10) {
+        if (typeof num !== 'number' || !isFinite(num)) return String(num);
+        const val = cleanUnitPrecision(num, sigDigits);
+        if (val === 0) return '0';
+        const abs = Math.abs(val);
+        if (abs >= 1e-6 && abs < 1e12) {
+            return String(val);
+        }
+        const expStr = val.toExponential(sigDigits - 1);
+        const m = expStr.match(/^(-?\d+(?:\.\d+)?)e([+-]?\d+)$/i);
+        if (!m) return expStr;
+        const mantissa = m[1].replace(/(\.\d*?[1-9])0+$/, '$1').replace(/\.0+$/, '');
+        const exp = parseInt(m[2], 10);
+        return `${mantissa} × 10${toSuperscriptNum(exp)}`;
+    }
+
+    const UNIT_CATEGORIES = {
+        angle: {
+            id: 'angle',
+            az: 'Bucaq',
+            en: 'Angle',
+            baseUnit: 'DEG',
+            units: {
+                DEG: { id: 'DEG', symbol: '°', az: 'Dərəcə (DEG)', en: 'Degree (DEG)', toBase: 1, aliases: ['deg', 'degree', 'degrees', 'dərəcə', '°'] },
+                RAD: { id: 'RAD', symbol: 'rad', az: 'Radian (RAD)', en: 'Radian (RAD)', toBase: 180 / Math.PI, aliases: ['rad', 'radian', 'radians'] },
+                GRAD: { id: 'GRAD', symbol: 'grad', az: 'Qrad (GRAD)', en: 'Gradian (GRAD)', toBase: 0.9, aliases: ['grad', 'gon', 'gradian', 'gradians', 'qrad'] },
+                DMS: { id: 'DMS', symbol: '° ′ ″', az: 'Dər / Dəq / San (DMS)', en: 'Deg Min Sec (DMS)', toBase: 1, isDms: true, aliases: ['dms', '°′″'] }
+            }
+        },
+        length: {
+            id: 'length',
+            az: 'Uzunluq',
+            en: 'Length',
+            baseUnit: 'm',
+            units: {
+                nm: { id: 'nm', symbol: 'nm', az: 'Nanometr', en: 'Nanometer', toBase: 1e-9, aliases: ['nanometer', 'nanometre', 'nanometr'] },
+                um: { id: 'um', symbol: 'µm', az: 'Mikrometr', en: 'Micrometer', toBase: 1e-6, aliases: ['µm', 'μm', 'micron', 'mikrometr', 'micrometer'] },
+                mm: { id: 'mm', symbol: 'mm', az: 'Millimetr', en: 'Millimeter', toBase: 0.001, aliases: ['millimeter', 'millimetr'] },
+                cm: { id: 'cm', symbol: 'cm', az: 'Santimetr', en: 'Centimeter', toBase: 0.01, aliases: ['sm', 'centimeter', 'santimetr'] },
+                dm: { id: 'dm', symbol: 'dm', az: 'Desimetr', en: 'Decimeter', toBase: 0.1, aliases: ['decimeter', 'desimetr'] },
+                m: { id: 'm', symbol: 'm', az: 'Metr', en: 'Meter', toBase: 1, aliases: ['meter', 'metre', 'metr'] },
+                km: { id: 'km', symbol: 'km', az: 'Kilometr', en: 'Kilometer', toBase: 1000, aliases: ['kilometer', 'kilometre', 'kilometr'] },
+                in: { id: 'in', symbol: 'in', az: 'Düym', en: 'Inch', toBase: 0.0254, aliases: ['inch', 'inches', 'düym', '"'] },
+                ft: { id: 'ft', symbol: 'ft', az: 'Fut', en: 'Foot', toBase: 0.3048, aliases: ['foot', 'feet', 'fut'] },
+                yd: { id: 'yd', symbol: 'yd', az: 'Yard', en: 'Yard', toBase: 0.9144, aliases: ['yard', 'yards'] },
+                mi: { id: 'mi', symbol: 'mi', az: 'Mil', en: 'Mile', toBase: 1609.344, aliases: ['mile', 'miles', 'mil'] },
+                nmi: { id: 'nmi', symbol: 'nmi', az: 'Dəniz mili', en: 'Nautical mile', toBase: 1852, aliases: ['nautical', 'nmi'] }
+            }
+        },
+        area: {
+            id: 'area',
+            az: 'Sahə',
+            en: 'Area',
+            baseUnit: 'm2',
+            units: {
+                mm2: { id: 'mm2', symbol: 'mm²', az: 'Kvadrat millimetr', en: 'Square millimeter', toBase: 1e-6, aliases: ['mm²', 'mm^2'] },
+                cm2: { id: 'cm2', symbol: 'cm²', az: 'Kvadrat santimetr', en: 'Square centimeter', toBase: 1e-4, aliases: ['cm²', 'cm^2', 'sm2', 'sm²'] },
+                dm2: { id: 'dm2', symbol: 'dm²', az: 'Kvadrat desimetr', en: 'Square decimeter', toBase: 0.01, aliases: ['dm²', 'dm^2'] },
+                m2: { id: 'm2', symbol: 'm²', az: 'Kvadrat metr', en: 'Square meter', toBase: 1, aliases: ['m²', 'm^2', 'sqm'] },
+                a: { id: 'a', symbol: 'a', az: 'Ar (sot)', en: 'Are', toBase: 100, aliases: ['are', 'ar', 'sot'] },
+                ha: { id: 'ha', symbol: 'ha', az: 'Hektar', en: 'Hectare', toBase: 10000, aliases: ['hectare', 'hektar'] },
+                km2: { id: 'km2', symbol: 'km²', az: 'Kvadrat kilometr', en: 'Square kilometer', toBase: 1e6, aliases: ['km²', 'km^2'] },
+                in2: { id: 'in2', symbol: 'in²', az: 'Kvadrat düym', en: 'Square inch', toBase: 0.00064516, aliases: ['in²', 'in^2', 'sqin'] },
+                ft2: { id: 'ft2', symbol: 'ft²', az: 'Kvadrat fut', en: 'Square foot', toBase: 0.09290304, aliases: ['ft²', 'ft^2', 'sqft'] },
+                yd2: { id: 'yd2', symbol: 'yd²', az: 'Kvadrat yard', en: 'Square yard', toBase: 0.83612736, aliases: ['yd²', 'yd^2', 'sqyd'] },
+                ac: { id: 'ac', symbol: 'ac', az: 'Akr', en: 'Acre', toBase: 4046.8564224, aliases: ['acre', 'acres', 'akr'] },
+                mi2: { id: 'mi2', symbol: 'mi²', az: 'Kvadrat mil', en: 'Square mile', toBase: 2589988.110336, aliases: ['mi²', 'mi^2', 'sqmi'] }
+            }
+        },
+        volume: {
+            id: 'volume',
+            az: 'Həcm',
+            en: 'Volume',
+            baseUnit: 'm3',
+            units: {
+                mm3: { id: 'mm3', symbol: 'mm³', az: 'Kub millimetr', en: 'Cubic millimeter', toBase: 1e-9, aliases: ['mm³', 'mm^3'] },
+                cm3: { id: 'cm3', symbol: 'cm³', az: 'Kub santimetr', en: 'Cubic centimeter', toBase: 1e-6, aliases: ['cm³', 'cm^3', 'sm3', 'sm³', 'cc'] },
+                ml: { id: 'ml', symbol: 'mL', az: 'Millilitr', en: 'Milliliter', toBase: 1e-6, aliases: ['milliliter', 'millilitr'] },
+                l: { id: 'l', symbol: 'L', az: 'Litr', en: 'Liter', toBase: 0.001, aliases: ['liter', 'litre', 'litr'] },
+                m3: { id: 'm3', symbol: 'm³', az: 'Kub metr', en: 'Cubic meter', toBase: 1, aliases: ['m³', 'm^3'] },
+                km3: { id: 'km3', symbol: 'km³', az: 'Kub kilometr', en: 'Cubic kilometer', toBase: 1e9, aliases: ['km³', 'km^3'] },
+                in3: { id: 'in3', symbol: 'in³', az: 'Kub düym', en: 'Cubic inch', toBase: 1.6387064e-5, aliases: ['in³', 'in^3'] },
+                ft3: { id: 'ft3', symbol: 'ft³', az: 'Kub fut', en: 'Cubic foot', toBase: 0.028316846592, aliases: ['ft³', 'ft^3'] },
+                fl_oz: { id: 'fl_oz', symbol: 'fl oz', az: 'Maye unsiyası (ABŞ)', en: 'Fluid ounce (US)', toBase: 0.003785411784 / 128, aliases: ['floz', 'fl oz', 'fl.oz'] },
+                gal: { id: 'gal', symbol: 'gal', az: 'Qallon (ABŞ)', en: 'Gallon (US)', toBase: 0.003785411784, aliases: ['gallon', 'qallon', 'gal_us'] },
+                bbl: { id: 'bbl', symbol: 'bbl', az: 'Barel (neft)', en: 'Barrel (oil)', toBase: 0.158987294928, aliases: ['barrel', 'barel'] }
+            }
+        },
+        mass: {
+            id: 'mass',
+            az: 'Kütlə',
+            en: 'Mass',
+            baseUnit: 'kg',
+            units: {
+                ug: { id: 'ug', symbol: 'µg', az: 'Mikroqram', en: 'Microgram', toBase: 1e-9, aliases: ['µg', 'μg', 'mcg', 'mikroqram', 'microgram'] },
+                mg: { id: 'mg', symbol: 'mg', az: 'Milliqram', en: 'Milligram', toBase: 1e-6, aliases: ['milligram', 'milliqram', 'mq'] },
+                ct: { id: 'ct', symbol: 'ct', az: 'Karat', en: 'Carat', toBase: 0.0002, aliases: ['carat', 'karat'] },
+                g: { id: 'g', symbol: 'g', az: 'Qram', en: 'Gram', toBase: 0.001, aliases: ['gram', 'qram', 'q', 'qr'] },
+                kg: { id: 'kg', symbol: 'kg', az: 'Kiloqram', en: 'Kilogram', toBase: 1, aliases: ['kilogram', 'kiloqram', 'kq'] },
+                centner: { id: 'centner', symbol: 'sent', az: 'Sentner', en: 'Quintal (Centner)', toBase: 100, aliases: ['sent', 'sentner', 'quintal', 'cwt_metric'] },
+                t: { id: 't', symbol: 't', az: 'Ton', en: 'Metric Tonne', toBase: 1000, aliases: ['ton', 'tonne', 'tonna'] },
+                oz: { id: 'oz', symbol: 'oz', az: 'Unsiya', en: 'Ounce', toBase: 0.028349523125, aliases: ['ounce', 'unsiya'] },
+                lb: { id: 'lb', symbol: 'lb', az: 'Funt', en: 'Pound', toBase: 0.45359237, aliases: ['lbs', 'pound', 'funt'] }
+            }
+        },
+        speed: {
+            id: 'speed',
+            az: 'Sürət',
+            en: 'Speed',
+            baseUnit: 'mps',
+            units: {
+                mps: { id: 'mps', symbol: 'm/s', az: 'Metr/saniyə', en: 'Meter/second', toBase: 1, aliases: ['m/s', 'ms', 'm/san'] },
+                kmh: { id: 'kmh', symbol: 'km/h', az: 'Kilometr/saat', en: 'Kilometer/hour', toBase: 1000 / 3600, aliases: ['km/h', 'kmph', 'km/saat', 'kph'] },
+                mph: { id: 'mph', symbol: 'mph', az: 'Mil/saat', en: 'Mile/hour', toBase: 0.44704, aliases: ['mi/h', 'mil/saat'] },
+                fps: { id: 'fps', symbol: 'ft/s', az: 'Fut/saniyə', en: 'Foot/second', toBase: 0.3048, aliases: ['ft/s'] },
+                kn: { id: 'kn', symbol: 'kn', az: 'Uzel (düyün)', en: 'Knot', toBase: 1852 / 3600, aliases: ['knot', 'knots', 'uzel', 'düyün'] },
+                mach: { id: 'mach', symbol: 'Ma', az: 'Max ədədi (dəniz səv.)', en: 'Mach (sea level)', toBase: 340.29, aliases: ['ma', 'max'] },
+                c: { id: 'c', symbol: 'c', az: 'İşıq sürəti', en: 'Speed of light', toBase: 299792458, aliases: ['light'] }
+            }
+        },
+        energy: {
+            id: 'energy',
+            az: 'Enerji',
+            en: 'Energy',
+            baseUnit: 'J',
+            units: {
+                J: { id: 'J', symbol: 'J', az: 'Coul', en: 'Joule', toBase: 1, aliases: ['j', 'joule', 'coul'] },
+                kJ: { id: 'kJ', symbol: 'kJ', az: 'Kilocoul', en: 'Kilojoule', toBase: 1000, aliases: ['kj', 'kilojoule', 'kilocoul'] },
+                MJ: { id: 'MJ', symbol: 'MJ', az: 'Meqacoul', en: 'Megajoule', toBase: 1e6, aliases: ['mj', 'megajoule', 'meqacoul'] },
+                Wh: { id: 'Wh', symbol: 'Wh', az: 'Vatt-saat', en: 'Watt-hour', toBase: 3600, aliases: ['wh', 'w*h', 'watt-hour', 'vs'] },
+                kWh: { id: 'kWh', symbol: 'kWh', az: 'Kilovatt-saat', en: 'Kilowatt-hour', toBase: 3600000, aliases: ['kwh', 'kw*h', 'kilowatt-hour', 'kvs'] },
+                cal: { id: 'cal', symbol: 'cal', az: 'Kalori', en: 'Calorie', toBase: 4.184, aliases: ['calorie', 'kalori'] },
+                kcal: { id: 'kcal', symbol: 'kcal', az: 'Kilokalori', en: 'Kilocalorie', toBase: 4184, aliases: ['kkal', 'kilocalorie', 'kilokalori'] },
+                eV: { id: 'eV', symbol: 'eV', az: 'Elektronvolt', en: 'Electronvolt', toBase: 1.602176634e-19, aliases: ['ev', 'electronvolt', 'elektronvolt'] },
+                BTU: { id: 'BTU', symbol: 'BTU', az: 'BTU (İstilik vahidi)', en: 'British Thermal Unit', toBase: 1055.05585262, aliases: ['btu'] }
+            }
+        },
+        pressure: {
+            id: 'pressure',
+            az: 'Təzyiq',
+            en: 'Pressure',
+            baseUnit: 'Pa',
+            units: {
+                Pa: { id: 'Pa', symbol: 'Pa', az: 'Paskal', en: 'Pascal', toBase: 1, aliases: ['pa', 'pascal', 'paskal'] },
+                hPa: { id: 'hPa', symbol: 'hPa', az: 'Hektopaskal', en: 'Hectopascal', toBase: 100, aliases: ['hpa', 'hectopascal'] },
+                kPa: { id: 'kPa', symbol: 'kPa', az: 'Kilopaskal', en: 'Kilopascal', toBase: 1000, aliases: ['kpa', 'kilopascal'] },
+                MPa: { id: 'MPa', symbol: 'MPa', az: 'Meqapaskal', en: 'Megapascal', toBase: 1e6, aliases: ['mpa', 'megapascal'] },
+                mbar: { id: 'mbar', symbol: 'mbar', az: 'Millibar', en: 'Millibar', toBase: 100, aliases: ['millibar'] },
+                bar: { id: 'bar', symbol: 'bar', az: 'Bar', en: 'Bar', toBase: 1e5, aliases: ['bars'] },
+                atm: { id: 'atm', symbol: 'atm', az: 'Atmosfer (fiziki)', en: 'Standard Atmosphere', toBase: 101325, aliases: ['atmosphere', 'atmosfer'] },
+                mmHg: { id: 'mmHg', symbol: 'mmHg', az: 'mm civə sütunu', en: 'Millimeter of mercury', toBase: 101325 / 760, aliases: ['mmhg', 'torr', 'mm c.st.'] },
+                psi: { id: 'psi', symbol: 'psi', az: 'PSI (lb/in²)', en: 'Pound per sq. inch (PSI)', toBase: 6894.757293168361, aliases: ['lbf/in2'] }
+            }
+        }
+    };
+
+    /** Convert decimal degrees to Degrees-Minutes-Seconds (DMS). */
+    function degToDms(degInput, secDecimals = 4) {
+        const degVal = typeof degInput === 'number' ? degInput : parseFloat(degInput);
+        if (!Number.isFinite(degVal)) {
+            return { ok: false, error: ERRORS.INVALID_SYNTAX };
+        }
+        const sign = degVal < 0 ? -1 : 1;
+        const abs = Math.abs(degVal);
+        let deg = Math.floor(abs + 1e-12);
+        const minFloat = Math.max(0, (abs - deg) * 60);
+        let min = Math.floor(minFloat + 1e-10);
+        let sec = Math.max(0, (minFloat - min) * 60);
+
+        const factor = Math.pow(10, secDecimals);
+        sec = Math.round(sec * factor) / factor;
+
+        if (sec >= 60 - 1e-9) {
+            sec = 0;
+            min += 1;
+        }
+        if (min >= 60) {
+            min -= 60;
+            deg += 1;
+        }
+        sec = cleanUnitPrecision(sec, 10);
+        if (deg === 0 && min === 0 && sec === 0) {
+            return {
+                ok: true,
+                sign: 1,
+                deg: 0,
+                min: 0,
+                sec: 0,
+                totalDeg: 0,
+                formatted: `0° 0′ 0″`,
+                ascii: `0d 0m 0s`
+            };
+        }
+
+        const prefix = sign < 0 ? '-' : '';
+        return {
+            ok: true,
+            sign,
+            deg,
+            min,
+            sec,
+            totalDeg: cleanUnitPrecision(degVal),
+            formatted: `${prefix}${deg}° ${min}′ ${sec}″`,
+            ascii: `${prefix}${deg}d ${min}m ${sec}s`
+        };
+    }
+
+    /** Parse DMS input string ("45° 30' 15\"", "-12°30'0\"", "45d 30m 15s", "45:30:15", "45 30 15") or object { deg, min, sec, sign? }. */
+    function dmsToDeg(input) {
+        if (input === null || input === undefined) {
+            return { ok: false, error: ERRORS.EMPTY_EXPRESSION };
+        }
+
+        let sign = 1;
+        let deg = 0, min = 0, sec = 0;
+
+        if (typeof input === 'object') {
+            const rawD = Number(input.deg ?? input.d ?? 0);
+            const rawM = Number(input.min ?? input.m ?? 0);
+            const rawS = Number(input.sec ?? input.s ?? 0);
+            if (![rawD, rawM, rawS].every(Number.isFinite) || rawM < 0 || rawS < 0) {
+                return { ok: false, error: ERRORS.INVALID_SYNTAX };
+            }
+            if (input.sign === -1 || Object.is(rawD, -0) || rawD < 0) sign = -1;
+            deg = Math.abs(rawD);
+            min = rawM;
+            sec = rawS;
+        } else if (typeof input === 'number') {
+            if (!Number.isFinite(input)) return { ok: false, error: ERRORS.INVALID_SYNTAX };
+            sign = input < 0 ? -1 : 1;
+            deg = Math.abs(input);
+        } else {
+            const rawStr = String(input).trim();
+            if (!rawStr) return { ok: false, error: ERRORS.EMPTY_EXPRESSION };
+            const s = rawStr.replace(/−/g, '-').replace(/,/g, '.').trim();
+
+            if (s.startsWith('-')) sign = -1;
+
+            // Match explicit markers: 45° 30' 15" / 45d 30m 15s / 45:30:15 / 45 30 15
+            const absBody = s.replace(/^[+-]\s*/, '');
+            const nums = absBody.match(/^\d+(?:\.\d+)?(?=\s*[°d:\s]|$)|(?<=[°d'′:m\s])\d+(?:\.\d+)?/g);
+            const simpleParts = absBody
+                .replace(/[°d]/gi, ' ')
+                .replace(/[′'m]/gi, ' ')
+                .replace(/[″"s]/gi, ' ')
+                .replace(/:/g, ' ')
+                .trim()
+                .split(/\s+/)
+                .filter(Boolean);
+
+            if (simpleParts.length === 0 || simpleParts.length > 3 || !simpleParts.every(p => /^\d+(?:\.\d+)?$/.test(p))) {
+                // Reject invalid/negative subparts
+                if (!nums || nums.length === 0) return { ok: false, error: ERRORS.INVALID_SYNTAX };
+                return { ok: false, error: ERRORS.INVALID_SYNTAX };
+            }
+
+            deg = parseFloat(simpleParts[0] || '0');
+            min = parseFloat(simpleParts[1] || '0');
+            sec = parseFloat(simpleParts[2] || '0');
+        }
+
+        if (![deg, min, sec].every(Number.isFinite) || min < 0 || sec < 0) {
+            return { ok: false, error: ERRORS.INVALID_SYNTAX };
+        }
+
+        const totalAbsDeg = deg + min / 60 + sec / 3600;
+        const degrees = cleanUnitPrecision(sign * totalAbsDeg);
+        const radians = cleanUnitPrecision((degrees * Math.PI) / 180);
+        const gradians = cleanUnitPrecision(degrees / 0.9);
+        const normalizedDms = degToDms(degrees);
+
+        return {
+            ok: true,
+            sign,
+            deg,
+            min,
+            sec,
+            degrees,
+            radians,
+            gradians,
+            formattedDms: normalizedDms.ok ? normalizedDms.formatted : ''
+        };
+    }
+
+    /** Find unit definition by id, symbol, or alias (case-insensitive, optionally scoped to category). */
+    function findUnit(unitKey, categoryId = null) {
+        if (!unitKey || typeof unitKey !== 'string') return null;
+        const q = unitKey.trim();
+        const qLower = q.toLowerCase();
+        const catIds = categoryId
+            ? (UNIT_CATEGORIES[categoryId] ? [categoryId] : [])
+            : Object.keys(UNIT_CATEGORIES);
+
+        // Pass 1: exact id match (case-sensitive, then case-insensitive)
+        for (const cId of catIds) {
+            const cat = UNIT_CATEGORIES[cId];
+            if (cat.units[q]) return { category: cat, unit: cat.units[q] };
+        }
+        for (const cId of catIds) {
+            const cat = UNIT_CATEGORIES[cId];
+            for (const uKey of Object.keys(cat.units)) {
+                const u = cat.units[uKey];
+                if (uKey.toLowerCase() === qLower || u.symbol.toLowerCase() === qLower) {
+                    return { category: cat, unit: u };
+                }
+            }
+        }
+        // Pass 2: alias match
+        for (const cId of catIds) {
+            const cat = UNIT_CATEGORIES[cId];
+            for (const uKey of Object.keys(cat.units)) {
+                const u = cat.units[uKey];
+                if (Array.isArray(u.aliases) && u.aliases.some(al => al.toLowerCase() === qLower)) {
+                    return { category: cat, unit: u };
+                }
+            }
+        }
+        return null;
+    }
+
+    /** Return ordered metadata list of unit categories and units for UI rendering. */
+    function getUnitCategories(lang = getActiveLang()) {
+        const isEn = lang === 'en';
+        return Object.values(UNIT_CATEGORIES).map(cat => ({
+            id: cat.id,
+            name: isEn ? cat.en : cat.az,
+            az: cat.az,
+            en: cat.en,
+            baseUnit: cat.baseUnit,
+            units: Object.values(cat.units).map(u => ({
+                id: u.id,
+                symbol: u.symbol,
+                name: isEn ? u.en : u.az,
+                az: u.az,
+                en: u.en,
+                toBase: u.toBase,
+                isDms: Boolean(u.isDms)
+            }))
+        }));
+    }
+
+    function getUnitsForCategory(categoryId, lang = getActiveLang()) {
+        const cat = UNIT_CATEGORIES[categoryId];
+        if (!cat) return [];
+        const isEn = lang === 'en';
+        return Object.values(cat.units).map(u => ({
+            id: u.id,
+            symbol: u.symbol,
+            name: isEn ? u.en : u.az,
+            az: u.az,
+            en: u.en,
+            toBase: u.toBase,
+            isDms: Boolean(u.isDms)
+        }));
+    }
+
+    /** Express degree angle as nice fraction of π when close (e.g. 45° -> π/4). */
+    function formatPiFractionIfNice(deg) {
+        if (!Number.isFinite(deg)) return null;
+        if (Math.abs(deg) < 1e-12) return '0';
+        const frac = toFraction(deg / 180, 1e-8);
+        if (!frac || frac.d > 720) return null;
+        if (Math.abs(deg / 180 - frac.n / frac.d) > 1e-8) return null;
+        const sign = frac.n < 0 ? '−' : '';
+        const absN = Math.abs(frac.n);
+        if (frac.d === 1) return absN === 1 ? `${sign}π` : `${sign}${absN}π`;
+        return absN === 1 ? `${sign}π/${frac.d}` : `${sign}${absN}π/${frac.d}`;
+    }
+
+    /**
+     * Convert a numeric value (or DMS object/string for angles) between any two compatible scientific units.
+     * Categories: angle (DEG, RAD, GRAD, DMS), length, area, volume, mass, speed, energy, pressure.
+     */
+    function convertUnit(value, fromUnitKey, toUnitKey, categoryOrOpts = null) {
+        const categoryHint = (typeof categoryOrOpts === 'string')
+            ? categoryOrOpts
+            : (categoryOrOpts && categoryOrOpts.category ? categoryOrOpts.category : null);
+
+        const fromResolved = findUnit(fromUnitKey, categoryHint);
+        const toResolved = findUnit(toUnitKey, categoryHint || (fromResolved ? fromResolved.category.id : null));
+
+        if (!fromResolved || !toResolved) {
+            return { ok: false, error: ERRORS.INVALID_SYNTAX };
+        }
+        if (fromResolved.category.id !== toResolved.category.id) {
+            return { ok: false, error: ERRORS.INVALID_SYNTAX };
+        }
+
+        const cat = fromResolved.category;
+        const fromUnit = fromResolved.unit;
+        const toUnit = toResolved.unit;
+
+        let numericInput = NaN;
+        let parsedDms = null;
+
+        if (fromUnit.isDms) {
+            const dmsRes = dmsToDeg(value);
+            if (!dmsRes.ok) return { ok: false, error: dmsRes.error || ERRORS.INVALID_SYNTAX };
+            parsedDms = dmsRes;
+            numericInput = dmsRes.degrees;
+        } else {
+            if (typeof value === 'number') {
+                numericInput = value;
+            } else if (typeof value === 'string') {
+                const trimmed = value.trim();
+                if (!trimmed) return { ok: false, error: ERRORS.EMPTY_EXPRESSION };
+                if (/^[+-]?(?:\d+\.?\d*|\.\d+)(?:e[+-]?\d+)?$/i.test(trimmed)) {
+                    numericInput = parseFloat(trimmed);
+                } else {
+                    try {
+                        numericInput = evaluate(trimmed, { angleMode: 'RAD' });
+                    } catch {
+                        return { ok: false, error: ERRORS.INVALID_SYNTAX };
+                    }
+                }
+            }
+            if (!Number.isFinite(numericInput)) {
+                return { ok: false, error: ERRORS.INVALID_SYNTAX };
+            }
+        }
+
+        const baseVal = fromUnit.isDms ? numericInput : (numericInput * fromUnit.toBase);
+        let resultVal;
+        let dmsOut = null;
+
+        if (cat.id === 'angle') {
+            dmsOut = degToDms(baseVal);
+        }
+
+        if (toUnit.isDms) {
+            const cleanBase = cleanUnitPrecision(baseVal);
+            const dmsRes = dmsOut && dmsOut.ok ? dmsOut : degToDms(cleanBase);
+            resultVal = cleanBase;
+            const piStr = formatPiFractionIfNice(baseVal);
+            return {
+                ok: true,
+                category: cat.id,
+                categoryAz: cat.az,
+                categoryEn: cat.en,
+                value: parsedDms ? parsedDms.formattedDms : numericInput,
+                numericValue: numericInput,
+                fromUnit: fromUnit.id,
+                fromSymbol: fromUnit.symbol,
+                toUnit: toUnit.id,
+                toSymbol: toUnit.symbol,
+                baseValue: cleanBase,
+                baseUnit: cat.baseUnit,
+                result: dmsRes.formatted,
+                numericResult: cleanBase,
+                formattedResult: dmsRes.formatted,
+                factor: cleanUnitPrecision(fromUnit.toBase / toUnit.toBase),
+                dms: dmsRes,
+                parsedDms,
+                angleSummary: {
+                    deg: cleanBase,
+                    rad: cleanUnitPrecision((baseVal * Math.PI) / 180),
+                    grad: cleanUnitPrecision(baseVal / 0.9),
+                    dms: dmsRes,
+                    piMultiple: piStr
+                },
+                formula: `${parsedDms ? parsedDms.formattedDms : numericInput} ${fromUnit.isDms ? '' : fromUnit.symbol} → ${dmsRes.formatted}`.trim()
+            };
+        }
+
+        if (fromUnit.id === toUnit.id) {
+            resultVal = cleanUnitPrecision(numericInput);
+        } else {
+            resultVal = cleanUnitPrecision(baseVal / toUnit.toBase);
+        }
+
+        const factor = cleanUnitPrecision(fromUnit.toBase / toUnit.toBase);
+        const formattedResult = formatUnitValue(resultVal, 10);
+        const factorDisplay = formatUnitValue(factor, 8);
+        const formula = fromUnit.isDms
+            ? (toUnit.id === 'DEG'
+                ? 'D° M′ S″ = D + M/60 + S/3600 (°)'
+                : `D° M′ S″ → (D + M/60 + S/3600) × ${factorDisplay} ${toUnit.symbol}`)
+            : `1 ${fromUnit.symbol} = ${factorDisplay} ${toUnit.symbol}`;
+
+        const out = {
+            ok: true,
+            category: cat.id,
+            categoryAz: cat.az,
+            categoryEn: cat.en,
+            value: parsedDms ? parsedDms.formattedDms : numericInput,
+            numericValue: numericInput,
+            fromUnit: fromUnit.id,
+            fromSymbol: fromUnit.symbol,
+            toUnit: toUnit.id,
+            toSymbol: toUnit.symbol,
+            baseValue: cleanUnitPrecision(baseVal),
+            baseUnit: cat.baseUnit,
+            result: resultVal,
+            numericResult: resultVal,
+            formattedResult,
+            factor,
+            dms: dmsOut,
+            parsedDms,
+            formula
+        };
+
+        if (cat.id === 'angle') {
+            out.angleSummary = {
+                deg: cleanUnitPrecision(baseVal),
+                rad: cleanUnitPrecision((baseVal * Math.PI) / 180),
+                grad: cleanUnitPrecision(baseVal / 0.9),
+                dms: dmsOut,
+                piMultiple: formatPiFractionIfNice(baseVal)
+            };
+        }
+
+        return out;
+    }
+
     // Auto-init ans from existing storage if available
     HistoryStore.initAns();
 
@@ -2089,6 +3876,16 @@
         extractParameters,
         findRoots,
         findIntersections,
+        parsePolynomial,
+        factorPolynomial,
+        factorQuadratic,
+        UNIT_CATEGORIES,
+        getUnitCategories,
+        getUnitsForCategory,
+        findUnit,
+        degToDms,
+        dmsToDeg,
+        convertUnit,
         HistoryStore,
         ERRORS,
         CONSTANTS,
