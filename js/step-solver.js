@@ -950,10 +950,431 @@
         return tokens.length >= 2 ? tokens : null;
     }
 
+    function resolveSolverLang(langOverride) {
+        if (langOverride === 'en' || langOverride === 'az') return langOverride;
+        if (I18n && typeof I18n.getLanguage === 'function') return I18n.getLanguage();
+        if (typeof window !== 'undefined' && window.I18n && typeof window.I18n.getLanguage === 'function') {
+            return window.I18n.getLanguage();
+        }
+        if (typeof localStorage !== 'undefined') {
+            try {
+                const stored = localStorage.getItem('math_engine_az_lang');
+                if (stored === 'en' || stored === 'az') return stored;
+            } catch (e) {}
+        }
+        return (MathCore && MathCore.getLanguage) ? MathCore.getLanguage() : 'az';
+    }
+
+    function formatSignedIntTerm(n, varPart = '') {
+        const abs = Math.abs(n);
+        const coeff = (varPart && abs === 1) ? '' : String(abs);
+        return n < 0 ? `− ${coeff}${varPart}` : `+ ${coeff}${varPart}`;
+    }
+
+    /**
+     * Step-by-step solver for polynomial factorization:
+     * common factor extraction, a² − b², a³ ± b³, ax² + bx + c, and grouping.
+     */
+    function solveFactorization(input, langOverride) {
+        const lang = resolveSolverLang(langOverride);
+        const isEn = lang === 'en';
+
+        if (!input || (typeof input === 'string' && !input.trim())) {
+            return { empty: true };
+        }
+        if (!MathCore || typeof MathCore.factorPolynomial !== 'function') {
+            return {
+                empty: false,
+                error: isEn ? 'Factorization engine unavailable.' : 'Vuruqlara ayırma mühərriki tapılmadı.'
+            };
+        }
+
+        const res = MathCore.factorPolynomial(input);
+        if (!res || !res.ok) {
+            return {
+                empty: false,
+                expression: typeof input === 'string' ? input.trim() : '',
+                error: (res && res.error) || (isEn ? 'Invalid polynomial expression.' : 'Yanlış çoxhədli ifadəsi.')
+            };
+        }
+
+        const steps = [];
+        let stepNum = 1;
+
+        // If raw input differed from expanded standard form (e.g. "(x+1)^2 - 9" -> "x² + 2x − 8")
+        const rawNormCheck = res.input.replace(/\s+/g, '').replace(/\^([0-9])/g, '$1');
+        const cleanNormCheck = res.normalized.replace(/\s+/g, '').replace(/−/g, '-');
+        if (res.trace.length > 0 && rawNormCheck !== cleanNormCheck && res.input.includes('(')) {
+            steps.push({
+                title: isEn ? `${stepNum++}. Expand to standard form` : `${stepNum++}. İfadəni standart çoxhədli şəklinə gətirin`,
+                formula: `${formatHumanMath(res.input)} = ${res.normalized}`,
+                explanation: isEn
+                    ? 'Expand brackets and combine like terms in descending degree order.'
+                    : 'Mötərizələri açın və oxşar hədləri azalan dərəcə sırası ilə islah edin.',
+                substeps: [
+                    {
+                        formula: res.normalized,
+                        explanation: isEn ? `Degree: ${res.degree}` : `Çoxhədlinin dərəcəsi: ${res.degree}`
+                    }
+                ]
+            });
+        }
+
+        for (const t of res.trace) {
+            if (t.stage === 'common_factor') {
+                const divisorDisp = t.commonFactor === '−1' ? '−1' : t.commonFactor;
+                steps.push({
+                    title: isEn ? `${stepNum++}. Extract common factor` : `${stepNum++}. Ortaq vuruğu mötərizə xaricinə çıxarın`,
+                    formula: t.formula,
+                    explanation: isEn
+                        ? `Identify the greatest common factor (${divisorDisp}) across all terms and factor it out.`
+                        : `Bütün hədlər üçün ortaq olan "${divisorDisp}" vuruğunu müəyyən edib mötərizə xaricinə çıxarın.`,
+                    substeps: [
+                        {
+                            formula: `${isEn ? 'GCF' : 'Ortaq vuruq'} = ${divisorDisp}`,
+                            explanation: isEn
+                                ? `Divide each term by ${divisorDisp} to get (${t.quotient}).`
+                                : `Hər bir həddi ${divisorDisp} vuruğuna böldükdə (${t.quotient}) alınır.`
+                        }
+                    ]
+                });
+            } else if (t.stage === 'diff_squares') {
+                steps.push({
+                    title: isEn ? `${stepNum++}. Difference of squares identity` : `${stepNum++}. Kvadratlar fərqi düsturu (a² − b²)`,
+                    formula: t.formula,
+                    explanation: isEn
+                        ? `Apply a² − b² = (a − b)(a + b) with a = ${t.aTerm} and b = ${t.bTerm}.`
+                        : `Müxtəsər vurma düsturu a² − b² = (a − b)(a + b) tətbiq olunur: a = ${t.aTerm}, b = ${t.bTerm}.`,
+                    substeps: [
+                        {
+                            formula: `a = ${t.aTerm},  b = ${t.bTerm}`,
+                            explanation: isEn ? 'Take principal square roots of both squared terms.' : 'Hər iki kvadrat həddin kvadrat kökünü tapın.'
+                        },
+                        {
+                            formula: `a² − b² = (a − b)(a + b) = ${t.after}`,
+                            explanation: isEn ? 'Write product of sum and difference.' : 'Fərq və cəm vuruqlarının hasilini yazın.'
+                        }
+                    ]
+                });
+            } else if (t.stage === 'diff_squares_irrational') {
+                const vName = t.v1 || 'x';
+                steps.push({
+                    title: isEn ? `${stepNum++}. Difference of squares (over ℝ)` : `${stepNum++}. Kvadratlar fərqi (həqiqi ədədlər çoxluğunda)`,
+                    formula: t.formula,
+                    explanation: isEn
+                        ? `Express the constant as a square of ${t.irr.radDisplay} and apply a² − b² = (a − b)(a + b).`
+                        : `Sabit həddi (${t.irr.radDisplay})² kimi göstərib a² − b² = (a − b)(a + b) düsturunu tətbiq edin.`,
+                    substeps: [
+                        {
+                            formula: `${vName}₁,₂ = ${t.irr.r1Display},  ${t.irr.r2Display}`,
+                            explanation: isEn ? 'Exact radical roots over ℝ.' : 'Həqiqi ədədlər çoxluğunda dəqiq irrasional köklər.'
+                        }
+                    ]
+                });
+            } else if (t.stage === 'diff_cubes' || t.stage === 'sum_cubes') {
+                const isSum = t.stage === 'sum_cubes';
+                steps.push({
+                    title: isSum
+                        ? (isEn ? `${stepNum++}. Sum of cubes identity (a³ + b³)` : `${stepNum++}. Kublar cəmi düsturu (a³ + b³)`)
+                        : (isEn ? `${stepNum++}. Difference of cubes identity (a³ − b³)` : `${stepNum++}. Kublar fərqi düsturu (a³ − b³)`),
+                    formula: t.formula,
+                    explanation: isSum
+                        ? (isEn
+                            ? `Apply a³ + b³ = (a + b)(a² − ab + b²) with a = ${t.aTerm} and b = ${t.bTerm}.`
+                            : `Kublar cəmi düsturu a³ + b³ = (a + b)(a² − ab + b²) tətbiq edilir: a = ${t.aTerm}, b = ${t.bTerm}.`)
+                        : (isEn
+                            ? `Apply a³ − b³ = (a − b)(a² + ab + b²) with a = ${t.aTerm} and b = ${t.bTerm}.`
+                            : `Kublar fərqi düsturu a³ − b³ = (a − b)(a² + ab + b²) tətbiq edilir: a = ${t.aTerm}, b = ${t.bTerm}.`),
+                    substeps: [
+                        {
+                            formula: `a = ${t.aTerm},  b = ${t.bTerm}`,
+                            explanation: isEn ? 'Take cube roots of both terms.' : 'Hər iki həddin kub kökünü tapın.'
+                        },
+                        {
+                            formula: isSum
+                                ? `a³ + b³ = (a + b)(a² − ab + b²)`
+                                : `a³ − b³ = (a − b)(a² + ab + b²)`,
+                            explanation: isEn ? 'Substitute a and b into the cubic factorization identity.' : 'a və b ifadələrini uyğun düsturda yerinə yazın.'
+                        }
+                    ]
+                });
+            } else if (t.stage === 'perfect_square') {
+                const subSign = t.sign;
+                steps.push({
+                    title: isEn ? `${stepNum++}. Perfect square trinomial (D = 0)` : `${stepNum++}. Tam kvadrat üçhədlisi (D = 0)`,
+                    formula: t.formula,
+                    explanation: isEn
+                        ? `Because D = b² − 4ac = 0, the trinomial collapses into a squared binomial (a ${subSign} b)².`
+                        : `Diskriminant D = b² − 4ac = 0 olduğu üçün üçhədli tam kvadrat (a ${subSign} b)² düsturuna yığılır.`,
+                    substeps: [
+                        {
+                            formula: `D = (${t.b})² − 4 × (${t.a}) × (${t.c}) = 0`,
+                            explanation: isEn ? 'Discriminant equals zero (double root).' : 'Diskriminant sıfıra bərabərdir (təkrarlanan kök).'
+                        },
+                        {
+                            formula: `(${t.aTerm})² ${subSign} 2·(${t.aTerm})·(${t.bTerm}) + (${t.bTerm})² = ${t.after}`,
+                            explanation: isEn ? `Verify middle term ±2ab.` : `Orta həddin ±2ab şərtini ödədiyini yoxlayın.`
+                        }
+                    ]
+                });
+            } else if (t.stage === 'quadratic') {
+                const r1Disp = t.r1.d === 1 ? String(t.r1.n) : renderFracHtml(t.r1.n, t.r1.d);
+                const r2Disp = t.r2.d === 1 ? String(t.r2.n) : renderFracHtml(t.r2.n, t.r2.d);
+                const vPow = t.k === 1 ? t.v1 : `${t.v1}${Math.round(t.k) === 2 ? '²' : '^' + t.k}`;
+                const v2Pow = t.mode === 'homogeneous' && t.v2
+                    ? (t.k === 1 ? t.v2 : `${t.v2}${Math.round(t.k) === 2 ? '²' : '^' + t.k}`)
+                    : '';
+                const midVar = `${vPow}${v2Pow}`;
+                const endVar = v2Pow ? (t.k === 1 ? `${t.v2}²` : `${t.v2}^${2 * t.k}`) : '';
+                const v1Lead = t.k === 1 ? `${t.v1}²` : `${t.v1}^${2 * t.k}`;
+                const ratioLabel = v2Pow ? `(${vPow}/${v2Pow})` : vPow;
+                steps.push({
+                    title: isEn ? `${stepNum++}. Quadratic trinomial factorization` : `${stepNum++}. Kvadrat üçhədlinin vuruqlara ayrılması`,
+                    formula: t.formula,
+                    explanation: isEn
+                        ? `Compute discriminant D = ${t.D} (√D = ${t.sqrtD}) and split into linear factors.`
+                        : `Diskriminant D = ${t.D} (√D = ${t.sqrtD}) hesablanır və vuruqlara ayrılır.`,
+                    substeps: [
+                        {
+                            formula: `D = (${t.b})² − 4 × (${t.a}) × (${t.c}) = ${t.D},  √${t.D} = ${t.sqrtD}`,
+                            explanation: isEn ? 'Calculate discriminant D = b² − 4ac.' : 'Diskriminant D = b² − 4ac düsturu ilə hesablanır.'
+                        },
+                        {
+                            formula: `${ratioLabel}₁ = ${r1Disp},  ${ratioLabel}₂ = ${r2Disp}`,
+                            explanation: isEn ? 'Compute roots using (−b ± √D) / (2a).' : 'Kökləri (−b ± √D) / (2a) düsturu ilə tapın.'
+                        },
+                        {
+                            formula: `${t.a === 1 ? '' : t.a}${v1Lead} ${formatSignedIntTerm(t.mSplit, midVar)} ${formatSignedIntTerm(t.nSplit, midVar)} ${formatSignedIntTerm(t.c, endVar)} = ${t.after}`,
+                            explanation: isEn
+                                ? `Split middle term ${t.b}${midVar} into ${t.mSplit}${midVar} and ${t.nSplit}${midVar} (product a·c = ${t.a * t.c}) and group.`
+                                : `Orta həddi ${t.mSplit}${midVar} + (${t.nSplit}${midVar}) kimi parçalayıb (hasil a·c = ${t.a * t.c}) qruplaşdırın.`
+                        }
+                    ]
+                });
+            } else if (t.stage === 'quadratic_irrational') {
+                const vName = t.v1 || 'x';
+                steps.push({
+                    title: isEn ? `${stepNum++}. Quadratic factorization over ℝ` : `${stepNum++}. Kvadrat üçhədli (həqiqi köklərlə, ℝ üzərində)`,
+                    formula: t.formula,
+                    explanation: isEn
+                        ? `D = ${t.D} > 0 is not a rational square; factor using exact radical roots a(${vName} − ${vName}₁)(${vName} − ${vName}₂).`
+                        : `D = ${t.D} > 0 tam kvadrat olmadığından dəqiq kökaltı köklərlə a(${vName} − ${vName}₁)(${vName} − ${vName}₂) şəklində yazılır.`,
+                    substeps: [
+                        {
+                            formula: `D = (${t.b})² − 4 × (${t.a}) × (${t.c}) = ${t.D}`,
+                            explanation: isEn ? 'Compute discriminant D = b² − 4ac.' : 'Diskriminantı hesablayın.'
+                        },
+                        {
+                            formula: `${vName}₁ = ${t.irr.r1Display},  ${vName}₂ = ${t.irr.r2Display}`,
+                            explanation: isEn ? 'Simplify quadratic formula roots.' : 'Kvadrat tənlik köklərini sadələşdirin.'
+                        }
+                    ]
+                });
+            } else if (t.stage === 'grouping') {
+                steps.push({
+                    title: isEn ? `${stepNum++}. Factor by grouping` : `${stepNum++}. Qruplaşdırma üsulu`,
+                    formula: t.formula,
+                    explanation: isEn
+                        ? 'Pair terms with a common factor and extract the shared binomial factor.'
+                        : 'Oxşar ortaq vuruğu olan hədləri cüt-cüt qruplaşdırıb ortaq ikihədlini mötərizə xaricinə çıxarın.',
+                    substeps: [
+                        {
+                            formula: `${t.before} = ${t.grouped}`,
+                            explanation: isEn ? 'Factor GCF from each pair.' : 'Hər cütdən ortaq vuruğu çıxarın.'
+                        },
+                        {
+                            formula: t.after,
+                            explanation: isEn ? 'Pull out the common binomial factor.' : 'Ortaq mötərizə ifadəsini xaricə çıxarın.'
+                        }
+                    ]
+                });
+            }
+        }
+
+        // Check irreducible polynomials (e.g. x^2 + 4 or D < 0 or prime linear)
+        if (res.irreducible || res.irreducibleRemainder) {
+            const hasNegD = typeof res.discriminant === 'number' && res.discriminant < 0;
+            steps.push({
+                title: isEn
+                    ? `${stepNum++}. ${res.irreducible ? 'Irreducible polynomial' : 'Remaining quadratic factor'}`
+                    : `${stepNum++}. ${res.irreducible ? 'Vuruqlara ayrılmayan ifadə' : 'Qalıq kvadratik vuruq'}`,
+                formula: hasNegD ? `D = ${res.discriminant} < 0` : res.factored,
+                explanation: hasNegD
+                    ? (isEn
+                        ? `The discriminant is negative (D = ${res.discriminant} < 0), so it has no real roots and cannot be factored further over ℝ.`
+                        : `Diskriminant mənfi olduğu üçün (D = ${res.discriminant} < 0) həqiqi kökü yoxdur və həqiqi ədədlər çoxluğunda daha kiçik vuruqlara ayrılmır.`)
+                    : (isEn
+                        ? 'The expression is already in its simplest irreducible polynomial form.'
+                        : 'İfadə artıq ən sadə, vuruqlara ayrılmayan şəkildədir.')
+            });
+        }
+
+        // Final Summary Step
+        steps.push({
+            title: isEn ? `${stepNum++}. Final factored form` : `${stepNum++}. Yekun vuruqlara ayrılış`,
+            formula: `${res.normalized} = ${res.factored}`,
+            explanation: res.irreducible
+                ? (isEn ? 'Polynomial cannot be factored non-trivially over ℝ.' : 'Çoxhədli həqiqi ədədlər çoxluğunda vuruqlara ayrılmır.')
+                : (isEn ? 'Complete factorization verified.' : 'Tam vuruqlara ayrılış təsdiqləndi.')
+        });
+
+        return {
+            empty: false,
+            expression: res.normalized,
+            finalResult: res.factored,
+            factored: res.factored,
+            factoredAscii: res.factoredAscii,
+            method: res.method,
+            methodsUsed: res.methodsUsed,
+            commonFactor: res.commonFactor,
+            factors: res.factors,
+            irreducible: res.irreducible,
+            discriminant: res.discriminant,
+            roots: res.roots,
+            steps
+        };
+    }
+
+    /**
+     * Step-by-step solver for scientific & angle unit conversions (incl. DEG/RAD/GRAD/DMS).
+     */
+    function solveUnitConversion(value, fromUnit, toUnit, categoryOrOpts = null, langOverride = null) {
+        const lang = resolveSolverLang(langOverride);
+        const isEn = lang === 'en';
+
+        if (value === null || value === undefined || (typeof value === 'string' && !value.trim())) {
+            return { empty: true };
+        }
+        if (!MathCore || typeof MathCore.convertUnit !== 'function') {
+            return {
+                empty: false,
+                error: isEn ? 'Unit converter unavailable.' : 'Vahid çeviricisi tapılmadı.'
+            };
+        }
+
+        const res = MathCore.convertUnit(value, fromUnit, toUnit, categoryOrOpts);
+        if (!res || !res.ok) {
+            return {
+                empty: false,
+                error: (res && res.error) || (isEn ? 'Invalid unit conversion.' : 'Yanlış vahid çevirməsi.')
+            };
+        }
+
+        const catInfo = MathCore.UNIT_CATEGORIES ? MathCore.UNIT_CATEGORIES[res.category] : null;
+        const baseObj = catInfo && catInfo.units[res.baseUnit] ? catInfo.units[res.baseUnit] : null;
+        const baseSym = baseObj ? baseObj.symbol : res.baseUnit;
+        const fromDisplay = res.fromUnit === 'DMS' ? res.value : `${res.value} ${res.fromSymbol}`;
+        const toDisplay = res.toUnit === 'DMS' ? res.formattedResult : `${res.formattedResult} ${res.toSymbol}`;
+        const steps = [];
+        let stepNum = 1;
+
+        if (res.category === 'angle' && (res.fromUnit === 'DMS' || res.toUnit === 'DMS')) {
+            if (res.fromUnit === 'DMS' && res.parsedDms) {
+                const p = res.parsedDms;
+                const sgnPrefix = p.sign < 0 ? '−' : '';
+                steps.push({
+                    title: isEn ? `${stepNum++}. Convert DMS to decimal degrees` : `${stepNum++}. DMS-i onluq dərəcəyə çevirin`,
+                    formula: `${res.value} = ${sgnPrefix}(${p.deg} + ${p.min}/60 + ${p.sec}/3600)° = ${res.baseValue}°`,
+                    explanation: isEn
+                        ? 'Convert minutes by dividing by 60 and seconds by dividing by 3600.'
+                        : 'Dəqiqələri 60-a, saniyələri isə 3600-a bölüb dərəcəyə əlavə edin.',
+                    substeps: [
+                        {
+                            formula: `1° = 60′,  1′ = 60″  →  1° = 3600″`,
+                            explanation: isEn ? 'Sexagesimal degree relation.' : 'Altmışlıq bucaq dərəcəsi münasibəti.'
+                        }
+                    ]
+                });
+            } else if (res.fromUnit !== 'DEG') {
+                steps.push({
+                    title: isEn ? `${stepNum++}. Convert to degrees (DEG)` : `${stepNum++}. Dərəcəyə (DEG) çevirin`,
+                    formula: res.fromUnit === 'RAD'
+                        ? `${res.value} rad × 180 / π = ${res.baseValue}°`
+                        : `${res.value} grad × 0.9 = ${res.baseValue}°`,
+                    explanation: isEn
+                        ? `First convert ${res.fromUnit} to decimal degrees as the intermediate angle unit.`
+                        : `Əvvəlcə ${res.fromUnit} vahidini aralıq olaraq onluq dərəcəyə (DEG) çevirin.`
+                });
+            }
+
+            if (res.toUnit === 'DMS' && res.dms) {
+                const absDeg = Math.abs(res.baseValue);
+                const dPart = res.dms.deg;
+                const remMin = (absDeg - dPart) * 60;
+                steps.push({
+                    title: isEn ? `${stepNum++}. Split decimal degrees into D° M′ S″` : `${stepNum++}. Onluq dərəcəni D° M′ S″ hissələrinə ayırın`,
+                    formula: `${res.baseValue}° → ${res.dms.formatted}`,
+                    explanation: isEn
+                        ? 'Take whole part as degrees D, multiply fractional remainder by 60 for minutes M, and again by 60 for seconds S.'
+                        : 'Tam hissəni dərəcə (D), kəsr hissəni 60-a vuraraq dəqiqəni (M), qalan kəsri yenidən 60-a vuraraq saniyəni (S) tapın.',
+                    substeps: [
+                        {
+                            formula: `D = ${dPart}°,  (|deg| − D) × 60 = ${MathCore.cleanPrecision(remMin, 6)}′ → M = ${res.dms.min}′`,
+                            explanation: isEn ? 'Extract whole degrees and minutes.' : 'Tam dərəcə və dəqiqə hissəsini ayırın.'
+                        },
+                        {
+                            formula: `S = ${res.dms.sec}″`,
+                            explanation: isEn ? 'Multiply remaining fractional minute by 60 for seconds.' : 'Qalıq dəqiqə hissəsini 60-a vurun.'
+                        }
+                    ]
+                });
+            } else if (res.toUnit !== 'DEG') {
+                const piNote = res.angleSummary && res.angleSummary.piMultiple ? ` (${res.angleSummary.piMultiple})` : '';
+                steps.push({
+                    title: isEn ? `${stepNum++}. Convert degrees to ${res.toUnit}` : `${stepNum++}. Dərəcədən ${res.toUnit} vahidinə çevirin`,
+                    formula: res.toUnit === 'RAD'
+                        ? `${res.baseValue}° × π / 180 = ${res.formattedResult} rad${piNote}`
+                        : `${res.baseValue}° × 400 / 360 = ${res.formattedResult} grad`,
+                    explanation: res.toUnit === 'RAD'
+                        ? (isEn ? 'Multiply degrees by π / 180.' : 'Dərəcəni π / 180 nisbətinə vurun.')
+                        : (isEn ? 'Multiply degrees by 10 / 9 (400 grad = 360°).' : 'Dərəcəni 10 / 9 əmsalına vurun (400 grad = 360°).')
+                });
+            }
+        } else {
+            const directFormula = res.category === 'angle'
+                ? '180° = π rad = 200 grad'
+                : res.formula;
+
+            steps.push({
+                title: isEn ? `${stepNum++}. Conversion ratio` : `${stepNum++}. Çevirmə əmsalı`,
+                formula: directFormula,
+                explanation: isEn
+                    ? `Multiply input value by conversion factor (${res.factor}).`
+                    : `Daxil edilən qiyməti çevirmə əmsalına (${res.factor}) vurun.`,
+                substeps: (res.fromUnit !== res.baseUnit && res.toUnit !== res.baseUnit)
+                    ? [
+                        {
+                            formula: `${fromDisplay} = ${res.baseValue} ${baseSym} → ${toDisplay}`,
+                            explanation: isEn
+                                ? `Via SI/base unit (${baseSym}).`
+                                : `Əsas baza vahidi (${baseSym}) üzərindən aralıq keçid.`
+                        }
+                    ]
+                    : undefined
+            });
+        }
+
+        steps.push({
+            title: isEn ? `${stepNum++}. Converted result` : `${stepNum++}. Yekun nəticə`,
+            formula: `${fromDisplay} = ${toDisplay}`,
+            explanation: isEn ? 'Scientific precision preserved.' : 'Elmi dəqiqlik qorunmaqla hesablandı.'
+        });
+
+        return {
+            empty: false,
+            expression: fromDisplay,
+            finalResult: toDisplay,
+            conversion: res,
+            steps
+        };
+    }
+
     return {
         hasVariableX,
         toFraction: MathCore ? MathCore.toFraction : null,
         formatHumanMath,
-        solve
+        solve,
+        solveFactorization,
+        solveUnitConversion
     };
 }));
