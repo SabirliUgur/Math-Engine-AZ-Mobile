@@ -927,6 +927,969 @@
         return best;
     }
 
+    function resolveModule(explicit, globalName, localPath) {
+        if (explicit) return explicit;
+        if (typeof window !== 'undefined' && window[globalName]) return window[globalName];
+        if (typeof globalThis !== 'undefined' && globalThis[globalName]) return globalThis[globalName];
+        if (typeof module === 'object' && module.exports && typeof require === 'function') {
+            try { return require(localPath); } catch (e) { return null; }
+        }
+        return null;
+    }
+
+    function tr(key, azText, enText, explicitLang, explicitI18n) {
+        const lang = getActiveLang(explicitLang);
+        const i18nMod = resolveModule(explicitI18n, 'I18n', './i18n');
+        const dict = i18nMod && i18nMod.TRANSLATIONS && i18nMod.TRANSLATIONS[lang];
+        if (dict && typeof dict[key] === 'string' && dict[key]) {
+            return dict[key];
+        }
+        return lang === 'en' ? enText : azText;
+    }
+
+    function stripHtmlPreserveFractions(str) {
+        let s = String(str || '');
+        // Convert stacked mixed/fraction HTML spans to clean plain-text math before stripping tags
+        s = s.replace(/<span\s+class="sol-mixed"[^>]*>\s*<span\s+class="sol-whole"[^>]*>([\s\S]*?)<\/span>\s*<span\s+class="calc-frac"[^>]*>\s*<span\s+class="calc-num"[^>]*>([\s\S]*?)<\/span>\s*<span\s+class="calc-den"[^>]*>([\s\S]*?)<\/span>\s*<\/span>\s*<\/span>/gi, '$1 $2/$3');
+        s = s.replace(/<span\s+class="calc-frac"[^>]*>\s*<span\s+class="calc-num"[^>]*>([\s\S]*?)<\/span>\s*<span\s+class="calc-den"[^>]*>([\s\S]*?)<\/span>\s*<\/span>/gi, (m, num, den) => {
+            const n = num.replace(/<[^>]+>/g, '').trim();
+            const d = den.replace(/<[^>]+>/g, '').trim();
+            const nPart = /[+\-*\/×÷^]/.test(n) ? `(${n})` : n;
+            const dPart = /[+\-*\/×÷^]/.test(d) ? `(${d})` : d;
+            return `${nPart}/${dPart}`;
+        });
+        return s.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
+    }
+
+    function formatHumanMathClean(expr, stepSolver) {
+        const plain = stripHtmlPreserveFractions(expr);
+        if (!plain) return '';
+        const ss = resolveModule(stepSolver, 'StepSolver', './step-solver');
+        if (ss && typeof ss.formatHumanMath === 'function') {
+            return ss.formatHumanMath(plain);
+        }
+        const sup = { '0':'⁰','1':'¹','2':'²','3':'³','4':'⁴','5':'⁵','6':'⁶','7':'⁷','8':'⁸','9':'⁹' };
+        let out = plain
+            .replace(/\bnth\s*root\s*\(\s*([^,]+?)\s*,\s*([^)]+?)\s*\)/gi, (_, r, n) => {
+                const rad = /^[a-zA-Z0-9.]+$/.test(r.trim()) ? r.trim() : `(${r.trim()})`;
+                const nStr = n.trim();
+                if (nStr === '2') return `√${rad}`;
+                if (nStr === '3') return `∛${rad}`;
+                return `${nStr.split('').map(c => sup[c] || c).join('')}√${rad}`;
+            })
+            .replace(/\bsqrt\s*\(([^()]+)\)/gi, (_, inner) => /^[a-zA-Z0-9.]+$/.test(inner.trim()) ? `√${inner.trim()}` : `√(${inner.trim()})`)
+            .replace(/\babs\s*\(([^()]+)\)/gi, (_, inner) => `|${inner.trim()}|`);
+        let prev;
+        do {
+            prev = out;
+            out = out.replace(/\(\s*\(\s*([^()]+?)\s*\)\s*\/\s*\(\s*([^()]+?)\s*\)\s*\)/g, (_, a, b) => {
+                const pa = /[+*\/×÷^]|(?!^)-/.test(a.trim()) ? `(${a.trim()})` : a.trim();
+                const pb = /[+*\/×÷^]|(?!^)-/.test(b.trim()) ? `(${b.trim()})` : b.trim();
+                return `${pa} / ${pb}`;
+            });
+        } while (out !== prev);
+        return out;
+    }
+
+    const WORKSHEET_TERM_PAIRS = [
+        ['Kalkulyator', 'Calculator'],
+        ['Həndəsə', 'Geometry'],
+        ['Cəbr', 'Algebra'],
+        ['Analiz', 'Calculus'],
+        ['Qrafik', 'Graphing'],
+        ['Statistika', 'Statistics'],
+        ['Matris', 'Matrix'],
+        ['Vahid Çeviricisi', 'Unit Converter'],
+        ['Limit mövcud deyil', 'Does not exist'],
+        ['Mövcud deyil', 'Does not converge'],
+        ['Ədədi', 'Arithmetic'],
+        ['Həndəsi silsilə', 'Geometric prog.'],
+        ['Həndəsi', 'Geometric'],
+        ['Bərabərsizlik', 'Inequality'],
+        ['Kompleks', 'Complex'],
+        ['Permutasiya', 'Permutation'],
+        ['Aranjeman', 'Arrangement'],
+        ['Kombinezon', 'Combination'],
+        ['ƏBOB', 'GCD'],
+        ['ƏKOB', 'LCM'],
+        ['2 məchullu sistem', '2-var system'],
+        ['3 məchullu sistem', '3-var system']
+    ];
+
+    function translateWorksheetField(str, isEn) {
+        let out = String(str || '');
+        for (const [az, en] of WORKSHEET_TERM_PAIRS) {
+            const from = isEn ? az : en;
+            const to = isEn ? en : az;
+            if (out.includes(from)) {
+                out = out.split(from).join(to);
+            }
+        }
+        return out;
+    }
+
+    function buildTeacherStepsForItem(item, options = {}) {
+        const lang = getActiveLang(options.lang);
+        const isEn = lang === 'en';
+        const ss = resolveModule(options.stepSolver, 'StepSolver', './step-solver');
+        const mc = resolveModule(options.mathCore, 'MathCore', './math-core');
+        const angleMode = options.angleMode || 'DEG';
+
+        const rawExpr = String(item && item.expression ? item.expression : '');
+        const rawRes = String(item && item.result !== undefined ? item.result : '');
+        const cleanExpr = formatHumanMathClean(translateWorksheetField(rawExpr, isEn), ss);
+        const cleanRes = formatHumanMathClean(translateWorksheetField(rawRes, isEn), ss);
+        const typeLabel = translateWorksheetField(item && item.type ? item.type : (isEn ? 'Calculator' : 'Kalkulyator'), isEn);
+        const label = item && item.label ? String(item.label).trim() : '';
+
+        if (Array.isArray(item && item.steps) && item.steps.length > 0) {
+            const customSteps = item.steps.slice(0, 5).map((s, idx) => ({
+                title: s.title || `${isEn ? 'Step' : 'Addım'} ${idx + 1}`,
+                formula: formatHumanMathClean(s.formula || s.explanation || '', ss),
+                explanation: s.explanation ? stripHtmlPreserveFractions(s.explanation) : ''
+            }));
+            return { expression: cleanExpr, answer: cleanRes, typeLabel, label, steps: customSteps };
+        }
+
+        const steps = [];
+
+        // 1. Limit entries: lim(x→a) expr
+        const limMatch = rawExpr.match(/lim\s*\(\s*x\s*→\s*([^)]+)\)\s*\[?(.+?)\]?$/i);
+        if (limMatch) {
+            const targetStr = limMatch[1].trim().replace('−', '-').replace('+∞', 'inf').replace('−∞', '-inf').replace('∞', 'inf');
+            const fx = limMatch[2].trim();
+            steps.push({
+                title: isEn ? '1. Approach point' : '1. Yaxınlaşma nöqtəsi',
+                formula: `f(x) = ${formatHumanMathClean(fx, ss)},  x → ${limMatch[1].trim()}`
+            });
+            if (mc && typeof mc.computeLimit === 'function') {
+                try {
+                    const lim = mc.computeLimit(fx, targetStr);
+                    if (!lim.isInfinity && lim.left && lim.right) {
+                        const fmtProbe = (p) => !p || p.kind === 'undefined' ? (isEn ? 'Undefined' : 'Təyin olunmayıb') : (p.kind === 'infinite' ? (p.value > 0 ? '+∞' : '−∞') : formatVal(p.value));
+                        steps.push({
+                            title: isEn ? '2. One-sided limits' : '2. Birtərəfli limitlər',
+                            formula: `x→a⁻: ${fmtProbe(lim.left)}  |  x→a⁺: ${fmtProbe(lim.right)}`
+                        });
+                    }
+                } catch (e) {}
+            }
+            steps.push({
+                title: isEn ? `${steps.length + 1}. Limit value` : `${steps.length + 1}. Limit qiyməti`,
+                formula: `L = ${cleanRes}`
+            });
+            return { expression: cleanExpr, answer: cleanRes, typeLabel, label, steps };
+        }
+
+        // 2. Derivative: d/dx [expr]
+        const derivMatch = rawExpr.match(/^d\/dx\s*\[(.+)\]$/i);
+        if (derivMatch) {
+            steps.push({
+                title: isEn ? '1. Differentiation' : '1. Törəmə qaydası',
+                formula: `f(x) = ${formatHumanMathClean(derivMatch[1], ss)}`
+            });
+            steps.push({
+                title: isEn ? '2. Symbolic derivative' : '2. Simvolik törəmə',
+                formula: `f′(x) = ${cleanRes}`
+            });
+            return { expression: cleanExpr, answer: cleanRes, typeLabel, label, steps };
+        }
+
+        // 3. Definite integral: ∫[a,b] expr dx
+        const intMatch = rawExpr.match(/^∫\[([^,]+),([^\]]+)\]\s*(.+?)\s*dx$/i);
+        if (intMatch) {
+            steps.push({
+                title: isEn ? '1. Integration bounds' : '1. İnteqral sərhədləri',
+                formula: `[a, b] = [${intMatch[1].trim()}, ${intMatch[2].trim()}],  f(x) = ${formatHumanMathClean(intMatch[3], ss)}`
+            });
+            steps.push({
+                title: isEn ? '2. Numerical value' : '2. Müəyyən inteqral',
+                formula: `∫ f(x) dx ≈ ${cleanRes}`
+            });
+            return { expression: cleanExpr, answer: cleanRes, typeLabel, label, steps };
+        }
+
+        // 4. Quadratic equation: ax²+bx+c=0 (including app.js "+-" formatting and x^2)
+        const normalizedQuad = rawExpr.replace(/\s+/g, '').replace(/\+-/g, '-').replace(/--/g, '+').replace(/x\^2/gi, 'x²');
+        const quadMatch = normalizedQuad.match(/^([+-]?\d*\.?\d*)x²([+-]\d*\.?\d*)x([+-]\d*\.?\d*)=0$/i);
+        if (quadMatch) {
+            const parseCoef = (s, def) => (s === '' || s === '+') ? def : (s === '-' ? -def : parseFloat(s));
+            const a = parseCoef(quadMatch[1], 1);
+            const b = parseCoef(quadMatch[2], 1);
+            const c = parseFloat(quadMatch[3]);
+            if (isFinite(a) && isFinite(b) && isFinite(c) && a !== 0) {
+                const D = +(b * b - 4 * a * c).toPrecision(8);
+                steps.push({
+                    title: isEn ? '1. Discriminant' : '1. Diskriminant',
+                    formula: `D = (${formatVal(b)})² − 4·(${formatVal(a)})·(${formatVal(c)}) = ${formatVal(D)}`
+                });
+                steps.push({
+                    title: isEn ? '2. Quadratic formula' : '2. Kök düsturu',
+                    formula: `x = (−b ± √D) / (2a)  →  ${cleanRes}`
+                });
+                return { expression: cleanExpr, answer: cleanRes, typeLabel, label, steps };
+            }
+        }
+
+        // 5. Combinatorics: P(n), P(n,r), A(n,k), C(n,k)
+        const combMatch = rawExpr.replace(/\s+/g, '').match(/^([PAC])\((\d+)(?:,(\d+))?\)$/i);
+        if (combMatch) {
+            const kind = combMatch[1].toUpperCase();
+            const n = combMatch[2];
+            const k = combMatch[3];
+            const formula = kind === 'P' && k === undefined
+                ? `P(${n}) = ${n}!`
+                : (kind === 'C' ? `C(${n},${k}) = ${n}! / (${k}!·(${n}−${k})!)` : `${kind}(${n},${k}) = ${n}! / (${n}−${k})!`);
+            steps.push({
+                title: isEn ? '1. Combinatorial formula' : '1. Kombinatorika düsturu',
+                formula
+            });
+            steps.push({
+                title: isEn ? '2. Result' : '2. Hesablama nəticəsi',
+                formula: `= ${cleanRes}`
+            });
+            return { expression: cleanExpr, answer: cleanRes, typeLabel, label, steps };
+        }
+
+        // 6. Standard arithmetic / radical / trig expressions via StepSolver
+        if (ss && typeof ss.solve === 'function' && rawExpr && !/[=<>]/.test(rawExpr) && !/^[A-Za-zƏəÖöÜüÇçŞşĞğİı]+:/.test(rawExpr)) {
+            try {
+                const sol = ss.solve(rawExpr, angleMode);
+                if (sol && !sol.empty && !sol.error && !sol.hasVariable && Array.isArray(sol.steps) && sol.steps.length > 0) {
+                    const extracted = [];
+                    for (let i = 0; i < sol.steps.length && extracted.length < 4; i++) {
+                        const st = sol.steps[i];
+                        const fStr = formatHumanMathClean(st.formula || st.explanation || '', ss);
+                        const titleStr = stripHtmlPreserveFractions(st.title || `${i + 1}`);
+                        if (fStr) {
+                            extracted.push({
+                                title: titleStr,
+                                formula: fStr
+                            });
+                        }
+                        if (Array.isArray(st.substeps) && st.substeps.length > 0 && extracted.length < 4) {
+                            const sub = st.substeps[0];
+                            const subF = formatHumanMathClean(sub.formula || '', ss);
+                            if (subF && subF !== fStr) {
+                                extracted.push({
+                                    title: isEn ? 'Detail' : 'Təfərrüat',
+                                    formula: `↳ ${subF}`
+                                });
+                            }
+                        }
+                    }
+                    if (sol.altForms && sol.altForms.improper && sol.altForms.improper !== String(sol.finalResult)) {
+                        extracted.push({
+                            title: isEn ? 'Alternative form' : 'Alternativ forma',
+                            formula: sol.altForms.mixed ? `${sol.altForms.improper} = ${sol.altForms.mixed}` : sol.altForms.improper
+                        });
+                    }
+                    if (extracted.length > 0) {
+                        return {
+                            expression: cleanExpr,
+                            answer: cleanRes || String(sol.finalResult),
+                            typeLabel,
+                            label,
+                            steps: extracted
+                        };
+                    }
+                }
+            } catch (e) {}
+        }
+
+        // 7. Generic fallback (geometry, statistics, systems, conversions)
+        steps.push({
+            title: isEn ? '1. Given expression' : '1. Verilən ifadə',
+            formula: cleanExpr
+        });
+        steps.push({
+            title: isEn ? '2. Computed result' : '2. Hesablanmış nəticə',
+            formula: `→ ${cleanRes}`
+        });
+        return { expression: cleanExpr, answer: cleanRes, typeLabel, label, steps };
+    }
+
+    function wrapCanvasLines(ctx, text, maxWidth) {
+        const raw = String(text || '');
+        if (!raw) return [''];
+        const words = raw.split(/\s+/);
+        const lines = [];
+        let current = '';
+        for (const w of words) {
+            const candidate = current ? `${current} ${w}` : w;
+            if (!ctx || typeof ctx.measureText !== 'function' || ctx.measureText(candidate).width <= maxWidth) {
+                current = candidate;
+            } else {
+                if (current) lines.push(current);
+                if (ctx.measureText(w).width > maxWidth) {
+                    let chunk = '';
+                    for (const ch of w) {
+                        if (ctx.measureText(chunk + ch).width > maxWidth && chunk) {
+                            lines.push(chunk);
+                            chunk = ch;
+                        } else {
+                            chunk += ch;
+                        }
+                    }
+                    current = chunk;
+                } else {
+                    current = w;
+                }
+            }
+        }
+        if (current) lines.push(current);
+        return lines.length ? lines : [''];
+    }
+
+    function createSheetCanvas(width, height, scale, createCanvasFn) {
+        let canvas = null;
+        if (typeof createCanvasFn === 'function') {
+            canvas = createCanvasFn(width * scale, height * scale);
+        } else if (typeof document !== 'undefined' && typeof document.createElement === 'function') {
+            canvas = document.createElement('canvas');
+        }
+        if (!canvas || typeof canvas.getContext !== 'function') return null;
+        canvas.width = width * scale;
+        canvas.height = height * scale;
+        const ctx = canvas.getContext('2d');
+        if (!ctx) return null;
+        if (typeof ctx.scale === 'function') ctx.scale(scale, scale);
+        return { canvas, ctx };
+    }
+
+    function drawRoundedBox(ctx, x, y, w, h, r, fill, stroke) {
+        ctx.beginPath();
+        if (typeof ctx.roundRect === 'function') {
+            ctx.roundRect(x, y, w, h, r);
+        } else {
+            ctx.rect(x, y, w, h);
+        }
+        if (fill) {
+            ctx.fillStyle = fill;
+            ctx.fill();
+        }
+        if (stroke) {
+            ctx.strokeStyle = stroke;
+            ctx.lineWidth = 1;
+            ctx.stroke();
+        }
+    }
+
+    function renderWorksheetCanvas(spec) {
+        const {
+            role,
+            width,
+            height,
+            scale,
+            palette,
+            headerTitle,
+            headerSubtitle,
+            metaBarText,
+            cards,
+            footerText,
+            createCanvas
+        } = spec;
+
+        const created = createSheetCanvas(width, height, scale, createCanvas);
+        if (!created) return null;
+        const { canvas, ctx } = created;
+
+        ctx.fillStyle = palette.bg;
+        ctx.fillRect(0, 0, width, height);
+
+        // Header banner
+        const headerH = metaBarText ? 98 : 74;
+        ctx.fillStyle = palette.accent;
+        ctx.fillRect(0, 0, width, headerH);
+
+        ctx.fillStyle = '#FFFFFF';
+        ctx.font = 'bold 18px Inter, sans-serif';
+        ctx.fillText(headerTitle, 22, 32);
+
+        ctx.fillStyle = palette.headerSub;
+        ctx.font = '500 12px Inter, sans-serif';
+        ctx.fillText(headerSubtitle, 22, 54);
+
+        if (metaBarText) {
+            ctx.fillStyle = 'rgba(255, 255, 255, 0.16)';
+            ctx.fillRect(22, 66, width - 44, 24);
+            ctx.fillStyle = '#FFFFFF';
+            ctx.font = '500 11px Inter, sans-serif';
+            ctx.fillText(metaBarText, 30, 82);
+        }
+
+        let y = headerH + 16;
+        cards.forEach((card) => {
+            drawRoundedBox(ctx, 18, y, width - 36, card.cardH, 8, palette.cardBg, palette.border);
+
+            // Top row: #index + category
+            ctx.fillStyle = palette.accent;
+            ctx.font = 'bold 11px Inter, sans-serif';
+            ctx.fillText(`#${card.index}  ${card.typeLabel.toUpperCase()}`, 30, y + 20);
+
+            if (card.label) {
+                ctx.fillStyle = palette.muted;
+                ctx.font = '600 11px Inter, sans-serif';
+                ctx.fillText(card.label.slice(0, 42), 180, y + 20);
+            }
+
+            let curY = y + 40;
+            ctx.fillStyle = palette.text;
+            ctx.font = 'bold 13.5px JetBrains Mono, monospace';
+            card.exprLines.forEach((line) => {
+                ctx.fillText(line, 30, curY);
+                curY += 19;
+            });
+
+            if (role === 'student') {
+                // Blank student work area (no answers, no steps)
+                curY += 4;
+                ctx.fillStyle = palette.muted;
+                ctx.font = '600 11px Inter, sans-serif';
+                ctx.fillText(card.workPrompt, 30, curY);
+                curY += 14;
+                ctx.save();
+                if (typeof ctx.setLineDash === 'function') ctx.setLineDash([4, 4]);
+                ctx.strokeStyle = palette.lineGuide;
+                ctx.lineWidth = 1;
+                for (let li = 0; li < 2; li++) {
+                    ctx.beginPath();
+                    ctx.moveTo(30, curY);
+                    ctx.lineTo(width - 30, curY);
+                    ctx.stroke();
+                    curY += 20;
+                }
+                ctx.restore();
+            } else {
+                // Teacher step-by-step solution + final answer box
+                curY += 4;
+                card.stepLines.forEach((st) => {
+                    if (st.title) {
+                        ctx.fillStyle = palette.accent;
+                        ctx.font = 'bold 10.5px Inter, sans-serif';
+                        ctx.fillText(st.title.slice(0, 66), 32, curY);
+                        curY += 14;
+                    }
+                    ctx.fillStyle = palette.textSec;
+                    ctx.font = '500 12px JetBrains Mono, monospace';
+                    st.lines.forEach((line) => {
+                        ctx.fillText(line, 36, curY);
+                        curY += 16;
+                    });
+                    curY += 3;
+                });
+
+                const ansPillH = 26;
+                drawRoundedBox(ctx, 30, curY, width - 60, ansPillH, 6, palette.answerBg, palette.accent);
+                ctx.fillStyle = palette.accent;
+                ctx.font = 'bold 12.5px JetBrains Mono, monospace';
+                ctx.fillText(`${card.answerLabel}: ${card.answer}`.slice(0, 68), 40, curY + 17);
+            }
+
+            y += card.cardH + 12;
+        });
+
+        // Footer
+        ctx.fillStyle = palette.muted;
+        ctx.font = '11px Inter, sans-serif';
+        ctx.fillText(footerText, 22, height - 16);
+
+        return typeof canvas.toDataURL === 'function' ? canvas.toDataURL('image/png') : null;
+    }
+
+    /**
+     * Export 2 separate PNG worksheets from 2-8 selected history items:
+     * 1) Student blank question sheet (no answers/steps)
+     * 2) Teacher step-by-step answer key
+     */
+    function exportTeacherDualSheets(items, options = {}) {
+        const lang = getActiveLang(options.lang);
+        const isEn = lang === 'en';
+        const i18nMod = options.i18n;
+
+        if (!Array.isArray(items) || items.length < 2 || items.length > 8) {
+            throw new Error(tr(
+                'dualWorksheetRangeError',
+                'Dual vərəq ixracı üçün tarixçədən 2–8 misal seçin.',
+                'Select 2–8 problems from history to export dual sheets.',
+                lang,
+                i18nMod
+            ));
+        }
+
+        const ss = resolveModule(options.stepSolver, 'StepSolver', './step-solver');
+        const mc = resolveModule(options.mathCore, 'MathCore', './math-core');
+        const isDark = options.dark === true;
+        const W = 600;
+        const scale = options.scale || 2;
+
+        const studentPalette = isDark ? {
+            bg: '#0B0F17', cardBg: '#162032', border: '#334155', text: '#F8FAFC',
+            textSec: '#CBD5E1', muted: '#94A3B8', accent: '#4F46E5', headerSub: '#E0E7FF',
+            lineGuide: '#334155', answerBg: '#1E1B4B'
+        } : {
+            bg: '#F8FAFC', cardBg: '#FFFFFF', border: '#CBD5E1', text: '#0F172A',
+            textSec: '#334155', muted: '#475569', accent: '#4F46E5', headerSub: '#E0E7FF',
+            lineGuide: '#CBD5E1', answerBg: '#EEF2FF'
+        };
+
+        const teacherPalette = isDark ? {
+            bg: '#0B0F17', cardBg: '#162032', border: '#334155', text: '#F8FAFC',
+            textSec: '#CBD5E1', muted: '#94A3B8', accent: '#059669', headerSub: '#D1FAE5',
+            lineGuide: '#334155', answerBg: '#064E3B'
+        } : {
+            bg: '#F8FAFC', cardBg: '#FFFFFF', border: '#CBD5E1', text: '#0F172A',
+            textSec: '#334155', muted: '#475569', accent: '#059669', headerSub: '#D1FAE5',
+            lineGuide: '#CBD5E1', answerBg: '#ECFDF5'
+        };
+
+        const mCreated = createSheetCanvas(W, 100, 1, options.createCanvas);
+        const mctx = mCreated ? mCreated.ctx : null;
+
+        const dateStr = new Date().toLocaleDateString(isEn ? 'en-US' : 'az-AZ', {
+            year: 'numeric', month: 'short', day: 'numeric'
+        });
+        const countWord = tr('worksheetProblemsCount', 'tapşırıq', 'problems', lang, i18nMod);
+        const workPrompt = tr('studentWorkPrompt', 'Həll / Cavab:', 'Work / Answer:', lang, i18nMod);
+        const answerLabel = tr('teacherFinalAnswer', 'Cavab', 'Answer', lang, i18nMod);
+
+        const studentCards = [];
+        const teacherCards = [];
+
+        items.forEach((rawItem, idx) => {
+            const built = buildTeacherStepsForItem(rawItem, {
+                lang,
+                stepSolver: ss,
+                mathCore: mc,
+                angleMode: options.angleMode || 'DEG'
+            });
+
+            if (mctx) mctx.font = 'bold 13.5px JetBrains Mono, monospace';
+            const exprLines = wrapCanvasLines(mctx, `${idx + 1}) ${built.expression}`, W - 64).slice(0, 3);
+
+            // Student card height: header(30) + exprLines + blank writing box(54)
+            const studentCardH = 44 + exprLines.length * 19 + 58;
+            studentCards.push({
+                index: idx + 1,
+                typeLabel: built.typeLabel,
+                label: built.label,
+                expression: built.expression,
+                exprLines,
+                workPrompt,
+                cardH: studentCardH
+            });
+
+            if (mctx) mctx.font = '500 12px JetBrains Mono, monospace';
+            let stepsHeight = 0;
+            const stepLines = built.steps.map((st) => {
+                const lines = wrapCanvasLines(mctx, st.formula || '', W - 76).slice(0, 2);
+                const titleH = st.title ? 14 : 0;
+                stepsHeight += titleH + lines.length * 16 + 3;
+                return { title: st.title, lines };
+            });
+
+            const teacherCardH = 44 + exprLines.length * 19 + 6 + stepsHeight + 36;
+            teacherCards.push({
+                index: idx + 1,
+                typeLabel: built.typeLabel,
+                label: built.label,
+                expression: built.expression,
+                exprLines,
+                stepLines,
+                steps: built.steps,
+                answerLabel,
+                answer: built.answer,
+                cardH: teacherCardH
+            });
+        });
+
+        const studentTitle = tr('studentSheetTitle', 'Şagird İş Vərəqi', 'Student Worksheet', lang, i18nMod);
+        const studentSub = tr('studentSheetSubtitle', 'Boş sual vərəqi', 'Blank question sheet', lang, i18nMod);
+        const studentMeta = tr(
+            'studentNameLine',
+            'Ad, Soyad: ______________________   Sinif: ______   Tarix: _________',
+            'Name: __________________________   Class: ______   Date: __________',
+            lang,
+            i18nMod
+        );
+        const teacherTitle = tr('teacherSheetTitle', 'Müəllim Cavab Açarı', 'Teacher Answer Key', lang, i18nMod);
+        const teacherSub = tr('teacherSheetSubtitle', 'Addımlı cavab açarı', 'Step-by-step answer key', lang, i18nMod);
+
+        const studentH = 98 + 16 + studentCards.reduce((s, c) => s + c.cardH + 12, 0) + 40;
+        const teacherH = 74 + 16 + teacherCards.reduce((s, c) => s + c.cardH + 12, 0) + 40;
+
+        const studentDataUrl = renderWorksheetCanvas({
+            role: 'student',
+            width: W,
+            height: studentH,
+            scale,
+            palette: studentPalette,
+            headerTitle: `Math Engine AZ · ${studentTitle}`,
+            headerSubtitle: `${items.length} ${countWord}  •  ${studentSub}  •  ${dateStr}`,
+            metaBarText: studentMeta,
+            cards: studentCards,
+            footerText: `Math Engine AZ · ${studentTitle} (1/2)`,
+            createCanvas: options.createCanvas
+        });
+
+        const teacherDataUrl = renderWorksheetCanvas({
+            role: 'teacher',
+            width: W,
+            height: teacherH,
+            scale,
+            palette: teacherPalette,
+            headerTitle: `Math Engine AZ · ${teacherTitle}`,
+            headerSubtitle: `${items.length} ${countWord}  •  ${teacherSub}  •  ${dateStr}`,
+            metaBarText: '',
+            cards: teacherCards,
+            footerText: `Math Engine AZ · ${teacherTitle} (2/2)`,
+            createCanvas: options.createCanvas
+        });
+
+        return {
+            count: items.length,
+            lang,
+            studentSheet: {
+                role: 'student',
+                fileName: 'math-engine-student-worksheet.png',
+                title: `Math Engine AZ — ${studentTitle}`,
+                width: W,
+                height: studentH,
+                dataUrl: studentDataUrl,
+                items: studentCards.map(c => ({
+                    index: c.index,
+                    type: c.typeLabel,
+                    label: c.label,
+                    expression: c.expression
+                }))
+            },
+            teacherSheet: {
+                role: 'teacher',
+                fileName: 'math-engine-teacher-answer-key.png',
+                title: `Math Engine AZ — ${teacherTitle}`,
+                width: W,
+                height: teacherH,
+                dataUrl: teacherDataUrl,
+                items: teacherCards.map(c => ({
+                    index: c.index,
+                    type: c.typeLabel,
+                    label: c.label,
+                    expression: c.expression,
+                    steps: c.steps,
+                    answer: c.answer
+                }))
+            }
+        };
+    }
+
+    async function triggerPngShareFallback(dataUrl, fileName, titleText) {
+        if (!dataUrl || typeof window === 'undefined') return;
+        if (typeof window.sharePngDataUrl === 'function') {
+            await window.sharePngDataUrl(dataUrl, fileName, titleText);
+            return;
+        }
+        const capPlugins = window.Capacitor && window.Capacitor.Plugins;
+        if (capPlugins && capPlugins.Filesystem && typeof capPlugins.Filesystem.writeFile === 'function' &&
+            capPlugins.Share && typeof capPlugins.Share.share === 'function') {
+            try {
+                const base64 = dataUrl.replace(/^data:image\/png;base64,/, '');
+                await capPlugins.Filesystem.writeFile({ path: fileName, data: base64, directory: 'CACHE' });
+                const uriRes = typeof capPlugins.Filesystem.getUri === 'function'
+                    ? await capPlugins.Filesystem.getUri({ path: fileName, directory: 'CACHE' })
+                    : null;
+                if (uriRes && uriRes.uri) {
+                    await capPlugins.Share.share({ title: titleText, text: titleText, url: uriRes.uri, dialogTitle: titleText });
+                    return;
+                }
+            } catch (err) {}
+        }
+        if (typeof document !== 'undefined' && typeof document.createElement === 'function') {
+            const a = document.createElement('a');
+            a.href = dataUrl;
+            a.download = fileName;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+        }
+    }
+
+    async function shareTeacherDualSheets(items, options = {}) {
+        const result = exportTeacherDualSheets(items, options);
+        const shareFn = typeof options.shareFn === 'function' ? options.shareFn : triggerPngShareFallback;
+        if (result.studentSheet.dataUrl) {
+            await shareFn(result.studentSheet.dataUrl, result.studentSheet.fileName, result.studentSheet.title);
+        }
+        if (result.teacherSheet.dataUrl) {
+            await shareFn(result.teacherSheet.dataUrl, result.teacherSheet.fileName, result.teacherSheet.title);
+        }
+        return result;
+    }
+
+    function formatLimitDisplayVal(val, lang, i18nMod) {
+        if (val === Infinity) return '+∞';
+        if (val === -Infinity) return '−∞';
+        if (val === null || val === undefined || isNaN(val)) {
+            return tr('limitDNE', 'Mövcud deyil', 'Does not exist', lang, i18nMod);
+        }
+        return formatVal(val);
+    }
+
+    /**
+     * Compute synchronous (a, L) limit marker metadata & viewport bounds for Analiz -> Limit.
+     */
+    function computeLimitMarker(expr, targetInput, options = {}) {
+        const mc = resolveModule(options.mathCore, 'MathCore', './math-core');
+        if (!mc || typeof mc.computeLimit !== 'function') {
+            throw new Error('MathCore.computeLimit is unavailable');
+        }
+        const lang = getActiveLang(options.lang);
+        const res = mc.computeLimit(String(expr || '').trim(), String(targetInput || '').trim());
+        const targetDisp = res.isInfinity ? (res.target > 0 ? '+∞' : '−∞') : formatVal(res.target);
+        const twoSidedStr = (res.status === 'finite' || res.status === 'infinite')
+            ? formatLimitDisplayVal(res.twoSided, lang, options.i18n)
+            : tr('limitDNE', 'Mövcud deyil', 'Does not exist', lang, options.i18n);
+
+        const plotMin = res.isInfinity ? (res.target > 0 ? -2 : -20) : res.target - 5;
+        const plotMax = res.isInfinity ? (res.target > 0 ? 20 : 2) : res.target + 5;
+        const markerY = (res.status === 'finite')
+            ? res.twoSided
+            : (res.right && res.right.kind === 'finite'
+                ? res.right.value
+                : (res.left && res.left.kind === 'finite' ? res.left.value : null));
+
+        return {
+            marker: {
+                x: res.target,
+                y: markerY,
+                isInfiniteTarget: res.isInfinity,
+                isOpen: res.discontinuity === 'removable' || res.status !== 'finite',
+                discontinuity: res.discontinuity,
+                status: res.status,
+                targetLabel: targetDisp,
+                valueLabel: twoSidedStr
+            },
+            plotMin,
+            plotMax,
+            result: res
+        };
+    }
+
+    /**
+     * Draw (a, L) open/filled circle marker or horizontal asymptote y = L on a 2D canvas.
+     */
+    function drawLimitMarker(ctx, limitMarker, viewport = {}) {
+        if (!ctx || !limitMarker || !isFinite(limitMarker.y)) return false;
+        const w = viewport.w || 400;
+        const h = viewport.h || 300;
+        const xMin = isFinite(viewport.xMin) ? viewport.xMin : -10;
+        const xMax = isFinite(viewport.xMax) ? viewport.xMax : 10;
+        const yMin = isFinite(viewport.yMin) ? viewport.yMin : -10;
+        const yMax = isFinite(viewport.yMax) ? viewport.yMax : 10;
+        if (xMax <= xMin || yMax <= yMin) return false;
+
+        const bgColor = viewport.bgColor || '#FFFFFF';
+        const limitColor = viewport.limitColor || '#f43f5e';
+        const toCanvasX = x => ((x - xMin) / (xMax - xMin)) * w;
+        const toCanvasY = y => h - ((y - yMin) / (yMax - yMin)) * h;
+        const ly = toCanvasY(limitMarker.y);
+
+        if (limitMarker.isInfiniteTarget) {
+            if (ly < 0 || ly > h) return false;
+            ctx.save();
+            if (typeof ctx.setLineDash === 'function') ctx.setLineDash([6, 4]);
+            ctx.strokeStyle = limitColor;
+            ctx.lineWidth = 1.6;
+            ctx.beginPath();
+            ctx.moveTo(0, ly);
+            ctx.lineTo(w, ly);
+            ctx.stroke();
+            ctx.restore();
+            ctx.fillStyle = limitColor;
+            ctx.font = 'bold 11px JetBrains Mono, monospace';
+            ctx.fillText(`y = ${limitMarker.valueLabel}`, 10, Math.max(ly - 6, 14));
+            return true;
+        }
+
+        if (!isFinite(limitMarker.x)) return false;
+        const lx = toCanvasX(limitMarker.x);
+        if (lx < 0 || lx > w || ly < 0 || ly > h) return false;
+
+        ctx.save();
+        if (typeof ctx.setLineDash === 'function') ctx.setLineDash([4, 4]);
+        ctx.strokeStyle = limitColor;
+        ctx.lineWidth = 1.2;
+        ctx.beginPath();
+        ctx.moveTo(lx, ly); ctx.lineTo(lx, Math.max(0, Math.min(h, toCanvasY(0))));
+        ctx.moveTo(lx, ly); ctx.lineTo(Math.max(0, Math.min(w, toCanvasX(0))), ly);
+        ctx.stroke();
+        ctx.restore();
+
+        ctx.beginPath();
+        ctx.arc(lx, ly, 6, 0, Math.PI * 2);
+        ctx.fillStyle = limitMarker.isOpen ? bgColor : limitColor;
+        ctx.fill();
+        ctx.lineWidth = 2.5;
+        ctx.strokeStyle = limitColor;
+        ctx.stroke();
+
+        ctx.fillStyle = limitColor;
+        ctx.font = 'bold 11px JetBrains Mono, monospace';
+        const label = `(${limitMarker.targetLabel}, ${limitMarker.valueLabel})`;
+        const labelX = Math.max(8, Math.min(lx + 10, w - 105));
+        const labelY = Math.max(16, Math.min(ly - 10, h - 10));
+        ctx.fillText(label, labelX, labelY);
+        return true;
+    }
+
+    function isAnalysisLimitActive(doc) {
+        const d = doc || (typeof document !== 'undefined' ? document : null);
+        if (!d) return false;
+        const sec = d.getElementById('sec-analysis');
+        const sub = d.getElementById('sub-limit');
+        return Boolean(sec && sec.classList && sec.classList.contains('active') &&
+            sub && sub.classList && sub.classList.contains('active'));
+    }
+
+    /**
+     * Synchronously compute (a, L) marker from Analiz -> Limit inputs and re-plot graph.
+     */
+    function syncLimitGraph(options = {}) {
+        const doc = options.document || (typeof document !== 'undefined' ? document : null);
+        const plotFn = options.plotFn || (typeof window !== 'undefined' ? window.plotFunction : null);
+        const exprEl = doc ? doc.getElementById('limitFunc') : null;
+        const pointEl = doc ? doc.getElementById('limitPoint') : null;
+
+        const expr = (options.expr !== undefined ? String(options.expr) : (exprEl ? exprEl.value : '')).trim();
+        const targetInput = (options.targetInput !== undefined ? String(options.targetInput) : (pointEl ? pointEl.value : '')).trim();
+
+        if (!expr) {
+            return { ok: false, reason: 'empty_expr' };
+        }
+        if (!targetInput) {
+            if (typeof plotFn === 'function') {
+                plotFn(expr, true, { xMin: -10, xMax: 10, skipSecondary: true, limitMarker: null });
+            }
+            return { ok: false, reason: 'empty_target' };
+        }
+
+        try {
+            const computed = computeLimitMarker(expr, targetInput, {
+                mathCore: options.mathCore,
+                lang: options.lang,
+                i18n: options.i18n
+            });
+            if (typeof plotFn === 'function') {
+                plotFn(expr, true, {
+                    xMin: isFinite(options.xMin) ? options.xMin : computed.plotMin,
+                    xMax: isFinite(options.xMax) ? options.xMax : computed.plotMax,
+                    skipSecondary: true,
+                    limitMarker: computed.marker
+                });
+            }
+            return { ok: true, expr, targetInput, ...computed };
+        } catch (err) {
+            // Clear stale marker when target is invalid while keeping valid function plotted if possible
+            if (typeof plotFn === 'function') {
+                try {
+                    plotFn(expr, true, { skipSecondary: true, limitMarker: null });
+                } catch (e) {}
+            }
+            return { ok: false, error: err && err.message ? err.message : 'invalid_limit' };
+        }
+    }
+
+    const syncedDocs = typeof WeakSet !== 'undefined' ? new WeakSet() : null;
+
+    /**
+     * Bind synchronous (a, L) limit marker updates to DOM inputs, plotFunction, and resize/lang events.
+     */
+    function attachLimitSync(deps = {}) {
+        const win = deps.window || (typeof window !== 'undefined' ? window : null);
+        const doc = deps.document || (typeof document !== 'undefined' ? document : null);
+        if (!win || !doc) return false;
+
+        if (typeof win.plotFunction === 'function' && !win.plotFunction.__visualChartsLimitWrapped) {
+            const origPlotFunction = win.plotFunction;
+            const wrappedPlot = function (customExpr, skipHistory = false, options = {}) {
+                if (isAnalysisLimitActive(doc)) {
+                    const exprEl = doc.getElementById('limitFunc');
+                    const pointEl = doc.getElementById('limitPoint');
+                    const activeExpr = (typeof customExpr === 'string' && customExpr.trim())
+                        ? customExpr.trim()
+                        : (exprEl && exprEl.value ? exprEl.value.trim() : '');
+                    const targetInput = pointEl && pointEl.value ? pointEl.value.trim() : '';
+
+                    if (activeExpr && targetInput && (!options || options.limitMarker === undefined)) {
+                        try {
+                            const computed = computeLimitMarker(activeExpr, targetInput, {
+                                mathCore: deps.mathCore,
+                                i18n: deps.i18n
+                            });
+                            const mergedOpts = Object.assign({}, options || {}, {
+                                xMin: (options && isFinite(options.xMin)) ? options.xMin : computed.plotMin,
+                                xMax: (options && isFinite(options.xMax)) ? options.xMax : computed.plotMax,
+                                skipSecondary: true,
+                                limitMarker: computed.marker
+                            });
+                            return origPlotFunction.call(this, activeExpr, skipHistory, mergedOpts);
+                        } catch (e) {
+                            const clearedOpts = Object.assign({}, options || {}, { limitMarker: null });
+                            return origPlotFunction.call(this, activeExpr, skipHistory, clearedOpts);
+                        }
+                    }
+                }
+                return origPlotFunction.apply(this, arguments);
+            };
+            wrappedPlot.__visualChartsLimitWrapped = true;
+            win.plotFunction = wrappedPlot;
+        }
+
+        const alreadySynced = syncedDocs ? syncedDocs.has(doc) : Boolean(doc.__visualChartsLimitSynced);
+        if (!alreadySynced) {
+            if (syncedDocs) syncedDocs.add(doc);
+            else doc.__visualChartsLimitSynced = true;
+
+            const onLimitInputSync = () => {
+                if (isAnalysisLimitActive(doc)) {
+                    syncLimitGraph({ document: doc, plotFn: win.plotFunction, mathCore: deps.mathCore, i18n: deps.i18n });
+                }
+            };
+            const limitFuncEl = doc.getElementById('limitFunc');
+            const limitPointEl = doc.getElementById('limitPoint');
+            if (limitFuncEl && typeof limitFuncEl.addEventListener === 'function') {
+                limitFuncEl.addEventListener('input', onLimitInputSync);
+                limitFuncEl.addEventListener('change', onLimitInputSync);
+            }
+            if (limitPointEl && typeof limitPointEl.addEventListener === 'function') {
+                limitPointEl.addEventListener('input', onLimitInputSync);
+                limitPointEl.addEventListener('change', onLimitInputSync);
+            }
+            if (typeof win.addEventListener === 'function') {
+                win.addEventListener('languagechange', onLimitInputSync);
+            }
+        }
+
+        if (isAnalysisLimitActive(doc)) {
+            syncLimitGraph({ document: doc, plotFn: win.plotFunction, mathCore: deps.mathCore, i18n: deps.i18n });
+        }
+        return true;
+    }
+
+    if (typeof window !== 'undefined' && typeof document !== 'undefined' && typeof document.addEventListener === 'function') {
+        const scheduleAttach = () => {
+            if (typeof setTimeout === 'function') {
+                setTimeout(() => attachLimitSync(), 0);
+            } else {
+                attachLimitSync();
+            }
+        };
+        if (document.readyState === 'complete' || document.readyState === 'interactive') {
+            scheduleAttach();
+        } else {
+            document.addEventListener('DOMContentLoaded', scheduleAttach);
+        }
+    }
+
     return {
         renderGeometry,
         renderStatistics,
@@ -934,6 +1897,14 @@
         renderInequalityGraph,
         renderGeometricProgression,
         detectGraphPOIs,
-        findSnappedPOI
+        findSnappedPOI,
+        formatHumanMathClean,
+        buildTeacherStepsForItem,
+        exportTeacherDualSheets,
+        shareTeacherDualSheets,
+        computeLimitMarker,
+        drawLimitMarker,
+        syncLimitGraph,
+        attachLimitSync
     };
 }));
