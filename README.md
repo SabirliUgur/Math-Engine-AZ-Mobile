@@ -1,17 +1,17 @@
-# 📱 Math-Engine-AZ-Mobile (`Mobile v1.7.3` — Standalone Android Application)
+# 📱 Math-Engine-AZ-Mobile (`Mobile v1.7.4` — Standalone Android Application)
 
 > [!IMPORTANT]
-> **Müstəqil Android Tətbiqi (`Math-Engine-AZ-Mobile`):** Layihə `v3.6.0` veb mərhələsindən tam müstəqil **Android tətbiqinə (`Mobile v1.7.3`)** keçid edib və [SabirliUgur/Math-Engine-AZ-Mobile](https://github.com/SabirliUgur/Math-Engine-AZ-Mobile) repozitoriyasında saxlanılır. Bütün riyazi mühərriklər (MathCore, VisualMathEditor, StepSolver, VisualCharts, FormulaHub, GuideBot 3.0) 100% oflayn şəkildə **Capacitor** ilə paketlənir.
+> **Müstəqil Android Tətbiqi (`Math-Engine-AZ-Mobile`):** Layihə `v3.6.0` veb mərhələsindən tam müstəqil **Android tətbiqinə (`Mobile v1.7.4`)** keçid edib və [SabirliUgur/Math-Engine-AZ-Mobile](https://github.com/SabirliUgur/Math-Engine-AZ-Mobile) repozitoriyasında saxlanılır. Bütün riyazi mühərriklər (MathCore, VisualMathEditor, StepSolver, VisualCharts, FormulaHub, GuideBot 3.0) 100% oflayn şəkildə **Capacitor** ilə paketlənir.
 
 Müasir mobil klaviatura (ağıllı mötərizələr, uzun basış menyuları, yuva naviqasiyası), Windows Calculator üslublu çoxfunksiyalı **Qrafik (`Graphing`)** mərkəzi (`Funksiyalar`, `Koordinatlar Metodu`, `Müstəvi Vektorları`), dinamik parametr slayderləri, **Düsturlar Mərkəzi (`FormulaHub`)**, **GuideBot** (sağ kənar slide-over drawer, üfüqi swipe-to-close, 3-nöqtəli mini-ayarlar menyusu, modul `|-5| = 5`, mərtəbə ayrılışı, funksiya/tənlik klassifikatoru, `sın30` normalizatoru), **Bərkidilən Tarixçə & Konspekt İxracı**, səlis səhifə keçidləri və 100% oflayn riyazi hesablamalı ikidilli (`Azərbaycan / English`) **Android Riyazi Mühərriki**.
 
 [![Platforma](https://img.shields.io/badge/Platforma-Android%20(Capacitor)-3DDC84?style=for-the-badge&logo=android&logoColor=white)](capacitor.config.json)
-[![Versiya](https://img.shields.io/badge/Versiya-Mobile%20v1.7.3-6366f1?style=for-the-badge)](CHANGELOG.md)
+[![Versiya](https://img.shields.io/badge/Versiya-Mobile%20v1.7.4-6366f1?style=for-the-badge)](CHANGELOG.md)
 [![Lisenziya](https://img.shields.io/badge/Lisenziya-MIT-green?style=for-the-badge)](LICENSE)
 
 ---
 
-## ✨ Mobile v1.7.3 Yenilikləri
+## ✨ Mobile v1.7.4 Yenilikləri
 - **Çoxhədlilərin Vuruqlara Ayrılması (`MathCore`, `StepSolver`)**: Kvadrat üçhədli $ax^2 + bx + c$, müxtəsər vurma düsturları $a^2 - b^2$, $a^3 \pm b^3$ və ortaq vuruğun mötərizə xaricinə çıxarılması addım-addım həll ilə təqdim olunur.
 - **Elmi Vahid Çeviricisi (`MathCore.convertUnit`)**: 8 elmi kateqoriya (Bucaq, Uzunluq, Sahə, Həcm, Kütlə, Sürət, Enerji, Təzyiq) və dəqiq çevirmələr.
 - **Müəllim/Şagird Dual PNG Vərəqi (`VisualCharts`)**: Tarixçədə seçilmiş 2–8 misaldan şagird üçün sual və müəllim üçün addımlı cavab vərəqi ixracı.

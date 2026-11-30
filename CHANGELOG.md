@@ -7,7 +7,7 @@ Format [Keep a Changelog](https://keepachangelog.com/az/1.0.0/) standartına və
 
 ---
 
-## [Mobile v1.7.3] - 2026-11-30 — "Polynomial Factoring, Scientific Unit Converter, Dual Worksheets & Discovery Dots"
+## [Mobile v1.7.4] - 2026-11-30 — "Polynomial Factoring, Scientific Unit Converter, Dual Worksheets & Discovery Dots"
 
 ### 🧮 Çoxhədlilərin Vuruqlara Ayrılması & Elmi Vahid Çeviricisi (`js/math-core.js`, `js/step-solver.js`)
 - **Çoxhədlilərin Vuruqlara Ayrılması**: Kvadrat üçhədli $ax^2 + bx + c$, müxtəsər vurma düsturları $a^2 - b^2$, $a^3 \pm b^3$ və ortaq vuruğun mötərizə xaricinə çıxarılması dəstəkləndi; `StepSolver.solveFactorization` ilə addım-addım həll təmin edildi.
@@ -24,7 +24,7 @@ Format [Keep a Changelog](https://keepachangelog.com/az/1.0.0/) standartına və
 ### 📱 Mobil Qabıq, Menyu və Kəşf Nöqtələri (`index.html`, `style.css`, `app.js`, `js/i18n.js`)
 - **Yeni Bölmələr və Keçidlər**: Yan menyuya `Vahid Çeviricisi` bölməsi, `Cəbr` bölməsinə `Vuruqlara Ayırma` alt-tabı, `Tarixçə` panelinə `Dual Vərəq Paylaş` düyməsi əlavə edildi.
 - **Kəşf Nöqtələri (`Discovery Dots`)**: Yeni bölmələrin üzərində istifadəçi toxunduqda sönən rəngli indikatorlar tətbiq olundu (`localStorage` ilə saxlanılır).
-- **İkidilli Bütövlük**: Hər bir yeni element üçün `az` və `en` dillərində 58 yeni açar `js/i18n.js`-ə əlavə edildi (`versionCode 11`).
+- **İkidilli Bütövlük**: Hər bir yeni element üçün `az` və `en` dillərində 58 yeni açar `js/i18n.js`-ə əlavə edildi (`versionCode 12`).
 
 ---
 
