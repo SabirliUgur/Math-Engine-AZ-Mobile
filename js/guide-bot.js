@@ -37,6 +37,9 @@
     function getEditor() {
         return depVisualMathEditor || (typeof window !== 'undefined' ? window.VisualMathEditor : null);
     }
+    function getStepSolver() {
+        return depStepSolver || (typeof window !== 'undefined' ? window.StepSolver : null);
+    }
     function getI18n() {
         return depI18n || (typeof window !== 'undefined' ? window.I18n : null);
     }
@@ -341,73 +344,51 @@
                 formula: 'A + B  ·  A − B  ·  A × B  ·  |A|',
                 desc: 'Addition, subtraction, multiplication, and determinant calculation for 2×2 and 3×3 matrices.'
             }
+        },
+        {
+            id: 'factorization',
+            tab: 'algebra',
+            subtab: 'factorization',
+            keywords: ['vuruq', 'vuruqlara ayırma', 'vuruqlara ayır', 'çoxhədli', 'müxtəsər vurma', 'ortaq vuruq', 'kvadrat üçhədli', 'qruplaşdırma', 'factor', 'factorize', 'factorization', 'polynomial', 'grouping'],
+            az: {
+                title: 'Çoxhədlilərin Vuruqlara Ayrılması',
+                formula: 'a²−b² = (a−b)(a+b)  ·  a³±b³  ·  ax²+bx+c',
+                desc: 'Cəbr bölməsində ortaq vuruğu çıxarma, kvadratlar fərqi, kublar cəmi/fərqi, kvadrat üçhədli və qruplaşdırma üsulları ilə addım-addım vuruqlara ayırın.'
+            },
+            en: {
+                title: 'Polynomial Factorization',
+                formula: 'a²−b² = (a−b)(a+b)  ·  a³±b³  ·  ax²+bx+c',
+                desc: 'Factor polynomials step-by-step in Algebra using common factor extraction, algebraic identities (a²−b², a³±b³), quadratic trinomials, and grouping.'
+            }
+        },
+        {
+            id: 'unitconverter',
+            tab: 'converter',
+            keywords: ['vahid', 'çevirici', 'vahid çeviricisi', 'ölçü', 'dms', 'radian', 'grad', 'uzunluq', 'sahə', 'həcm', 'kütlə', 'sürət', 'enerji', 'təzyiq', 'unit', 'converter', 'convert', 'length', 'area', 'volume', 'mass', 'speed', 'energy', 'pressure'],
+            az: {
+                title: 'Elmi Vahid Çeviricisi',
+                formula: '180° = π rad = 200 grad  ·  D° M′ S″  ·  SI Vahidlər',
+                desc: 'Bucaq (DEG, RAD, GRAD, DMS), Uzunluq, Sahə, Həcm, Kütlə, Sürət, Enerji və Təzyiq vahidləri arasında addım-addım elmi çevirmələr aparın.'
+            },
+            en: {
+                title: 'Scientific Unit Converter',
+                formula: '180° = π rad = 200 grad  ·  D° M′ S″  ·  SI Units',
+                desc: 'Convert seamlessly with step-by-step ratios across Angle (DEG, RAD, GRAD, DMS), Length, Area, Volume, Mass, Speed, Energy, and Pressure.'
+            }
         }
     ];
 
     const CONTEXT_CHIPS = {
-        calculator: ['fractions', 'radicals', 'limit'],
+        calculator: ['fractions', 'radicals', 'unitconverter'],
         geometry: ['polygons', 'solids', 'triangles'],
-        algebra: ['quadratic', 'complex', 'inequality', 'gp'],
+        algebra: ['quadratic', 'factorization', 'complex', 'inequality'],
         analysis: ['limit', 'derivative', 'integral'],
         graphing: ['graph', 'coordinate', 'vectors'],
         statistics: ['statistics', 'numbertheory', 'matrix'],
-        formulas: ['quadratic', 'triangles', 'limit'],
-        settings: ['fractions', 'graph', 'statistics']
+        converter: ['unitconverter', 'fractions', 'radicals'],
+        formulas: ['quadratic', 'factorization', 'limit'],
+        settings: ['unitconverter', 'factorization', 'graph']
     };
-
-    // v1.6.0-Aware Interactive Interface Tour
-    const TOUR_STEPS = [
-        {
-            target: '#calcButtons',
-            tab: 'calculator',
-            az: {
-                title: '1. Vizual Redaktor & Slide-to-Select',
-                desc: 'Ekranı üfüqi sürüşdürərək yuvalar arasında keçid edin. □/□ (qarışıq kəsr) və √ (∛, ⁿ√□) düymələrini basılı saxlayıb sürüşdürərək seçin.'
-            },
-            en: {
-                title: '1. Visual Editor & Slide-to-Select',
-                desc: 'Swipe the display horizontally to navigate slots. Hold □/□ (mixed fraction) or √ (∛, ⁿ√□) and slide to select.'
-            }
-        },
-        {
-            target: '#rightWorkspaceCard',
-            tab: 'calculator',
-            ensureVisibleSteps: true,
-            az: {
-                title: '2. Kart Desti Həll Addımları & PNG Paylaşım',
-                desc: 'Hesablamadan sonra açılan 《 1 / N 》 kart desti ilə addımları vərəqləyin, Sokratik izah alın və "Paylaş" düyməsi ilə PNG şəkil paylaşın.'
-            },
-            en: {
-                title: '2. Card-Deck Solution Steps & PNG Share',
-                desc: 'Swipe or tap 《 1 / N 》 to browse conditional step cards, ask for Socratic insights, and export as a PNG via "Share".'
-            }
-        },
-        {
-            target: '#sec-graphing .workspace-card',
-            tab: 'graphing',
-            subtab: 'functions',
-            az: {
-                title: '3. Qrafik Mühərriki (POI & Tam Ekran)',
-                desc: 'Qrafik bölməsində f₁(x), f₂(x) əyrisini qurun, 60fps parametr slayderlərini tənzimləyin, POI nöqtələrinə yapışın və tam ekran rejimindən yararlanın.'
-            },
-            en: {
-                title: '3. Graphing Hub (POI & Fullscreen)',
-                desc: 'Plot multiple functions, tune 60fps parameter sliders, snap within 24px to POIs, and switch to fullscreen canvas.'
-            }
-        },
-        {
-            target: '#sec-formulas',
-            tab: 'formulas',
-            az: {
-                title: '4. Düsturlar Mərkəzi & Bələdçi 3.0',
-                desc: 'Düsturlar bölməsindən hazır AST şablonlarını kalkulyatora ötürün, "Bələdçidə izah et" düyməsi və Bələdçi 3.0 ilə addımları araşdırın.'
-            },
-            en: {
-                title: '4. Formula Hub & GuideBot 3.0',
-                desc: 'Inject AST templates from Formulas directly into the Calculator, and tap "Explain in Guide" or ask GuideBot 3.0 anytime.'
-            }
-        }
-    ];
 
     function getActiveLang(explicitLang) {
         if (explicitLang === 'az' || explicitLang === 'en') return explicitLang;
@@ -416,6 +397,15 @@
             return i18n.getLanguage();
         }
         return 'az';
+    }
+
+    function tr(key, azText, enText, explicitLang = null) {
+        const l = getActiveLang(explicitLang);
+        const i18n = getI18n();
+        if (i18n && i18n.TRANSLATIONS && i18n.TRANSLATIONS[l] && i18n.TRANSLATIONS[l][key]) {
+            return i18n.TRANSLATIONS[l][key];
+        }
+        return l === 'en' ? enText : azText;
     }
 
     function getActiveTabId() {
@@ -461,6 +451,60 @@
         return String(numStr || '').split('').map(ch => map[ch] || ch).join('');
     }
 
+    function fromSuperscript(supStr) {
+        const map = {
+            '⁰': '0', '¹': '1', '²': '2', '³': '3', '⁴': '4',
+            '⁵': '5', '⁶': '6', '⁷': '7', '⁸': '8', '⁹': '9',
+            '⁻': '-', '⁺': '+', 'ⁿ': 'n', 'ˣ': 'x'
+        };
+        return String(supStr || '').split('').map(ch => map[ch] || ch).join('');
+    }
+
+    function replaceBalancedCall(input, fnRegex, formatter) {
+        let str = String(input || '');
+        let out = '';
+        let cursor = 0;
+        fnRegex.lastIndex = 0;
+        let match;
+        while ((match = fnRegex.exec(str)) !== null) {
+            const matchStart = match.index;
+            if (matchStart < cursor) continue;
+            const openParenIdx = str.indexOf('(', matchStart);
+            if (openParenIdx === -1) continue;
+            let depth = 1;
+            let i = openParenIdx + 1;
+            while (i < str.length && depth > 0) {
+                if (str[i] === '(') depth++;
+                else if (str[i] === ')') depth--;
+                i++;
+            }
+            if (depth !== 0) continue;
+            out += str.slice(cursor, matchStart);
+            const inner = str.slice(openParenIdx + 1, i - 1);
+            out += formatter(inner, match);
+            cursor = i;
+            fnRegex.lastIndex = cursor;
+        }
+        out += str.slice(cursor);
+        return out;
+    }
+
+    function splitTopLevelComma(str) {
+        const parts = [];
+        let depth = 0;
+        let start = 0;
+        for (let i = 0; i < str.length; i++) {
+            if (str[i] === '(') depth++;
+            else if (str[i] === ')') depth = Math.max(0, depth - 1);
+            else if (str[i] === ',' && depth === 0) {
+                parts.push(str.slice(start, i));
+                start = i + 1;
+            }
+        }
+        parts.push(str.slice(start));
+        return parts;
+    }
+
     function formatHumanMath(expr) {
         if (!expr) return '';
         let s = String(expr);
@@ -471,18 +515,38 @@
             return /[+*\/×÷^]/.test(t) || /(?!^)[-]/.test(t);
         }
 
-        // Replace internal nthRoot(x, n) / nthroot(x, n) with crisp ⁿ√x notation
-        s = s.replace(/\bnth\s*root\s*\(\s*([^,]+?)\s*,\s*([^)]+?)\s*\)/gi, (m, radicand, n) => {
-            const cleanRad = radicand.trim();
-            const cleanN = n.trim();
-            const radStr = /^[a-zA-Z0-9.]+$/.test(cleanRad) ? cleanRad : `(${cleanRad})`;
+        // Convert VisualMathEditor serialized mixed fractions ((W) + ((N)/(D))) -> W N/D
+        s = s.replace(
+            /\(\s*\(\s*([0-9]+(?:\.[0-9]+)?)\s*\)\s*\+\s*\(\s*\(\s*([0-9]+(?:\.[0-9]+)?)\s*\)\s*\/\s*\(\s*([0-9]+(?:\.[0-9]+)?)\s*\)\s*\)\s*\)/g,
+            '$1 $2/$3'
+        );
+
+        // Replace internal nthRoot(x, n), sqrt(x), cbrt(x), abs(x) — supports nested parentheses
+        s = replaceBalancedCall(s, /\bnth\s*root\s*\(/gi, (inner) => {
+            const args = splitTopLevelComma(inner);
+            if (args.length < 2) return `nthRoot(${inner})`;
+            const cleanRad = formatHumanMath(args[0].trim());
+            const cleanN = formatHumanMath(args.slice(1).join(',').trim());
+            const radStr = /^[a-zA-Z0-9.π]+$/.test(cleanRad) ? cleanRad : `(${cleanRad})`;
             if (cleanN === '2') return `√${radStr}`;
             if (cleanN === '3') return `∛${radStr}`;
             return `${toSuperscript(cleanN)}√${radStr}`;
         });
-        s = s.replace(/\bsqrt\s*\(([^()]+)\)/gi, (m, inner) => /^[a-zA-Z0-9.]+$/.test(inner.trim()) ? `√${inner.trim()}` : `√(${inner.trim()})`);
-        s = s.replace(/\bcbrt\s*\(([^()]+)\)/gi, (m, inner) => /^[a-zA-Z0-9.]+$/.test(inner.trim()) ? `∛${inner.trim()}` : `∛(${inner.trim()})`);
-        s = s.replace(/\babs\s*\(([^()]+)\)/gi, (m, inner) => `|${inner.trim()}|`);
+        s = replaceBalancedCall(s, /\bsqrt\s*\(/gi, (inner) => {
+            const clean = formatHumanMath(inner.trim());
+            return /^[a-zA-Z0-9.π]+$/.test(clean) ? `√${clean}` : `√(${clean})`;
+        });
+        s = replaceBalancedCall(s, /\bcbrt\s*\(/gi, (inner) => {
+            const clean = formatHumanMath(inner.trim());
+            return /^[a-zA-Z0-9.π]+$/.test(clean) ? `∛${clean}` : `∛(${clean})`;
+        });
+        s = replaceBalancedCall(s, /\babs\s*\(/gi, (inner) => {
+            const clean = formatHumanMath(inner.trim());
+            return `|${clean}|`;
+        });
+
+        // Clean VisualMathEditor serialized exponent parentheses: ^(2) -> ², ^(n) -> ⁿ
+        s = s.replace(/\^\(\s*(-?[0-9]+|[nx])\s*\)/g, (m, exp) => toSuperscript(exp));
 
         // Repeatedly strip serialized double & redundant fraction parentheses:
         // Preserves parentheses if numerator or denominator has complex operations (*, /, +, -)
@@ -507,16 +571,18 @@
                 return `${partA} / ${partB}`;
             });
             // (A) / B -> A / B
-            s = s.replace(/\(\s*([a-zA-Z0-9.√∛|]+)\s*\)\s*\/\s*([a-zA-Z0-9.√∛|]+)/g, '$1 / $2');
+            s = s.replace(/\(\s*([a-zA-Z0-9.√∛|π⁰¹²³⁴⁵⁶⁷⁸⁹⁻⁺ⁿˣ]+)\s*\)\s*\/\s*([a-zA-Z0-9.√∛|π⁰¹²³⁴⁵⁶⁷⁸⁹⁻⁺ⁿˣ]+)/g, '$1 / $2');
             // A / (B) -> A / B (only if B is simple without complex ops)
-            s = s.replace(/([a-zA-Z0-9.√∛|]+)\s*\/\s*\(\s*([^()]+?)\s*\)/g, (m, a, b) => {
+            s = s.replace(/([a-zA-Z0-9.√∛|π⁰¹²³⁴⁵⁶⁷⁸⁹⁻⁺ⁿˣ]+)\s*\/\s*\(\s*([^()]+?)\s*\)/g, (m, a, b) => {
                 const cleanB = b.trim();
                 return hasComplexMathOp(cleanB) ? `${a} / (${cleanB})` : `${a} / ${cleanB}`;
             });
+            // Strip redundant double parens around function args: sin((30)) -> sin(30)
+            s = s.replace(/\b(asin|acos|atan|sin|cos|tan|cot|log10|log|ln|exp)\(\s*\(([^()]+)\)\s*\)/gi, '$1($2)');
             // Standalone numbers in parens: (5) -> 5
             s = s.replace(/(^|[^a-zA-Z0-9_])\(\s*([0-9.]+)\s*\)/g, '$1$2');
             // Double parens ((A)) -> (A)
-            s = s.replace(/\(\s*\(([a-zA-Z0-9.√∛|]+)\)\s*\)/g, '($1)');
+            s = s.replace(/\(\s*\(([a-zA-Z0-9.√∛|π⁰¹²³⁴⁵⁶⁷⁸⁹⁻⁺ⁿˣ]+)\)\s*\)/g, '($1)');
         } while (s !== prev);
 
         // Strip outer parentheses if the entire expression is wrapped in (...)
@@ -540,6 +606,24 @@
     }
 
     /**
+     * Format the expression specifically for the Active Expression ("AKTİV İFADƏ") banner
+     * and user-facing chat bubbles so no raw operators/syntax (*, pi, log10, ^(n), ((...))) appear.
+     */
+    function formatContextBannerExpr(expr) {
+        if (!expr) return '';
+        let s = formatHumanMath(expr);
+        s = s
+            .replace(/(^|[^a-zA-Z_])pi(?![a-zA-Z_])/gi, '$1π')
+            .replace(/\blog10\s*\(/gi, 'log₁₀(')
+            .replace(/\blog2\s*\(/gi, 'log₂(')
+            .replace(/\s*\*\s*/g, ' × ')
+            .replace(/\^(-?[0-9]+|[nx])\b/g, (m, exp) => toSuperscript(exp))
+            .replace(/\s+/g, ' ')
+            .trim();
+        return s;
+    }
+
+    /**
      * Normalize shorthand/uppercase & Azerbaijani-keyboard math queries:
      * - sın30 -> sin(30), cosın60° -> cos(60°), arcsın(0.5) -> asin(0.5), loq100 -> log(100)
      * - SIN(30) -> sin(30), SQRT25 -> sqrt(25), sin30 -> sin(30), cos 60° -> cos(60°)
@@ -553,6 +637,11 @@
             .replace(/÷/g, '/')
             .replace(/−/g, '-')
             .replace(/π/g, 'pi')
+            .replace(/log₁₀/g, 'log10')
+            .replace(/([⁰¹²³⁴⁵⁶⁷⁸⁹]+)√\s*(\([^()]+\)|[a-zA-Z0-9.]+)/g, (m, deg, rad) => `nthRoot(${rad}, ${fromSuperscript(deg)})`)
+            .replace(/∛\s*(\([^()]+\)|[a-zA-Z0-9.]+)/g, 'cbrt($1)')
+            .replace(/√\s*(\([^()]+\)|[a-zA-Z0-9.]+)/g, 'sqrt($1)')
+            .replace(/([a-zA-Z0-9.)])([⁰¹²³⁴⁵⁶⁷⁸⁹⁻]+)/g, (m, base, sup) => `${base}^${fromSuperscript(sup)}`)
             .replace(/²/g, '^2')
             .replace(/³/g, '^3')
             .trim();
@@ -1486,6 +1575,339 @@
     }
 
     /* =====================================================================
+       D2. UNIT CONVERTER & POLYNOMIAL FACTORIZATION BRIDGES (v1.8.0)
+       ===================================================================== */
+    function resolveUnitAlias(rawToken, categoryHint = null) {
+        const mc = getMathCore();
+        if (!mc || typeof mc.findUnit !== 'function') return null;
+        let tok = String(rawToken || '')
+            .replace(/[?!.,]+$/g, '')
+            .replace(/²/g, '2')
+            .replace(/³/g, '3')
+            .trim();
+        if (!tok) return null;
+
+        const compoundMap = {
+            'kvadrat metr': 'm2', 'square meter': 'm2', 'square metre': 'm2',
+            'kvadrat santimetr': 'cm2', 'square centimeter': 'cm2', 'square centimetre': 'cm2',
+            'kvadrat kilometr': 'km2', 'square kilometer': 'km2', 'square kilometre': 'km2',
+            'kvadrat millimetr': 'mm2', 'square millimeter': 'mm2',
+            'kvadrat desimetr': 'dm2', 'square decimeter': 'dm2',
+            'kub metr': 'm3', 'cubic meter': 'm3', 'cubic metre': 'm3',
+            'kub santimetr': 'cm3', 'cubic centimeter': 'cm3', 'cubic centimetre': 'cm3',
+            'kub millimetr': 'mm3', 'cubic millimeter': 'mm3',
+            'kub kilometr': 'km3', 'cubic kilometer': 'km3',
+            'işıq sürəti': 'c', 'speed of light': 'c',
+            'dəniz mili': 'nmi', 'nautical mile': 'nmi', 'nautical miles': 'nmi',
+            'mil/saat': 'mph', 'mile/hour': 'mph', 'miles/hour': 'mph',
+            'km/saat': 'kmh', 'km/h': 'kmh',
+            'm/san': 'mps', 'm/s': 'mps',
+            'ft/s': 'fps', 'fl oz': 'fl_oz',
+            'mm civə sütunu': 'mmHg', 'millimeter of mercury': 'mmHg',
+            'maye unsiyası': 'fl_oz', 'fluid ounce': 'fl_oz',
+            'sentner': 'centner', 'kilovatt-saat': 'kWh', 'kilowatt-hour': 'kWh',
+            'vatt-saat': 'Wh', 'watt-hour': 'Wh'
+        };
+
+        const low = tok.toLowerCase();
+        if (compoundMap[low]) {
+            const mapped = mc.findUnit(compoundMap[low], categoryHint);
+            if (mapped) return mapped;
+        }
+
+        const direct = mc.findUnit(tok, categoryHint);
+        if (direct) return direct;
+
+        // Strip common Azerbaijani / English inflectional & question suffixes iteratively
+        let candidate = low
+            .replace(/(dir|dır|dur|dür)$/i, '')
+            .replace(/['’-](i|ı|u|ü|ə|a|ni|nı|nu|nü|yə|ya)$/i, '')
+            .trim();
+        if (candidate && candidate !== low) {
+            if (compoundMap[candidate]) {
+                const mapped = mc.findUnit(compoundMap[candidate], categoryHint);
+                if (mapped) return mapped;
+            }
+            const res1 = mc.findUnit(candidate, categoryHint);
+            if (res1) return res1;
+        }
+
+        const azInflections = ['ni', 'nı', 'nu', 'nü', 'yə', 'ya', 'dən', 'dan', 'də', 'da', 'ə', 'a', 'i', 'ı', 'u', 'ü'];
+        for (const suf of azInflections) {
+            if (candidate.length > suf.length + 1 && candidate.endsWith(suf)) {
+                const stripped = candidate.slice(0, -suf.length).trim();
+                if (compoundMap[stripped]) {
+                    const mapped = mc.findUnit(compoundMap[stripped], categoryHint);
+                    if (mapped) return mapped;
+                }
+                const found = mc.findUnit(stripped, categoryHint);
+                if (found) return found;
+            }
+        }
+        return null;
+    }
+
+    function parseUnitConversionQuery(rawQuery, lang = null) {
+        const mc = getMathCore();
+        if (!mc || typeof mc.convertUnit !== 'function' || typeof mc.findUnit !== 'function') return null;
+
+        const l = getActiveLang(lang);
+        const isEn = l === 'en';
+        let cleaned = normalizeDecimalCommas(String(rawQuery || ''))
+            .replace(/−/g, '-')
+            .replace(/[?!]+$/g, '')
+            .trim();
+        if (!cleaned) return null;
+
+        // Strip leading "convert" / "çevir" command if present
+        cleaned = cleaned.replace(/^(?:convert|çevir)\s+/i, '').trim();
+
+        let lhsRaw = '';
+        let rhsRaw = '';
+
+        // 1. Arrow / "to" / "in" / "into" / "="
+        const sepMatch = cleaned.match(/^(.+?)\s*(?:->|→|\bto\b|\bin\b|\binto\b|\bas\b|=)\s*\??\s*(.+?)$/i);
+        if (sepMatch) {
+            lhsRaw = sepMatch[1].trim();
+            rhsRaw = sepMatch[2].trim();
+        } else {
+            // 2. AZ: "<val> <from> neçə <to> [edir/olur]"
+            const azNeceMatch = cleaned.match(/^(.+?)\s+neçə\s+(.+?)(?:\s+(?:edir|olur))?$/i);
+            if (azNeceMatch) {
+                lhsRaw = azNeceMatch[1].trim();
+                rhsRaw = azNeceMatch[2].trim();
+            } else {
+                // 3. AZ: "<val> <from>-i <to>-ə çevir"
+                const azCevirMatch = cleaned.match(/^(.+?)\s+([^\s]+?)\s+çevir$/i);
+                if (azCevirMatch) {
+                    lhsRaw = azCevirMatch[1].trim();
+                    rhsRaw = azCevirMatch[2].trim();
+                }
+            }
+        }
+
+        if (!lhsRaw || !rhsRaw) return null;
+        // Skip algebraic equations with variables like "2x + 5 = 13" or "y = kx"
+        if (/(?:^|[\d\s])x\b/i.test(lhsRaw) && /=/.test(cleaned)) return null;
+
+        let valueInput = null;
+        let fromResolved = null;
+
+        // Check DMS source expression like "45° 30' 15\"" or "45d 30m 15s"
+        const dmsCheck = lhsRaw.match(/^([+-]?\d+(?:\.\d+)?\s*[°d]\s*\d+(?:\.\d+)?\s*[′'m](?:\s*\d+(?:\.\d+)?\s*[″"s])?)$/i);
+        if (dmsCheck) {
+            valueInput = dmsCheck[1].trim();
+            fromResolved = resolveUnitAlias('DMS', 'angle');
+        } else if (/°\s*$/.test(lhsRaw)) {
+            const numPart = lhsRaw.replace(/°\s*$/, '').trim();
+            if (/^[+-]?\d+(?:\.\d+)?$/.test(numPart)) {
+                valueInput = parseFloat(numPart);
+                fromResolved = resolveUnitAlias('DEG', 'angle');
+            }
+        }
+
+        if (!fromResolved) {
+            // Split LHS into numeric/pi expression + unit token
+            const lhsParts = lhsRaw
+                .replace(/π/g, 'pi')
+                .match(/^([+-]?(?:\d+(?:\.\d+)?(?:\s*[*/]\s*\d+(?:\.\d+)?)?|(?:\d+(?:\.\d+)?\s*\*?\s*)?pi(?:\s*\/\s*\d+(?:\.\d+)?)?))\s*[-']?\s*(.+)$/i);
+            if (!lhsParts) return null;
+
+            const valStr = lhsParts[1].trim();
+            const unitStr = lhsParts[2].trim();
+            fromResolved = resolveUnitAlias(unitStr);
+            if (!fromResolved) return null;
+
+            if (/pi/i.test(valStr)) {
+                try {
+                    const exprNorm = valStr.replace(/(\d)\s*pi/gi, '$1*pi');
+                    valueInput = mc.evaluate(exprNorm, { angleMode: 'RAD' });
+                } catch {
+                    return null;
+                }
+            } else if (/[*/]/.test(valStr)) {
+                try {
+                    valueInput = mc.evaluate(valStr, { angleMode: 'RAD' });
+                } catch {
+                    return null;
+                }
+            } else {
+                valueInput = parseFloat(valStr);
+            }
+        }
+
+        if (!fromResolved) return null;
+        if (typeof valueInput === 'number' && !isFinite(valueInput)) return null;
+
+        // Clean trailing "dir/dır/dur/dür" or target words on RHS
+        const rhsClean = rhsRaw.replace(/\s+(?:edir|olur)$/i, '').trim();
+        const toResolved = resolveUnitAlias(rhsClean, fromResolved.category.id);
+        if (!toResolved || toResolved.category.id !== fromResolved.category.id) return null;
+
+        const res = mc.convertUnit(valueInput, fromResolved.unit.id, toResolved.unit.id, fromResolved.category.id);
+        if (!res || !res.ok) return null;
+
+        const ss = getStepSolver();
+        const solved = (ss && typeof ss.solveUnitConversion === 'function')
+            ? ss.solveUnitConversion(valueInput, fromResolved.unit.id, toResolved.unit.id, fromResolved.category.id, l)
+            : null;
+
+        const fromDisplay = res.fromUnit === 'DMS' ? res.value : `${res.value} ${res.fromSymbol}`;
+        const toDisplay = res.toUnit === 'DMS' ? res.formattedResult : `${res.formattedResult} ${res.toSymbol}`;
+        const catName = isEn ? res.categoryEn : res.categoryAz;
+
+        const lines = [`${fromDisplay} = ${toDisplay}`];
+        if (res.angleSummary && res.angleSummary.piMultiple && res.toUnit === 'RAD') {
+            lines[0] += `  (${res.angleSummary.piMultiple} rad)`;
+        }
+        if (res.formula) {
+            lines.push(`${isEn ? 'Ratio' : 'Əmsal'}: ${res.formula}`);
+        }
+        if (solved && Array.isArray(solved.steps) && solved.steps.length > 0 && solved.steps[0].explanation) {
+            lines.push(solved.steps[0].explanation);
+        }
+
+        return {
+            intent: 'unit_conversion',
+            normalizedQuery: `${fromDisplay} -> ${res.toSymbol}`,
+            lang: l,
+            title: isEn ? `Unit Conversion (${catName})` : `Vahid Çevirməsi (${catName})`,
+            replyText: lines.join('\n'),
+            conversion: res,
+            actions: [
+                {
+                    type: 'openConverter',
+                    label: tr('guideOpenConverter', 'Vahid Çeviricisində Aç', 'Open in Unit Converter', l),
+                    payload: {
+                        tab: 'converter',
+                        category: res.category,
+                        fromUnit: res.fromUnit,
+                        toUnit: res.toUnit,
+                        value: res.fromUnit === 'DMS' ? res.value : res.numericValue
+                    }
+                }
+            ]
+        };
+    }
+
+    function parseFactorizationQuery(rawQuery, lang = null, opts = {}) {
+        const mc = getMathCore();
+        if (!mc) return null;
+
+        const l = getActiveLang(lang);
+        const isEn = l === 'en';
+        const raw = String(rawQuery || '').trim();
+        if (!raw) return null;
+
+        const normStr = normalizeDecimalCommas(raw)
+            .replace(/×/g, '*')
+            .replace(/−/g, '-')
+            .replace(/²/g, '^2')
+            .replace(/³/g, '^3')
+            .replace(/[?!]+$/g, '')
+            .trim();
+
+        // 1. Integer prime factorization (e.g. "24 sadə vuruqlara ayır", "prime factorize 60")
+        if (/(sadə\s*vuruq|prime\s*factor)/i.test(normStr) && typeof mc.primeFactorize === 'function') {
+            const ints = extractNumbers(normStr).map(n => Math.abs(Math.round(n))).filter(n => n >= 2);
+            if (ints.length >= 1 && !/[a-zA-Z]\s*\^|\bx\b|\by\b/.test(normStr)) {
+                const n = ints[0];
+                const factors = mc.primeFactorize(n);
+                if (Array.isArray(factors) && factors.length > 0) {
+                    const rhs = factors.map(f => f.power > 1 ? `${f.prime}${toSuperscript(String(f.power))}` : String(f.prime)).join(' × ');
+                    return {
+                        intent: 'factorization',
+                        normalizedQuery: String(n),
+                        lang: l,
+                        title: isEn ? 'Prime Factorization' : 'Sadə Vuruqlara Ayırma',
+                        replyText: `${n} = ${rhs}`,
+                        actions: [
+                            {
+                                type: 'fillModule',
+                                label: isEn ? 'Open in Number Theory' : 'Ədədlər Bölməsində Aç',
+                                payload: {
+                                    tab: 'statistics',
+                                    subtab: 'numbertheory',
+                                    inputs: { gcdLcmInput: String(n) },
+                                    solverFn: 'calcGcdLcm'
+                                }
+                            }
+                        ]
+                    };
+                }
+            }
+        }
+
+        // 2. Polynomial factorization (e.g. "vuruqlara ayır x^2 - 9", "factor x^2 - 5x + 6", or implicit degree >= 2 polynomial)
+        const hasFactorCmd = /(vuruq\w*\s*ay[ıi]r|vuruqlara\s*ayırma|factoriz|factor\s+out|\bfactor\b)/i.test(normStr);
+        const allowImplicit = Boolean(opts && opts.allowImplicitPolynomial)
+            && !/=/.test(normStr)
+            && /^[\s\d.+\-*^()xX]+$/.test(normStr)
+            && /[xX]\s*\^\s*[2-9]|[xX]\s*\*?\s*[xX]/.test(normStr);
+        if ((!hasFactorCmd && !allowImplicit) || typeof mc.factorPolynomial !== 'function') return null;
+
+        let expr = normStr
+            .replace(/\b(zəhmət\s+olmasa|please|çoxhədlisini|çoxhədlini|ifadəsini|polynomial|expression)\b/gi, ' ')
+            .replace(/\b(vuruqlara\s*ayırma|vuruqlara\s*ayır\w*|vuruqlarına\s*ayır\w*|factorization|factorize|factor\s+out|factor|of)\b/gi, ' ')
+            .replace(/^[\s:=-]+|[\s:=-]+$/g, '')
+            .replace(/\s+/g, ' ')
+            .trim();
+
+        if (!expr || !/[a-zA-Z]/.test(expr)) return null;
+
+        const res = mc.factorPolynomial(expr);
+        if (!res || !res.ok) return null;
+        if (!hasFactorCmd && (!res.degree || res.degree < 2)) return null;
+
+        const ss = getStepSolver();
+        const solved = (ss && typeof ss.solveFactorization === 'function')
+            ? ss.solveFactorization(expr, l)
+            : null;
+
+        const lines = [`${res.normalized} = ${res.factored}`];
+        if (res.irreducible) {
+            lines.push(isEn
+                ? 'This polynomial is irreducible over ℝ (cannot be factored further with real coefficients).'
+                : 'Bu çoxhədli həqiqi ədədlər çoxluğunda (ℝ) daha kiçik vuruqlara ayrılmır.');
+        } else if (solved && Array.isArray(solved.steps) && solved.steps.length > 0) {
+            const stepSummary = solved.steps
+                .slice(0, -1)
+                .map(s => `${s.title}: ${s.formula}`)
+                .join('\n');
+            if (stepSummary) lines.push(stepSummary);
+        }
+
+        return {
+            intent: 'factorization',
+            normalizedQuery: res.normalized,
+            lang: l,
+            title: tr('guideBotFactorTitle', 'Vuruqlara Ayırma', 'Polynomial Factorization', l),
+            replyText: lines.join('\n'),
+            factorization: res,
+            actions: [
+                {
+                    type: 'openFactorization',
+                    label: tr('guideOpenFactorization', 'Vuruqlara Ayırmada Aç', 'Open in Factorization', l),
+                    payload: {
+                        tab: 'algebra',
+                        subtab: 'factorization',
+                        expr: res.normalizedAscii || expr
+                    }
+                },
+                {
+                    type: 'relatedFormulas',
+                    isSecondaryChip: true,
+                    label: isEn ? 'Related Formulas' : 'Əlaqəli düsturlar',
+                    payload: {
+                        query: isEn ? 'algebra formulas' : 'cəbr düsturları',
+                        category: 'algebra'
+                    }
+                }
+            ]
+        };
+    }
+
+    /* =====================================================================
        E. CONTEXTUAL FOLLOW-UP CHIPS GENERATOR (v1.6.0)
        ===================================================================== */
     function getFollowUpChips(responseObj, lang = null) {
@@ -1495,7 +1917,21 @@
         const intent = r.intent || '';
         const textHint = `${r.normalizedQuery || ''} ${r.title || ''} ${r.replyText || ''}`.toLowerCase();
 
-        // 1. After angle mode explanation or conversion
+        // 1. After unit conversion
+        if (intent === 'unit_conversion' || /(vahid|çevir|unit|convert|dms|radian|grad|paskal|pascal|kpa|atm|joule|coul)/.test(textHint)) {
+            return isEn
+                ? ['5 km to m', '180 deg to rad', '45° 30\' 15" to deg']
+                : ['5 km neçə metrdir?', '180 deg -> rad', '45° 30\' 15" -> deg'];
+        }
+
+        // 1b. After polynomial factorization
+        if (intent === 'factorization' || /(vuruq|çoxhədli|factor|polynomial|grouping)/.test(textHint)) {
+            return isEn
+                ? ['factor x^2 - 9', 'factor x^3 + 8', 'factor x^2 - 5x + 6']
+                : ['vuruqlara ayır x² - 9', 'vuruqlara ayır x³ + 8', 'vuruqlara ayır x² - 5x + 6'];
+        }
+
+        // 1c. After angle mode explanation or conversion
         if (intent === 'angle_diagnostic' || intent === 'angle_info' || r.diagnostic) {
             return isEn
                 ? ['Difference between DEG and RAD?', 'What is sin(30°)?', 'How many degrees is π radians?']
@@ -1645,6 +2081,18 @@
             });
         }
 
+        // 1C. Scientific & Angle Unit Conversion ("5 km neçə metrdir?", "180 deg to rad", "45° 30' 15\" to deg")
+        const unitRes = parseUnitConversionQuery(rawQuery, lang);
+        if (unitRes) {
+            return finalize(unitRes);
+        }
+
+        // 1D. Polynomial & Integer Prime Factorization ("vuruqlara ayır x^2 - 9", "factor x^2 - 5x + 6")
+        const factorRes = parseFactorizationQuery(rawQuery, lang);
+        if (factorRes) {
+            return finalize(factorRes);
+        }
+
         // 2A. Function (y = kx, y = x³) vs. Multi-Variable Equation (a + b = 7, 2x + 3y = 12) Classifier
         const clsRes = classifyFunctionOrEquation(rawQuery, lang);
         if (clsRes) {
@@ -1742,6 +2190,12 @@
             });
         }
 
+        // 3C. Implicit Degree >= 2 Polynomial Factorization (e.g. "x^3 + 8", "x^2 - 9")
+        const implicitFactorRes = parseFactorizationQuery(rawQuery, lang, { allowImplicitPolynomial: true });
+        if (implicitFactorRes) {
+            return finalize(implicitFactorRes);
+        }
+
         // 4. Direct Math Evaluation (PRIORITIZED before keyword/FormulaHub lookup!)
         // Handles: sın30, sin30, SIN(30), sin30°, cos(60°) hesabla, 7,2/5?, sqrt25, nthRoot(24, 5)
         const rawCandidate = norm.exprReady;
@@ -1817,7 +2271,7 @@
                             intent: 'arithmetic',
                             normalizedQuery: evalCandidate,
                             lang,
-                            title: isEn ? 'Result' : 'Nəticə',
+                            title: tr('guideBotResultTitle', 'Nəticə', 'Result', lang),
                             result: val,
                             fraction: fracObj,
                             diagnostic: diag,
@@ -1903,8 +2357,8 @@
             lang,
             title: isEn ? 'No exact match found' : 'Uyğun nəticə tapılmadı',
             replyText: isEn
-                ? 'Try an expression (e.g. "sin30°", "7,2/5?"), an equation ("x^2 - 5x + 6 = 0"), a word problem ("cone radius 4 height 9"), or "trigonometric formulas".'
-                : 'Misal ("sin30°", "7,2/5?"), tənlik ("x^2 - 5x + 6 = 0"), mətn məsələsi ("tərəfləri 3, 4, 5 olan üçbucaq") və ya "triqonometrik düsturlar" yazın.',
+                ? 'Try an expression (e.g. "sin30°", "7,2/5?"), unit conversion ("5 km to m"), factorization ("factor x^2 - 9"), an equation ("x^2 - 5x + 6 = 0"), or "trigonometric formulas".'
+                : 'Misal ("sin30°", "7,2/5?"), vahid çevirməsi ("5 km neçə metrdir?"), vuruqlara ayırma ("vuruqlara ayır x^2 - 9"), tənlik ("x^2 - 5x + 6 = 0") və ya "triqonometrik düsturlar" yazın.',
             actions: []
         });
     }
@@ -1965,6 +2419,22 @@
                 body: isEn
                     ? `In "A + B%", B% means B percent of the base A (A × B / 100), so 100 + 20% adds 20 to get 120. When isolated like (20%), it evaluates simply as 0.2.`
                     : `"A + B%" yazılışında B% əsas A ədədinin B faizi deməkdir (A × B / 100), məsələn 100 + 20% = 120. Tək (20%) yazıldıqda isə sadəcə 0.2 kimi hesablanır.`
+            };
+        }
+        if (/vuruq|kvadratlar fərqi|kublar|qruplaşdırma|tam kvadrat|factor|common factor|difference of squares|cubes|grouping|irreducible/.test(low)) {
+            return {
+                title: isEn ? 'Why factor polynomials step by step?' : 'Niyə çoxhədlini mərhələli vuruqlara ayırırıq?',
+                body: isEn
+                    ? `Always extract the Greatest Common Factor (GCF) first so the remaining polynomial has smaller coefficients and lower degree. Then check algebraic identities (a²−b², a³±b³), quadratic trinomials, or 4-term grouping.`
+                    : `Əvvəlcə ortaq vuruğu mötərizə xaricinə çıxarmaq əmsalları kiçildir və gizli müxtəsər vurma düsturlarını (a²−b², a³±b³) görməyi asanlaşdırır. Sonra kvadrat üçhədli və ya qruplaşdırma tətbiq olunur.`
+            };
+        }
+        if (/çevirmə|dms|onluq dərəcə|dərəcədən|conversion|decimal degrees|d° m′ s″/.test(low)) {
+            return {
+                title: isEn ? 'How does SI / angle unit conversion work?' : 'Vahid və bucaq çevirməsi necə işləyir?',
+                body: isEn
+                    ? `Every category converts through an exact SI or degree base unit (e.g. meters, kilograms, degrees): multiply by the source factor to reach the base unit, then divide by the target factor. For DMS, 1° = 60′ = 3600″.`
+                    : `Hər kateqoriyada vahidlər baza vahidi (metr, kiloqram, dərəcə) üzərindən çevrilir: əvvəlcə mənbə əmsalına vurub baza qiyməti tapılır, sonra hədəf vahidin əmsalına bölünür. DMS üçün 1° = 60′ = 3600″ qəbul edilir.`
             };
         }
 
@@ -2040,7 +2510,6 @@
 
     let isOpen = false;
     let selectedTopicId = null;
-    let tourIndex = -1;
     let chatMessages = [];
     let suppressNextTriggerClick = false;
     let activeContextExpr = '';
@@ -2126,24 +2595,47 @@
         }
     }
 
-    function clearTourHighlight() {
-        if (typeof document === 'undefined') return;
-        document.querySelectorAll('.guide-tour-highlight').forEach(el => {
-            el.classList.remove('guide-tour-highlight');
-        });
+    function resolveTabElement(tabId) {
+        if (typeof document === 'undefined') return { tabId, btn: null };
+        const candidates = tabId === 'converter'
+            ? ['converter', 'unit-converter', 'unitconverter', 'units']
+            : [tabId];
+        for (const id of candidates) {
+            const btn = document.querySelector(`.tab-btn[data-tab="${id}"]`);
+            if (btn) return { tabId: id, btn };
+        }
+        return { tabId, btn: null };
+    }
+
+    function resolveSubtabElement(sec, subtabId) {
+        if (!sec || !subtabId) return null;
+        const candidates = subtabId === 'factorization'
+            ? ['factorization', 'factor', 'polyfactor']
+            : [subtabId];
+        for (const id of candidates) {
+            const btn = sec.querySelector(`.sub-tab[data-subtab="${id}"]`);
+            if (btn) return btn;
+        }
+        return null;
     }
 
     function navigateTo(tabId, subtabId) {
+        const resolved = resolveTabElement(tabId);
+        const targetTab = resolved.tabId;
         if (typeof window !== 'undefined' && typeof window.navigateToModule === 'function') {
-            window.navigateToModule(tabId, subtabId);
+            window.navigateToModule(targetTab, subtabId);
+            if (subtabId && typeof document !== 'undefined') {
+                const sec = document.getElementById(`sec-${targetTab}`);
+                const subBtn = resolveSubtabElement(sec, subtabId);
+                if (subBtn && !subBtn.classList.contains('active')) subBtn.click();
+            }
             return;
         }
         if (typeof document === 'undefined') return;
-        const tabBtn = document.querySelector(`.tab-btn[data-tab="${tabId}"]`);
-        if (tabBtn) tabBtn.click();
+        if (resolved.btn) resolved.btn.click();
         if (subtabId) {
-            const sec = document.getElementById(`sec-${tabId}`);
-            const subBtn = sec ? sec.querySelector(`.sub-tab[data-subtab="${subtabId}"]`) : null;
+            const sec = document.getElementById(`sec-${targetTab}`);
+            const subBtn = resolveSubtabElement(sec, subtabId);
             if (subBtn) subBtn.click();
         }
     }
@@ -2225,6 +2717,78 @@
                 if (qc) qc.value = String(payload.c ?? '');
                 if (typeof window !== 'undefined' && typeof window.solveQuadratic === 'function') {
                     window.solveQuadratic();
+                }
+            }
+            return true;
+        }
+
+        if (action.type === 'openFactorization') {
+            navigateTo(payload.tab || 'algebra', payload.subtab || 'factorization');
+            if (typeof document !== 'undefined' && payload.expr) {
+                const inputIds = ['factorExprInput', 'factorInput', 'polyFactorInput', 'algebraFactorInput'];
+                for (const id of inputIds) {
+                    const el = document.getElementById(id);
+                    if (el) {
+                        el.value = String(payload.expr);
+                        if (typeof el.dispatchEvent === 'function') {
+                            el.dispatchEvent(new Event('input', { bubbles: true }));
+                        }
+                        break;
+                    }
+                }
+                if (typeof window !== 'undefined') {
+                    const fnNames = ['solveFactorizationUI', 'calcFactorization', 'solvePolyFactor', 'runFactorization'];
+                    for (const fn of fnNames) {
+                        if (typeof window[fn] === 'function') {
+                            window[fn](payload.expr);
+                            break;
+                        }
+                    }
+                }
+            }
+            return true;
+        }
+
+        if (action.type === 'openConverter') {
+            navigateTo(payload.tab || 'converter');
+            if (typeof window !== 'undefined' && typeof window.applyUnitConversionFromGuide === 'function') {
+                window.applyUnitConversionFromGuide(payload);
+                return true;
+            }
+            if (typeof document !== 'undefined') {
+                const catIds = ['unitCategory', 'unitCatSelect', 'converterCategory'];
+                const fromIds = ['unitFrom', 'unitFromSelect', 'converterFrom'];
+                const toIds = ['unitTo', 'unitToSelect', 'converterTo'];
+                const valIds = ['unitInput', 'unitValueInput', 'converterInput', 'unitValue'];
+
+                const setFirst = (ids, val, evtType = 'change') => {
+                    if (val === undefined || val === null) return;
+                    for (const id of ids) {
+                        const el = document.getElementById(id);
+                        if (el) {
+                            el.value = String(val);
+                            if (typeof el.dispatchEvent === 'function') {
+                                el.dispatchEvent(new Event(evtType, { bubbles: true }));
+                            }
+                            return el;
+                        }
+                    }
+                    return null;
+                };
+
+                setFirst(catIds, payload.category, 'change');
+                setFirst(fromIds, payload.fromUnit, 'change');
+                setFirst(toIds, payload.toUnit, 'change');
+                setFirst(valIds, payload.value, 'input');
+
+                if (typeof window !== 'undefined') {
+                    const fnNames = ['convertUnitsUI', 'calcUnitConversion', 'updateUnitConversion', 'runUnitConversion'];
+                    for (const fn of fnNames) {
+                        if (typeof window[fn] === 'function') {
+                            window[fn]();
+                            break;
+                        }
+                    }
                 }
             }
             return true;
@@ -2312,10 +2876,7 @@
             miniSettings.classList.add('hidden');
         }
         if (trigger) trigger.setAttribute('aria-expanded', isOpen ? 'true' : 'false');
-        if (!isOpen) {
-            tourIndex = -1;
-            clearTourHighlight();
-        } else {
+        if (isOpen) {
             renderPopover();
         }
     }
@@ -2329,16 +2890,15 @@
             chatMessages = chatMessages.slice(-MAX_CHAT_HISTORY);
         }
         saveChatHistory(chatMessages);
-        tourIndex = -1;
-        clearTourHighlight();
         openPopover(true);
     }
 
-    function submitQuery(rawText) {
+    function submitQuery(rawText, displayText = null) {
         const q = String(rawText || '').trim();
         if (!q) return null;
         const res = processQuery(q, { angleMode: getCurrentAngleMode(), lang: getActiveLang() });
-        pushUserAndBotTurn(q, res);
+        const bubbleText = displayText ? String(displayText).trim() : q;
+        pushUserAndBotTurn(bubbleText, res);
         return res;
     }
 
@@ -2412,9 +2972,13 @@
               </div>`
             : '';
 
+        const normalizedTitle = (!isEn && r.title === 'Notice')
+            ? tr('guideBotResultTitle', 'Nəticə', 'Result', r.lang || 'az')
+            : (r.title || (isEn ? 'GuideBot 3.0' : 'Bələdçi 3.0'));
+
         return `
             <div class="guide-msg guide-msg-bot">
-                <div class="guide-topic-title">${esc(r.title || 'GuideBot 3.0')}</div>
+                <div class="guide-topic-title">${esc(normalizedTitle)}</div>
                 <p class="guide-topic-desc" style="white-space: pre-line;">${esc(r.replyText || '')}</p>
                 ${extraHtml}
                 ${actionsHtml}
@@ -2438,32 +3002,15 @@
         const chipsEl = document.getElementById('guideBotChips');
         const bodyEl = document.getElementById('guideBotBody');
 
-        if (titleEl) titleEl.textContent = isEn ? 'GuideBot 3.0' : 'Bələdçi 3.0';
-        if (tourBtn) tourBtn.textContent = isEn ? 'Quick Tour' : 'İnterfeys turu';
+        if (titleEl) titleEl.textContent = tr('guideBotTitle', 'Bələdçi 3.0', 'GuideBot 3.0', lang);
+        if (tourBtn) tourBtn.classList.add('hidden');
         if (inputEl) {
-            inputEl.placeholder = isEn
-                ? 'Ask a question or math (e.g. sin30°)...'
-                : 'Sual və ya misal yazın (məs: sin30°)...';
-        }
-
-        if (tourIndex >= 0 && tourIndex < TOUR_STEPS.length) {
-            const step = TOUR_STEPS[tourIndex];
-            const loc = step[lang];
-            if (chipsEl) chipsEl.innerHTML = '';
-            if (bodyEl) {
-                bodyEl.innerHTML = `
-                    <div class="guide-topic-card">
-                        <div class="guide-topic-title">${esc(loc.title)}</div>
-                        <p class="guide-topic-desc">${esc(loc.desc)}</p>
-                        <div class="guide-tour-controls">
-                            <button type="button" class="guide-nav-btn" data-tour-action="prev" ${tourIndex === 0 ? 'disabled' : ''}>${isEn ? 'Back' : 'Geri'}</button>
-                            <span class="guide-tour-step">${tourIndex + 1} / ${TOUR_STEPS.length}</span>
-                            <button type="button" class="guide-nav-btn is-primary" data-tour-action="next">${tourIndex === TOUR_STEPS.length - 1 ? (isEn ? 'Finish' : 'Bitir') : (isEn ? 'Next' : 'Növbəti')}</button>
-                        </div>
-                    </div>
-                `;
-            }
-            return;
+            inputEl.placeholder = tr(
+                'guideBotSearchPlaceholder',
+                'Sual və ya misal yazın (məs: sin30°)...',
+                'Ask a question or math (e.g. sin30°)...',
+                lang
+            );
         }
 
         const chips = getQuickChips(activeTab, lang);
@@ -2473,13 +3020,15 @@
             ).join('');
         }
 
-        const contextBannerHtml = activeContextExpr ? `
+        const bannerExpr = formatContextBannerExpr(activeContextExpr);
+        const bannerResult = activeContextResult ? formatHumanMath(activeContextResult) : '';
+        const contextBannerHtml = bannerExpr ? `
             <div id="guideBotContextBanner" class="guide-context-banner">
                 <div class="guide-context-info">
-                    <span class="guide-context-badge">${isEn ? 'Active Expression' : 'Aktiv İfadə'}</span>
-                    <span class="guide-context-expr">${esc(formatHumanMath(activeContextExpr))}${activeContextResult ? ` = ${esc(activeContextResult)}` : ''}</span>
+                    <span class="guide-context-badge">${esc(tr('guideActiveExpression', 'Aktiv İfadə', 'Active Expression', lang))}</span>
+                    <span class="guide-context-expr">${esc(bannerExpr)}${bannerResult ? ` = ${esc(bannerResult)}` : ''}</span>
                 </div>
-                <button type="button" class="guide-context-btn" id="guideContextExplainBtn">${isEn ? 'Explain in Guide' : 'Bələdçidə izah et'}</button>
+                <button type="button" class="guide-context-btn" id="guideContextExplainBtn">${esc(tr('socraticExplainBtn', 'Bələdçidə izah et', 'Explain in Guide', lang))}</button>
             </div>
         ` : '';
 
@@ -2492,11 +3041,11 @@
                 const welcomeCard = `
                     <div class="guide-msg guide-msg-bot">
                         <div class="guide-topic-title">${isEn ? '100% Offline Math Assistant' : '100% Oflayn Riyazi Köməkçi'}</div>
-                        <p class="guide-topic-desc">${isEn ? 'Try "sın30", "555", "y = kx", "a + b = 7", or "trigonometric formulas".' : '"sın30", "555", "y = kx", "a + b = 7" və ya "triqonometrik düsturlar" yazın.'}</p>
+                        <p class="guide-topic-desc">${isEn ? 'Try "sin30°", "factor x² - 5x + 6", "100 km/h to m/s", or "trigonometric formulas".' : '"sin30°", "vuruqlara ayır x² - 5x + 6", "5 km neçə metrdir" və ya "triqonometrik düsturlar" yazın.'}</p>
                         <div class="guide-followup-chips">
                             <button type="button" class="guide-followup-chip" data-followup-query="sin30°">sin30°</button>
-                            <button type="button" class="guide-followup-chip" data-followup-query="y = kx">y = kx</button>
-                            <button type="button" class="guide-followup-chip" data-followup-query="${isEn ? 'trigonometric formulas' : 'triqonometrik düsturlar'}">${isEn ? 'Trig Formulas' : 'Triq. Düsturlar'}</button>
+                            <button type="button" class="guide-followup-chip" data-followup-query="${isEn ? 'factor x^2 - 5x + 6' : 'vuruqlara ayır x^2 - 5x + 6'}">${isEn ? 'Factor x² - 5x + 6' : 'Vuruqlara ayır'}</button>
+                            <button type="button" class="guide-followup-chip" data-followup-query="${isEn ? '100 km/h to m/s' : '100 km/saat neçə m/s'}">${isEn ? '100 km/h → m/s' : '100 km/saat → m/s'}</button>
                         </div>
                     </div>
                 `;
@@ -2513,42 +3062,6 @@
                 bodyEl.innerHTML = contextBannerHtml + welcomeCard + topicCard;
             }
         }
-    }
-
-    function applyTourStep(idx) {
-        clearTourHighlight();
-        tourIndex = idx;
-        if (tourIndex < 0 || tourIndex >= TOUR_STEPS.length) {
-            tourIndex = -1;
-            renderPopover();
-            return;
-        }
-        const step = TOUR_STEPS[tourIndex];
-        renderPopover();
-        navigateTo(step.tab, step.subtab);
-
-        // Conditional Həll Addımları auto-demo when Tour highlights Step 2
-        if (step.ensureVisibleSteps && typeof document !== 'undefined') {
-            const rightCard = document.getElementById('rightWorkspaceCard');
-            const isHidden = rightCard && rightCard.classList.contains('hidden');
-            const ed = getEditor();
-            if ((isHidden || (ed && typeof ed.isEmpty === 'function' && ed.isEmpty())) && ed && typeof ed.setExpression === 'function') {
-                ed.setExpression('5 * 5 1/2');
-                if (typeof window !== 'undefined' && typeof window.evaluateCalc === 'function') {
-                    window.evaluateCalc();
-                }
-            }
-        }
-
-        setTimeout(() => {
-            const el = document.querySelector(step.target);
-            if (el) {
-                el.classList.add('guide-tour-highlight');
-                if (typeof el.scrollIntoView === 'function') {
-                    el.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
-                }
-            }
-        }, 90);
     }
 
     /* =====================================================================
@@ -2768,8 +3281,6 @@
             if (container) container.classList.toggle('hidden', !isEnabled);
             if (!isEnabled) {
                 isOpen = false;
-                tourIndex = -1;
-                clearTourHighlight();
                 if (backdrop) backdrop.classList.add('hidden');
                 if (popover) popover.classList.add('hidden');
                 if (trigger) trigger.setAttribute('aria-expanded', 'false');
@@ -2901,10 +3412,7 @@
         if (closeBtn) closeBtn.addEventListener('click', () => toggle(false));
 
         if (tourBtn) {
-            tourBtn.addEventListener('click', () => {
-                if (miniSettings) miniSettings.classList.add('hidden');
-                applyTourStep(0);
-            });
+            tourBtn.classList.add('hidden');
         }
 
         if (settingsBtn && miniSettings) {
@@ -2984,8 +3492,6 @@
                     if (chatMessages.length > MAX_CHAT_HISTORY) chatMessages = chatMessages.slice(-MAX_CHAT_HISTORY);
                     saveChatHistory(chatMessages);
                 }
-                tourIndex = -1;
-                clearTourHighlight();
                 renderPopover();
             });
         }
@@ -2994,7 +3500,7 @@
             bodyEl.addEventListener('click', (e) => {
                 const ctxExplainBtn = e.target.closest('#guideContextExplainBtn');
                 if (ctxExplainBtn && activeContextExpr) {
-                    submitQuery(activeContextExpr);
+                    submitQuery(activeContextExpr, formatContextBannerExpr(activeContextExpr));
                     return;
                 }
                 const followBtn = e.target.closest('[data-followup-query]');
@@ -3029,20 +3535,13 @@
                     const shape = openBtn.dataset.openShape || undefined;
                     executeAction({ type: 'openModule', payload: { tab, subtab, shape } });
                     toggle(false);
-                    return;
-                }
-                const tourNav = e.target.closest('[data-tour-action]');
-                if (tourNav) {
-                    const act = tourNav.dataset.tourAction;
-                    if (act === 'prev') applyTourStep(tourIndex - 1);
-                    else if (act === 'next') applyTourStep(tourIndex + 1);
                 }
             });
         }
 
         document.querySelectorAll('.tab-btn').forEach(btn => {
             btn.addEventListener('click', () => {
-                if (isOpen && tourIndex === -1) {
+                if (isOpen) {
                     selectedTopicId = null;
                     setTimeout(renderPopover, 20);
                 }
@@ -3059,14 +3558,16 @@
     return {
         TOPICS,
         CONTEXT_CHIPS,
-        TOUR_STEPS,
         formatHumanMath,
+        formatContextBannerExpr,
         normalizeMathExpression,
         normalizeQuery,
         diagnoseAngleMode,
         classifyFunctionOrEquation,
         analyzePlaceValue,
         parsePolynomialEquation,
+        parseFactorizationQuery,
+        parseUnitConversionQuery,
         analyzeWordProblem,
         findFormulaMatches,
         getFollowUpChips,
