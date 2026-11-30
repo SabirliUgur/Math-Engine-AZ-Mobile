@@ -42,6 +42,9 @@ document.addEventListener('DOMContentLoaded', () => {
     initGraphingHub();
     initPercentage();
     initMatrix();
+    initUnitConverter();
+    initFactorization();
+    initDiscoveryDots();
     loadHistory();
     initInputFocusTracking();
 
@@ -256,6 +259,28 @@ function triggerHapticSelection() {
 /* ==========================================================
    2. MOBILE SIDEBAR DRAWER
    ========================================================== */
+function bindDrawerButtonIsolation(rootEl) {
+    if (!rootEl) return;
+    const stopOnly = (e) => {
+        if (e && typeof e.stopPropagation === 'function') e.stopPropagation();
+    };
+    if (!rootEl.__drawerRootIsolated) {
+        rootEl.__drawerRootIsolated = true;
+        ['pointerdown', 'touchstart', 'click'].forEach((evt) => {
+            rootEl.addEventListener(evt, stopOnly);
+        });
+    }
+    if (typeof rootEl.querySelectorAll === 'function') {
+        rootEl.querySelectorAll('button, [role="button"], select, .history-item-btn').forEach((btn) => {
+            if (btn.__drawerBtnIsolated) return;
+            btn.__drawerBtnIsolated = true;
+            ['pointerdown', 'touchstart', 'click'].forEach((evt) => {
+                btn.addEventListener(evt, stopOnly);
+            });
+        });
+    }
+}
+
 function initSidebarDrawer() {
     const sidebar = document.getElementById('appSidebar');
     const toggleBtn = document.getElementById('sidebarToggle');
@@ -269,6 +294,7 @@ function initSidebarDrawer() {
         backdrop.classList.toggle('open');
     });
 
+    bindDrawerButtonIsolation(sidebar);
     backdrop.addEventListener('click', closeMobileSidebar);
 }
 
@@ -327,6 +353,12 @@ function activateTab(tabId) {
     }
 
     const activeSub = target?.querySelector('.sub-tab.active')?.dataset.subtab;
+    if (tabId === 'converter' && window.DiscoveryDots) {
+        window.DiscoveryDots.markSeen('converter');
+    }
+    if (tabId === 'algebra' && activeSub === 'factorization' && window.DiscoveryDots) {
+        window.DiscoveryDots.markSeen('factorization');
+    }
     updateVisualCard(tabId, activeSub);
     const canvasContainerEl = document.getElementById('canvas-container');
     if (canvasContainerEl && canvasContainerEl.classList.contains('hidden') && typeof setGraphFullscreen === 'function') {
@@ -368,6 +400,10 @@ function initSubTabs() {
                 if (targetSub) {
                     void targetSub.offsetWidth;
                     targetSub.classList.add('active');
+                }
+
+                if (btn.dataset.discovery && window.DiscoveryDots) {
+                    window.DiscoveryDots.markSeen(btn.dataset.discovery);
                 }
 
                 if (parent.id === 'sec-analysis') {
@@ -468,6 +504,15 @@ function refreshLocalizedUI() {
         calcPlaneVectors(true);
     }
 
+    // 5B. Refresh Unit Converter & Factorization localized labels/results
+    if (typeof refreshUnitConverterLocalization === 'function') {
+        refreshUnitConverterLocalization();
+    }
+    const factorResEl = document.getElementById('factorResult');
+    if (factorResEl && factorResEl.innerHTML.trim() !== '' && typeof solveFactorizationUI === 'function') {
+        solveFactorizationUI(undefined, true);
+    }
+
     // 6. Refresh Right Visualization Card header & content for the active tab
     const activeTabBtn = document.querySelector('.tab-btn.active');
     const activeTab = activeTabBtn ? activeTabBtn.dataset.tab : 'calculator';
@@ -548,6 +593,17 @@ function updateVisualCard(tabId, subtabId) {
         if (statsContainer) statsContainer.classList.remove('hidden');
         if (zoomControls) zoomControls.style.display = 'none';
         updateStatisticsChart();
+    } else if (tabId === 'converter') {
+        visualTitle.textContent = window.I18n ? I18n.t('secUnitsTitle', 'Elmi Vahid Çeviricisi') : 'Elmi Vahid Çeviricisi';
+        visualSubtitle.textContent = window.I18n ? I18n.t('solverSubtitle', 'Addım-addım riyazi izahat') : 'Addım-addım riyazi izahat';
+        if (solverContainer) solverContainer.classList.remove('hidden');
+        if (zoomControls) zoomControls.style.display = 'none';
+        if (lastUnitConversionSolveData && !lastUnitConversionSolveData.empty && !lastUnitConversionSolveData.error) {
+            renderSolutionSteps(lastUnitConversionSolveData);
+            if (solverShareBtn) solverShareBtn.classList.remove('hidden');
+        } else {
+            renderSolutionSteps({ empty: true });
+        }
     } else if (tabId === 'settings') {
         visualTitle.textContent = window.I18n ? I18n.t('sysInfoTitle', 'Sistem Məlumatı') : 'Sistem Məlumatı';
         visualSubtitle.textContent = window.I18n ? I18n.t('sysInfoSubtitle', 'Android mobil mühərriki və cihaz konfiqurasiyası') : 'Android mobil mühərriki və cihaz konfiqurasiyası';
@@ -556,7 +612,17 @@ function updateVisualCard(tabId, subtabId) {
     } else {
         // Algebra
         if (zoomControls) zoomControls.style.display = 'none';
-        if (subtabId === 'complex' || subtabId === 'inequality' || subtabId === 'gp') {
+        if (subtabId === 'factorization') {
+            visualTitle.textContent = window.I18n ? I18n.t('algFactorTitle', 'Çoxhədlilərin Vuruqlara Ayrılması') : 'Çoxhədlilərin Vuruqlara Ayrılması';
+            visualSubtitle.textContent = window.I18n ? I18n.t('solverSubtitle', 'Addım-addım riyazi izahat') : 'Addım-addım riyazi izahat';
+            if (solverContainer) solverContainer.classList.remove('hidden');
+            if (lastFactorSolveData && !lastFactorSolveData.empty && !lastFactorSolveData.error) {
+                renderSolutionSteps(lastFactorSolveData);
+                if (solverShareBtn) solverShareBtn.classList.remove('hidden');
+            } else {
+                renderSolutionSteps({ empty: true });
+            }
+        } else if (subtabId === 'complex' || subtabId === 'inequality' || subtabId === 'gp') {
             const titleKey = subtabId === 'complex' ? 'subTabComplex' : (subtabId === 'inequality' ? 'subTabInequality' : 'subTabGP');
             visualTitle.textContent = window.I18n ? I18n.t(titleKey, 'Cəbr') : 'Cəbr';
             visualSubtitle.textContent = window.I18n ? I18n.t('visualAlgebraSubtitle', 'Funksiya və Tənliklər Müstəvisi') : 'Funksiya və Tənliklər Müstəvisi';
@@ -734,7 +800,15 @@ function renderSolutionSteps(data) {
 
     lastSolvedSolutionData = data;
     if (window.GuideBot && typeof GuideBot.updateContextBanner === 'function') {
-        GuideBot.updateContextBanner(calcState ? calcState.expression : '', calcState ? calcState.result : '');
+        const activeTabEl = document.querySelector('.tab-btn.active');
+        const activeTabName = activeTabEl ? activeTabEl.dataset.tab : 'calculator';
+        const ctxExpr = activeTabName === 'calculator'
+            ? (calcState ? calcState.expression : '')
+            : (data.expression || '');
+        const ctxRes = activeTabName === 'calculator'
+            ? (calcState ? calcState.result : '')
+            : (data.finalResult || '');
+        GuideBot.updateContextBanner(ctxExpr, ctxRes);
     }
     emptyEl.classList.add('hidden');
     contentEl.classList.remove('hidden');
@@ -1800,12 +1874,41 @@ window.saveHistoryLabelModal = function() {
     closeHistoryLabelModal();
 };
 
+const MAX_WORKSHEET_ITEMS = 8;
+let dualWorksheetErrorTimer = null;
+
+function showDualWorksheetError(msg) {
+    const errEl = document.getElementById('dualWorksheetErrorMsg');
+    if (!errEl) return;
+    errEl.textContent = msg;
+    errEl.classList.remove('hidden');
+    if (dualWorksheetErrorTimer) clearTimeout(dualWorksheetErrorTimer);
+    dualWorksheetErrorTimer = setTimeout(() => {
+        if (errEl) errEl.classList.add('hidden');
+    }, 4500);
+}
+
+function clearDualWorksheetError() {
+    const errEl = document.getElementById('dualWorksheetErrorMsg');
+    if (errEl) {
+        errEl.textContent = '';
+        errEl.classList.add('hidden');
+    }
+    if (dualWorksheetErrorTimer) {
+        clearTimeout(dualWorksheetErrorTimer);
+        dualWorksheetErrorTimer = null;
+    }
+}
+
 function updateWorksheetToolbarUI() {
     const toggleBtn = document.getElementById('worksheetSelectToggleBtn');
     const bar = document.getElementById('historyWorksheetBar');
+    const entryBtn = document.getElementById('dualWorksheetEntryBtn');
     const countInfo = document.getElementById('worksheetCountInfo');
     const shareBtn = document.getElementById('shareWorksheetBtn');
     const shareLbl = document.getElementById('shareWorksheetBtnLabel');
+    const dualBtn = document.getElementById('shareDualWorksheetBtn');
+    const dualLbl = document.getElementById('shareDualWorksheetBtnLabel');
     const isEn = isEnglish();
 
     // Prune stale IDs not in historyData
@@ -1815,13 +1918,25 @@ function updateWorksheetToolbarUI() {
     }
 
     const n = selectedWorksheetIds.size;
+    const isRangeValid = n >= 2 && n <= MAX_WORKSHEET_ITEMS;
     if (toggleBtn) toggleBtn.classList.toggle('is-active', worksheetSelectMode);
     if (bar) bar.classList.toggle('hidden', !worksheetSelectMode);
-    if (countInfo) countInfo.textContent = `${n} / 6`;
-    if (shareBtn) shareBtn.disabled = !(n >= 2 && n <= 6);
+    if (entryBtn) entryBtn.classList.toggle('hidden', worksheetSelectMode);
+    if (countInfo) countInfo.textContent = `${n} / ${MAX_WORKSHEET_ITEMS}`;
+    if (shareBtn) shareBtn.disabled = !isRangeValid;
     if (shareLbl) {
         const base = window.I18n ? I18n.t('worksheetShareLabel', isEn ? 'Share Worksheet' : 'Konspekt Paylaş') : (isEn ? 'Share Worksheet' : 'Konspekt Paylaş');
         shareLbl.textContent = `${base} (${n})`;
+    }
+    if (dualBtn) {
+        dualBtn.classList.toggle('is-not-ready', !isRangeValid);
+    }
+    if (dualLbl) {
+        const dualBase = window.I18n ? I18n.t('dualWorksheetBtn', isEn ? 'Share Dual Sheets' : 'Dual Vərəq Paylaş') : (isEn ? 'Share Dual Sheets' : 'Dual Vərəq Paylaş');
+        dualLbl.textContent = n > 0 ? `${dualBase} (${n})` : dualBase;
+    }
+    if (isRangeValid || !worksheetSelectMode) {
+        clearDualWorksheetError();
     }
 }
 
@@ -1830,9 +1945,28 @@ window.toggleWorksheetSelectMode = function() {
     worksheetSelectMode = !worksheetSelectMode;
     if (!worksheetSelectMode) {
         selectedWorksheetIds.clear();
+        clearDualWorksheetError();
     }
     updateWorksheetToolbarUI();
     renderHistory();
+};
+
+window.openDualWorksheetMode = function(event) {
+    if (event && typeof event.stopPropagation === 'function') event.stopPropagation();
+    if (window.DiscoveryDots) window.DiscoveryDots.markSeen('dualWorksheet');
+    triggerHaptic();
+    if (!worksheetSelectMode) {
+        worksheetSelectMode = true;
+        updateWorksheetToolbarUI();
+        renderHistory();
+    }
+    if (historyData.length < 2) {
+        const isEn = isEnglish();
+        const msg = window.I18n
+            ? I18n.t('dualWorksheetRangeError', isEn ? 'Select 2–8 problems from history to export dual sheets.' : 'Dual vərəq ixracı üçün tarixçədən 2–8 misal seçin.')
+            : (isEn ? 'Select 2–8 problems from history to export dual sheets.' : 'Dual vərəq ixracı üçün tarixçədən 2–8 misal seçin.');
+        showDualWorksheetError(msg);
+    }
 };
 
 window.toggleWorksheetItemSelection = function(id) {
@@ -1840,12 +1974,40 @@ window.toggleWorksheetItemSelection = function(id) {
     if (selectedWorksheetIds.has(key)) {
         selectedWorksheetIds.delete(key);
         triggerHapticSelection();
-    } else if (selectedWorksheetIds.size < 6) {
+    } else if (selectedWorksheetIds.size < MAX_WORKSHEET_ITEMS) {
         selectedWorksheetIds.add(key);
         triggerHapticSelection();
     }
     updateWorksheetToolbarUI();
     renderHistory();
+};
+
+window.shareDualHistoryWorksheet = async function(event) {
+    if (event && typeof event.stopPropagation === 'function') event.stopPropagation();
+    if (window.DiscoveryDots) window.DiscoveryDots.markSeen('dualWorksheet');
+    triggerHaptic();
+    const selected = historyData.filter(h => selectedWorksheetIds.has(String(h.id)));
+    const isEn = isEnglish();
+    if (selected.length < 2 || selected.length > MAX_WORKSHEET_ITEMS) {
+        const msg = window.I18n
+            ? I18n.t('dualWorksheetRangeError', isEn ? 'Select 2–8 problems from history to export dual sheets.' : 'Dual vərəq ixracı üçün tarixçədən 2–8 misal seçin.')
+            : (isEn ? 'Select 2–8 problems from history to export dual sheets.' : 'Dual vərəq ixracı üçün tarixçədən 2–8 misal seçin.');
+        showDualWorksheetError(msg);
+        return;
+    }
+    clearDualWorksheetError();
+    if (window.VisualCharts && typeof VisualCharts.shareTeacherDualSheets === 'function') {
+        const isDark = document.body && document.body.classList.contains('dark-theme');
+        await VisualCharts.shareTeacherDualSheets(selected, {
+            lang: getActiveLang(),
+            dark: isDark,
+            angleMode: (typeof calcState !== 'undefined' && calcState.angleMode) ? calcState.angleMode : 'DEG',
+            i18n: window.I18n,
+            stepSolver: window.StepSolver,
+            mathCore: window.MathCore,
+            shareFn: sharePngDataUrl
+        });
+    }
 };
 
 function wrapCanvasText(ctx, text, maxWidth) {
@@ -1882,7 +2044,7 @@ function wrapCanvasText(ctx, text, maxWidth) {
 
 window.shareHistoryWorksheet = async function() {
     const selected = historyData.filter(h => selectedWorksheetIds.has(String(h.id)));
-    if (selected.length < 2 || selected.length > 6) return;
+    if (selected.length < 2 || selected.length > MAX_WORKSHEET_ITEMS) return;
     triggerHaptic();
 
     const isEn = isEnglish();
@@ -2044,7 +2206,9 @@ const HISTORY_LABEL_MAP = [
     ['Limit mövcud deyil', 'Does not exist'],
     ['Mövcud deyil', 'Does not converge'],
     ['Sol limit', 'Left-hand limit'],
-    ['Sağ limit', 'Right-hand limit']
+    ['Sağ limit', 'Right-hand limit'],
+    ['Vahid Çeviricisi', 'Unit Converter'],
+    ['Vuruqlara ayırma', 'Factorization']
 ];
 
 function translateHistoryField(str, isEn) {
@@ -2104,6 +2268,7 @@ function renderHistory() {
             </div>
         `;
     }).join('');
+    bindDrawerButtonIsolation(list);
 }
 
 function useHistoryItem(index) {
@@ -3058,7 +3223,10 @@ window.explainSolutionStep = function(stepIndex) {
         : null;
     if (!step) return;
     triggerHaptic();
-    GuideBot.explainStep(step, calcState.expression, getActiveLang());
+    const exprCtx = (lastSolvedSolutionData && lastSolvedSolutionData.expression)
+        ? lastSolvedSolutionData.expression
+        : calcState.expression;
+    GuideBot.explainStep(step, exprCtx, getActiveLang());
 };
 
 window.explainActiveError = function(explicitMsg = '') {
@@ -6072,3 +6240,535 @@ function calcFullCombination() {
     `;
     addToHistory(isEn ? 'Statistics' : 'Statistika', `C(${n},${k})`, formatNumber(res));
 }
+
+/* ==========================================================
+   12. DISCOVERY DOTS (Kəşf Nöqtələri)
+   ========================================================== */
+const DISCOVERY_STORAGE_KEY = 'math_engine_az_discovery_dots_v1';
+
+function readDiscoveryMap() {
+    try {
+        if (typeof localStorage === 'undefined') return {};
+        const raw = localStorage.getItem(DISCOVERY_STORAGE_KEY);
+        const parsed = raw ? JSON.parse(raw) : {};
+        return (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) ? parsed : {};
+    } catch (e) {
+        return {};
+    }
+}
+
+function writeDiscoveryMap(map) {
+    try {
+        if (typeof localStorage !== 'undefined') {
+            localStorage.setItem(DISCOVERY_STORAGE_KEY, JSON.stringify(map));
+        }
+    } catch (e) {}
+}
+
+function syncDiscoveryDotsUI() {
+    if (typeof document === 'undefined' || typeof document.querySelectorAll !== 'function') return;
+    const map = readDiscoveryMap();
+    document.querySelectorAll('[data-discovery]').forEach((el) => {
+        const key = el.dataset ? el.dataset.discovery : null;
+        if (!key) return;
+        const seen = Boolean(map[key]);
+        el.classList.toggle('is-discovered', seen);
+        el.setAttribute('data-discovery-seen', seen ? 'true' : 'false');
+    });
+}
+
+function markDiscoverySeen(key) {
+    if (!key) return false;
+    const map = readDiscoveryMap();
+    if (!map[key]) {
+        map[key] = true;
+        writeDiscoveryMap(map);
+    }
+    syncDiscoveryDotsUI();
+    return true;
+}
+
+window.DiscoveryDots = {
+    isSeen: (key) => Boolean(readDiscoveryMap()[key]),
+    markSeen: markDiscoverySeen,
+    sync: syncDiscoveryDotsUI,
+    reset: () => {
+        writeDiscoveryMap({});
+        syncDiscoveryDotsUI();
+    }
+};
+
+function initDiscoveryDots() {
+    syncDiscoveryDotsUI();
+    if (typeof document === 'undefined' || typeof document.querySelectorAll !== 'function') return;
+    document.querySelectorAll('[data-discovery]').forEach((el) => {
+        const key = el.dataset ? el.dataset.discovery : null;
+        if (!key || el.__discoveryBound) return;
+        el.__discoveryBound = true;
+        const dismiss = (e) => {
+            if (el.closest && el.closest('#appSidebar') && e && typeof e.stopPropagation === 'function') {
+                e.stopPropagation();
+            }
+            markDiscoverySeen(key);
+        };
+        el.addEventListener('pointerdown', dismiss);
+        el.addEventListener('click', dismiss);
+    });
+}
+
+/* ==========================================================
+   13. SCIENTIFIC UNIT CONVERTER (Vahid Çeviricisi)
+   ========================================================== */
+let lastUnitConversionSolveData = null;
+
+const DEFAULT_UNIT_PAIRS = {
+    angle: ['DEG', 'RAD'],
+    length: ['km', 'm'],
+    area: ['m2', 'cm2'],
+    volume: ['l', 'ml'],
+    mass: ['kg', 'g'],
+    speed: ['kmh', 'mps'],
+    energy: ['kWh', 'kJ'],
+    pressure: ['atm', 'kPa']
+};
+
+function formatHumanMathSafe(text) {
+    const raw = String(text ?? '');
+    if (window.StepSolver && typeof StepSolver.formatHumanMath === 'function') {
+        return StepSolver.formatHumanMath(raw);
+    }
+    return raw;
+}
+
+function getUnitListForCategory(categoryId, lang) {
+    if (window.MathCore && typeof MathCore.getUnitsForCategory === 'function') {
+        return MathCore.getUnitsForCategory(categoryId, lang);
+    }
+    return [];
+}
+
+function populateUnitSelects(categoryId, preferredFrom = null, preferredTo = null) {
+    const fromSel = document.getElementById('unitFrom');
+    const toSel = document.getElementById('unitTo');
+    if (!fromSel || !toSel) return;
+
+    const lang = getActiveLang();
+    const units = getUnitListForCategory(categoryId, lang);
+    if (!units.length) return;
+
+    const defaults = DEFAULT_UNIT_PAIRS[categoryId] || [units[0].id, (units[1] || units[0]).id];
+    const validIds = new Set(units.map(u => u.id));
+    const nextFrom = (preferredFrom && validIds.has(preferredFrom)) ? preferredFrom : defaults[0];
+    const nextTo = (preferredTo && validIds.has(preferredTo)) ? preferredTo : defaults[1];
+
+    const optionsHtml = units.map((u) => {
+        const label = u.id === 'DMS' ? u.name : `${u.name} (${u.symbol})`;
+        return `<option value="${escHtml(u.id)}">${escHtml(label)}</option>`;
+    }).join('');
+
+    fromSel.innerHTML = optionsHtml;
+    toSel.innerHTML = optionsHtml;
+    fromSel.value = nextFrom;
+    toSel.value = nextTo;
+
+    syncUnitDmsFieldsVisibility();
+}
+
+function syncUnitDmsFieldsVisibility() {
+    const catSel = document.getElementById('unitCategory');
+    const fromSel = document.getElementById('unitFrom');
+    const dmsBox = document.getElementById('unitDmsFields');
+    const valInput = document.getElementById('unitValueInput');
+    if (!fromSel || !dmsBox || !valInput) return;
+
+    const isDmsSource = (catSel ? catSel.value === 'angle' : true) && fromSel.value === 'DMS';
+    dmsBox.classList.toggle('hidden', !isDmsSource);
+
+    if (isDmsSource) {
+        valInput.placeholder = window.I18n
+            ? I18n.t('unitDmsInputPlaceholder', 'Məs: 45° 30\' 15" və ya 45 30 15')
+            : 'Məs: 45° 30\' 15" və ya 45 30 15';
+        syncDmsInputsFromText();
+    } else {
+        valInput.placeholder = (catSel && catSel.value === 'angle') ? '180' : '1';
+    }
+}
+
+function syncDmsInputsFromText() {
+    const valInput = document.getElementById('unitValueInput');
+    const degEl = document.getElementById('unitDmsDeg');
+    const minEl = document.getElementById('unitDmsMin');
+    const secEl = document.getElementById('unitDmsSec');
+    if (!valInput || !degEl || !minEl || !secEl) return;
+    if (!window.MathCore || typeof MathCore.dmsToDeg !== 'function') return;
+
+    const raw = valInput.value.trim();
+    if (!raw) {
+        degEl.value = '';
+        minEl.value = '';
+        secEl.value = '';
+        return;
+    }
+    const parsed = MathCore.dmsToDeg(raw);
+    if (parsed && parsed.ok) {
+        degEl.value = String(parsed.sign < 0 ? -parsed.deg : parsed.deg);
+        minEl.value = String(parsed.min);
+        secEl.value = String(parsed.sec);
+    }
+}
+
+function syncTextFromDmsInputs() {
+    const valInput = document.getElementById('unitValueInput');
+    const degEl = document.getElementById('unitDmsDeg');
+    const minEl = document.getElementById('unitDmsMin');
+    const secEl = document.getElementById('unitDmsSec');
+    if (!valInput || !degEl || !minEl || !secEl) return;
+
+    const d = degEl.value.trim() || '0';
+    const m = minEl.value.trim() || '0';
+    const s = secEl.value.trim() || '0';
+    valInput.value = `${d}° ${m}' ${s}"`;
+    convertUnitsUI(true);
+}
+
+function refreshUnitConverterLocalization() {
+    const catSel = document.getElementById('unitCategory');
+    const fromSel = document.getElementById('unitFrom');
+    const toSel = document.getElementById('unitTo');
+    if (!catSel || !fromSel || !toSel) return;
+
+    const cat = catSel.value || 'angle';
+    const prevFrom = fromSel.value;
+    const prevTo = toSel.value;
+    populateUnitSelects(cat, prevFrom, prevTo);
+
+    const out = document.getElementById('unitResult');
+    if (out && out.innerHTML.trim() !== '') {
+        convertUnitsUI(true);
+    }
+}
+
+function initUnitConverter() {
+    const catSel = document.getElementById('unitCategory');
+    const fromSel = document.getElementById('unitFrom');
+    const toSel = document.getElementById('unitTo');
+    const valInput = document.getElementById('unitValueInput');
+    const degEl = document.getElementById('unitDmsDeg');
+    const minEl = document.getElementById('unitDmsMin');
+    const secEl = document.getElementById('unitDmsSec');
+    if (!catSel || !fromSel || !toSel) return;
+
+    populateUnitSelects(catSel.value || 'angle');
+
+    catSel.addEventListener('change', () => {
+        triggerHapticSelection();
+        populateUnitSelects(catSel.value);
+        if (valInput && !valInput.value.trim()) {
+            valInput.value = catSel.value === 'angle' ? '180' : '1';
+        }
+        convertUnitsUI(true);
+    });
+
+    fromSel.addEventListener('change', () => {
+        triggerHapticSelection();
+        syncUnitDmsFieldsVisibility();
+        convertUnitsUI(true);
+    });
+
+    toSel.addEventListener('change', () => {
+        triggerHapticSelection();
+        convertUnitsUI(true);
+    });
+
+    if (valInput) {
+        valInput.addEventListener('input', () => {
+            if (fromSel.value === 'DMS') {
+                syncDmsInputsFromText();
+            }
+            convertUnitsUI(true);
+        });
+        valInput.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter') {
+                e.preventDefault();
+                convertUnitsUI(false);
+            }
+        });
+    }
+
+    [degEl, minEl, secEl].forEach((el) => {
+        if (!el) return;
+        el.addEventListener('input', syncTextFromDmsInputs);
+    });
+}
+
+window.swapUnitsUI = function() {
+    const fromSel = document.getElementById('unitFrom');
+    const toSel = document.getElementById('unitTo');
+    if (!fromSel || !toSel) return;
+    triggerHaptic();
+    const prevFrom = fromSel.value;
+    fromSel.value = toSel.value;
+    toSel.value = prevFrom;
+    syncUnitDmsFieldsVisibility();
+    convertUnitsUI(true);
+};
+
+window.convertUnitsUI = function(skipHistory = false) {
+    const catSel = document.getElementById('unitCategory');
+    const fromSel = document.getElementById('unitFrom');
+    const toSel = document.getElementById('unitTo');
+    const valInput = document.getElementById('unitValueInput');
+    const out = document.getElementById('unitResult');
+    if (!catSel || !fromSel || !toSel || !valInput || !out) return;
+
+    if (!skipHistory) triggerHaptic();
+
+    const lang = getActiveLang();
+    const isEn = lang === 'en';
+    const category = catSel.value || 'angle';
+    const fromUnit = fromSel.value;
+    const toUnit = toSel.value;
+    const rawVal = valInput.value.trim();
+
+    if (!rawVal) {
+        out.innerHTML = '';
+        lastUnitConversionSolveData = null;
+        const activeTab = document.querySelector('.tab-btn.active')?.dataset.tab;
+        if (activeTab === 'converter') {
+            renderSolutionSteps({ empty: true });
+            const shareBtn = document.getElementById('solverShareBtn');
+            if (shareBtn) shareBtn.classList.add('hidden');
+        }
+        return;
+    }
+
+    if (!window.MathCore || typeof MathCore.convertUnit !== 'function') return;
+
+    if (typeof MathCore.findUnit === 'function') {
+        const fUnit = MathCore.findUnit(fromUnit);
+        const tUnit = MathCore.findUnit(toUnit);
+        if (fUnit && tUnit && fUnit.category.id !== tUnit.category.id) {
+            const errMsg = window.I18n ? I18n.t('unitErrorIncompatible') : (isEn ? 'Selected units belong to different categories.' : 'Seçilən vahidlər eyni kateqoriyaya aid deyil.');
+            out.innerHTML = `<span class="error">${escHtml(errMsg)}</span>`;
+            return;
+        }
+    }
+
+    const res = MathCore.convertUnit(rawVal, fromUnit, toUnit, category);
+    if (!res || !res.ok) {
+        const errMsg = window.I18n ? I18n.t('unitErrorInvalid') : (isEn ? 'Please enter a valid value and compatible units.' : 'Düzgün ədəd və ya uyğun vahidlər daxil edin.');
+        out.innerHTML = `<span class="error">${escHtml(errMsg)}</span>`;
+        lastUnitConversionSolveData = null;
+        const activeTab = document.querySelector('.tab-btn.active')?.dataset.tab;
+        if (activeTab === 'converter') {
+            renderSolutionSteps({ empty: true });
+            const shareBtn = document.getElementById('solverShareBtn');
+            if (shareBtn) shareBtn.classList.add('hidden');
+        }
+        return;
+    }
+
+    const resultLbl = window.I18n ? I18n.t('unitResultLabel', isEn ? 'Result:' : 'Nəticə:') : (isEn ? 'Result:' : 'Nəticə:');
+    const formulaLbl = window.I18n ? I18n.t('unitFormulaLabel', isEn ? 'Conversion ratio:' : 'Çevirmə əmsalı:') : (isEn ? 'Conversion ratio:' : 'Çevirmə əmsalı:');
+    const fromDisp = res.fromUnit === 'DMS' ? String(res.value) : `${res.value} ${res.fromSymbol}`;
+    const toDisp = res.toUnit === 'DMS' ? String(res.formattedResult) : `${res.formattedResult} ${res.toSymbol}`;
+    const piNote = (res.angleSummary && res.angleSummary.piMultiple && res.toUnit === 'RAD')
+        ? ` (${res.angleSummary.piMultiple})`
+        : '';
+
+    let angleSummaryHtml = '';
+    if (res.angleSummary) {
+        const dmsTxt = res.angleSummary.dms && res.angleSummary.dms.ok ? res.angleSummary.dms.formatted : '—';
+        const radTxt = `${res.angleSummary.rad} rad${res.angleSummary.piMultiple ? ` (${res.angleSummary.piMultiple})` : ''}`;
+        angleSummaryHtml = `
+            <div class="unit-angle-summary">
+                <div class="unit-summary-chip"><span class="unit-summary-chip-label">DEG</span><span class="unit-summary-chip-val">${escHtml(String(res.angleSummary.deg))}°</span></div>
+                <div class="unit-summary-chip"><span class="unit-summary-chip-label">RAD</span><span class="unit-summary-chip-val">${escHtml(radTxt)}</span></div>
+                <div class="unit-summary-chip"><span class="unit-summary-chip-label">GRAD</span><span class="unit-summary-chip-val">${escHtml(String(res.angleSummary.grad))} grad</span></div>
+                <div class="unit-summary-chip"><span class="unit-summary-chip-label">DMS</span><span class="unit-summary-chip-val">${escHtml(dmsTxt)}</span></div>
+            </div>
+        `;
+    }
+
+    out.innerHTML = `
+        <div><span class="label">${escHtml(resultLbl)} </span><span class="value">${escHtml(formatHumanMathSafe(toDisp + piNote))}</span></div>
+        <span class="formula">${escHtml(formulaLbl)} ${escHtml(formatHumanMathSafe(res.formula || ''))}</span>
+        ${angleSummaryHtml}
+    `;
+
+    const solved = (window.StepSolver && typeof StepSolver.solveUnitConversion === 'function')
+        ? StepSolver.solveUnitConversion(rawVal, fromUnit, toUnit, category, lang)
+        : null;
+    lastUnitConversionSolveData = (solved && !solved.empty && !solved.error) ? solved : null;
+
+    const activeTab = document.querySelector('.tab-btn.active')?.dataset.tab;
+    if (activeTab === 'converter') {
+        const solverContainer = document.getElementById('solver-container');
+        const solverShareBtn = document.getElementById('solverShareBtn');
+        if (solverContainer) solverContainer.classList.remove('hidden');
+        if (lastUnitConversionSolveData) {
+            renderSolutionSteps(lastUnitConversionSolveData);
+            if (solverShareBtn) solverShareBtn.classList.remove('hidden');
+        }
+    }
+
+    if (!skipHistory) {
+        addToHistory(isEn ? 'Unit Converter' : 'Vahid Çeviricisi', fromDisp, toDisp);
+    }
+};
+
+window.applyUnitConversionFromGuide = function(payload) {
+    if (!payload) return;
+    const catSel = document.getElementById('unitCategory');
+    const valInput = document.getElementById('unitValueInput');
+    const targetCat = payload.category || (catSel ? catSel.value : 'angle');
+    if (catSel && targetCat) {
+        catSel.value = targetCat;
+    }
+    populateUnitSelects(targetCat, payload.fromUnit, payload.toUnit);
+    if (valInput && payload.value !== undefined && payload.value !== null) {
+        valInput.value = String(payload.value);
+    }
+    syncUnitDmsFieldsVisibility();
+    convertUnitsUI(true);
+};
+
+/* ==========================================================
+   14. POLYNOMIAL FACTORIZATION (Vuruqlara Ayırma)
+   ========================================================== */
+let lastFactorSolveData = null;
+
+const FACTOR_METHOD_KEYS = {
+    common_factor: 'algFactorMethodCommon',
+    diff_squares: 'algFactorMethodDiffSq',
+    diff_squares_irrational: 'algFactorMethodDiffSq',
+    diff_cubes: 'algFactorMethodDiffCubes',
+    sum_cubes: 'algFactorMethodSumCubes',
+    perfect_square: 'algFactorMethodPerfSq',
+    quadratic: 'algFactorMethodQuadratic',
+    quadratic_irrational: 'algFactorMethodQuadratic',
+    grouping: 'algFactorMethodGrouping',
+    irreducible: 'algFactorMethodIrreducible'
+};
+
+function getFactorMethodLabel(method, methodsUsed, isEn) {
+    const mapKey = (m) => {
+        const key = FACTOR_METHOD_KEYS[m];
+        return key && window.I18n ? I18n.t(key, m) : m;
+    };
+    if (method === 'composite' && Array.isArray(methodsUsed) && methodsUsed.length > 0) {
+        return methodsUsed.map(mapKey).join(' + ');
+    }
+    if (FACTOR_METHOD_KEYS[method]) {
+        return mapKey(method);
+    }
+    if (Array.isArray(methodsUsed) && methodsUsed.length > 0) {
+        return methodsUsed.map(mapKey).join(' + ');
+    }
+    return isEn ? 'Polynomial factorization' : 'Çoxhədlinin vuruqlara ayrılması';
+}
+
+function initFactorization() {
+    const inp = document.getElementById('factorExprInput');
+    if (!inp) return;
+    inp.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') {
+            e.preventDefault();
+            solveFactorizationUI();
+        }
+    });
+}
+
+window.insertFactorSymbol = function(sym) {
+    const inp = document.getElementById('factorExprInput');
+    if (!inp) return;
+    triggerHapticSelection();
+    const start = typeof inp.selectionStart === 'number' ? inp.selectionStart : inp.value.length;
+    const end = typeof inp.selectionEnd === 'number' ? inp.selectionEnd : inp.value.length;
+    const before = inp.value.slice(0, start);
+    const after = inp.value.slice(end);
+    inp.value = before + sym + after;
+    const nextPos = start + sym.length;
+    if (typeof inp.setSelectionRange === 'function') {
+        inp.setSelectionRange(nextPos, nextPos);
+    }
+    inp.focus();
+};
+
+window.solveFactorizationUI = function(explicitExpr, skipHistory = false) {
+    const inp = document.getElementById('factorExprInput');
+    const out = document.getElementById('factorResult');
+    if (!inp || !out) return;
+
+    if (typeof explicitExpr === 'string' && explicitExpr.trim()) {
+        inp.value = explicitExpr.trim();
+    }
+
+    const expr = inp.value.trim();
+    const lang = getActiveLang();
+    const isEn = lang === 'en';
+
+    if (!skipHistory) triggerHaptic();
+
+    if (!expr || !window.MathCore || typeof MathCore.factorPolynomial !== 'function') {
+        const errMsg = window.I18n ? I18n.t('algFactorErrorInvalid') : (isEn ? 'Please enter a valid polynomial expression.' : 'Düzgün çoxhədli ifadəsi daxil edin.');
+        out.innerHTML = `<span class="error">${escHtml(errMsg)}</span>`;
+        lastFactorSolveData = null;
+        return;
+    }
+
+    const res = MathCore.factorPolynomial(expr);
+    if (!res || !res.ok) {
+        const errMsg = window.I18n ? I18n.t('algFactorErrorInvalid') : (isEn ? 'Please enter a valid polynomial expression.' : 'Düzgün çoxhədli ifadəsi daxil edin.');
+        out.innerHTML = `<span class="error">${escHtml(errMsg)}</span>`;
+        lastFactorSolveData = null;
+        const activeTab = document.querySelector('.tab-btn.active')?.dataset.tab;
+        const activeSub = document.querySelector('#sec-algebra .sub-tab.active')?.dataset.subtab;
+        if (activeTab === 'algebra' && activeSub === 'factorization') {
+            renderSolutionSteps({ empty: true });
+            const shareBtn = document.getElementById('solverShareBtn');
+            if (shareBtn) shareBtn.classList.add('hidden');
+        }
+        return;
+    }
+
+    const resLbl = window.I18n ? I18n.t('algFactorResultLabel', isEn ? 'Factored form:' : 'Vuruqlara ayrılış:') : (isEn ? 'Factored form:' : 'Vuruqlara ayrılış:');
+    const methodLbl = window.I18n ? I18n.t('algFactorMethodLabel', isEn ? 'Method:' : 'Üsul:') : (isEn ? 'Method:' : 'Üsul:');
+    const commonLbl = window.I18n ? I18n.t('algFactorCommonLabel', isEn ? 'Common factor:' : 'Ortaq vuruq:') : (isEn ? 'Common factor:' : 'Ortaq vuruq:');
+
+    const methodText = getFactorMethodLabel(res.method, res.methodsUsed, isEn);
+    const cleanNorm = formatHumanMathSafe(res.normalized);
+    const cleanFactored = formatHumanMathSafe(res.factored);
+    const commonHtml = res.commonFactor
+        ? `<div><span class="label">${escHtml(commonLbl)} </span><span class="value">${escHtml(formatHumanMathSafe(res.commonFactor))}</span></div>`
+        : '';
+
+    out.innerHTML = `
+        <div><span class="label">${escHtml(resLbl)} </span><span class="value">${escHtml(cleanFactored)}</span></div>
+        <span class="formula">${escHtml(cleanNorm)} = ${escHtml(cleanFactored)}</span>
+        <div><span class="label">${escHtml(methodLbl)} </span><span class="value">${escHtml(methodText)}</span></div>
+        ${commonHtml}
+    `;
+
+    const solved = (window.StepSolver && typeof StepSolver.solveFactorization === 'function')
+        ? StepSolver.solveFactorization(expr, lang)
+        : null;
+    lastFactorSolveData = (solved && !solved.empty && !solved.error) ? solved : null;
+
+    const activeTab = document.querySelector('.tab-btn.active')?.dataset.tab;
+    const activeSub = document.querySelector('#sec-algebra .sub-tab.active')?.dataset.subtab;
+    if (activeTab === 'algebra' && activeSub === 'factorization') {
+        const solverContainer = document.getElementById('solver-container');
+        const solverShareBtn = document.getElementById('solverShareBtn');
+        if (solverContainer) solverContainer.classList.remove('hidden');
+        if (lastFactorSolveData) {
+            renderSolutionSteps(lastFactorSolveData);
+            if (solverShareBtn) solverShareBtn.classList.remove('hidden');
+        }
+    }
+
+    if (!skipHistory) {
+        addToHistory(isEn ? 'Algebra' : 'Cəbr', `${isEn ? 'Factorization' : 'Vuruqlara ayırma'}: ${cleanNorm}`, cleanFactored);
+    }
+};
+

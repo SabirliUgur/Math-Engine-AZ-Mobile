@@ -7,6 +7,27 @@ Format [Keep a Changelog](https://keepachangelog.com/az/1.0.0/) standartına və
 
 ---
 
+## [Mobile v1.7.3] - 2026-11-30 — "Polynomial Factoring, Scientific Unit Converter, Dual Worksheets & Discovery Dots"
+
+### 🧮 Çoxhədlilərin Vuruqlara Ayrılması & Elmi Vahid Çeviricisi (`js/math-core.js`, `js/step-solver.js`)
+- **Çoxhədlilərin Vuruqlara Ayrılması**: Kvadrat üçhədli $ax^2 + bx + c$, müxtəsər vurma düsturları $a^2 - b^2$, $a^3 \pm b^3$ və ortaq vuruğun mötərizə xaricinə çıxarılması dəstəkləndi; `StepSolver.solveFactorization` ilə addım-addım həll təmin edildi.
+- **Elmi Vahid Çeviricisi (`MathCore.convertUnit`)**: 8 elmi kateqoriya (Bucaq: `DEG`, `RAD`, `GRAD`, `DMS`; Uzunluq, Sahə, Həcm, Kütlə, Sürət, Enerji, Təzyiq) və dəqiq çevirmə əmsalları əlavə edildi.
+
+### 📊 Müəllim/Şagird Dual PNG Vərəqi & Limit Markeri (`js/visual-charts.js`)
+- **Dual İş Vərəqi İxracı**: Tarixçədə seçilmiş 2–8 misaldan 2 ayrı yüksək keyfiyyətli PNG vərəqi (şagird üçün boş sual vərəqi və müəllim üçün addım-addım həlli olan cavab açarı) yaradan ixrac funksiyası tətbiq edildi.
+- **Limit Qrafiki Sinxronizasiyası**: `Analiz -> Limit` bölməsində $(a, L)$ açıq dairə (hole marker) qrafik pəncərəsi yeniləndikdə sinxron qalması təmin edildi.
+
+### 🤖 GuideBot Bələdçi Yenilikləri (`js/guide-bot.js`)
+- **İnterfeys Turunun Silinməsi**: `TOUR_STEPS` ləğv edildi, `AKTİV İFADƏ` balonundakı xam sintaksis təmizləndi.
+- **Lokalizasiya & İnteqrasiya**: Azərbaycan dilində `"Notice"` başlığı `"Nəticə"` ilə əvəz edildi; Bələdçi Vahid Çeviricisi və Vuruqlara Ayırma sorğularına bağlandı.
+
+### 📱 Mobil Qabıq, Menyu və Kəşf Nöqtələri (`index.html`, `style.css`, `app.js`, `js/i18n.js`)
+- **Yeni Bölmələr və Keçidlər**: Yan menyuya `Vahid Çeviricisi` bölməsi, `Cəbr` bölməsinə `Vuruqlara Ayırma` alt-tabı, `Tarixçə` panelinə `Dual Vərəq Paylaş` düyməsi əlavə edildi.
+- **Kəşf Nöqtələri (`Discovery Dots`)**: Yeni bölmələrin üzərində istifadəçi toxunduqda sönən rəngli indikatorlar tətbiq olundu (`localStorage` ilə saxlanılır).
+- **İkidilli Bütövlük**: Hər bir yeni element üçün `az` və `en` dillərində 58 yeni açar `js/i18n.js`-ə əlavə edildi (`versionCode 11`).
+
+---
+
 ## [Mobile v1.7.1] - 2026-11-29 — "GuideBot Right-to-Left Slide-Over Drawer, 3-Dot Settings Fix, Absolute Value Parser & Tour Polish"
 
 ### 📱 Sağdan Sola Sürüşən Drawer & 3 Nöqtəli (`⋮`) Mini-Ayarlar (`style.css`, `js/guide-bot.js`)

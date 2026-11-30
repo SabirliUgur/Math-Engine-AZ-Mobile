@@ -1186,9 +1186,7 @@ it('Contextual follow-up chips & v1.6.0-accurate interface tour steps are presen
 
     const guideSrc = fs.readFileSync(path.join(ROOT, 'js/guide-bot.js'), 'utf8');
     assert.ok(guideSrc.includes("FAB_POS_KEY = 'math_engine_az_guide_fab_pos'"), 'Draggable FAB persistence key must be configured');
-    assert.ok(guideSrc.includes('#calcButtons') && guideSrc.includes('#rightWorkspaceCard') && (guideSrc.includes('#visualViewport') || guideSrc.includes('#sec-graphing .workspace-card')) && guideSrc.includes('#sec-formulas'), 'v1.6.0 tour steps must target real mobile UI elements');
-    assert.ok(guideSrc.includes('ensureVisibleSteps: true'), 'Tour step 2 must ensure Həll Addımları card deck is visible before highlighting');
-    assert.ok(!guideSrc.includes('#calc-main-card'), 'Legacy #calc-main-card selector must not exist in v1.6.0 tour');
+    assert.ok(!guideSrc.includes('TOUR_STEPS'), 'Interface tour (TOUR_STEPS) must be completely removed in v1.7.3');
 });
 
 // -----------------------------------------------------------------------------
@@ -1315,9 +1313,8 @@ it('StepSolver & GuideBot cleanly format ((sqrt(3)) / (2)) -> √3 / 2 without r
     assert.strictEqual(GuideBot.formatHumanMath('((sqrt(3)) / (2))'), '√3 / 2');
 });
 
-it('Tour Step 3 targets Graphing Hub and Tour navigates cleanly without skipping', () => {
-    const tour3 = GuideBot.TOUR_STEPS[2];
-    assert.strictEqual(tour3.target, '#sec-graphing .workspace-card');
+it('Interface tour is completely removed in v1.7.3', () => {
+    assert.ok(!GuideBot.TOUR_STEPS || GuideBot.TOUR_STEPS.length === 0, 'Interface tour must be removed in v1.7.3');
 });
 
 it('Formula Hub contains b² superscript and Pythagorean Identity query isolates trigonometry category', () => {
@@ -1368,6 +1365,65 @@ it('StepSolver preserves complex fraction operations in solution steps and expor
     const solution = StepSolver.solve('((5) / (7 * 5))');
     assert.strictEqual(solution.expression, '5 / (7 * 5)');
     assert.ok(solution.steps && solution.steps[0].formula.includes('5 / (7 * 5)'));
+});
+
+// -------------------------------------------------------------
+// 17. Mobile v1.7.3: Polynomial Factoring, Unit Converter, Dual Worksheets & Discovery Dots
+// -------------------------------------------------------------
+console.log('\n[17] Mobile v1.7.3: Factoring, Unit Converter, Dual Worksheets & Discovery Dots');
+
+it('MathCore and StepSolver factor polynomials (quadratic trinomial, difference of squares/cubes)', () => {
+    const StepSolver = require(path.join(ROOT, 'js/step-solver.js'));
+    const diffSq = MathCore.factorPolynomial('x^2 - 9');
+    assert.strictEqual(diffSq.ok, true);
+    assert.strictEqual(diffSq.factored, '(x − 3)(x + 3)');
+
+    const trinomial = MathCore.factorPolynomial('x^2 - 5x + 6');
+    assert.strictEqual(trinomial.ok, true);
+    assert.strictEqual(trinomial.factored, '(x − 2)(x − 3)');
+
+    const diffCubes = MathCore.factorPolynomial('x^3 - 8');
+    assert.strictEqual(diffCubes.ok, true);
+    assert.strictEqual(diffCubes.factored, '(x − 2)(x² + 2x + 4)');
+
+    const ssFact = StepSolver.solveFactorization('x^2 - 5x + 6', 'az');
+    assert.strictEqual(ssFact.empty, false);
+    assert.strictEqual(ssFact.finalResult, '(x − 2)(x − 3)');
+    assert.ok(ssFact.steps.length >= 1, 'Should generate steps for factoring');
+});
+
+it('MathCore converts scientific units (Length, Area, Volume, Mass, Speed, Energy, Pressure, Angle with DMS)', () => {
+    const len = MathCore.convertUnit(1, 'km', 'm', 'length');
+    assert.strictEqual(len.result, 1000);
+
+    const ang = MathCore.convertUnit(180, 'DEG', 'RAD', 'angle');
+    assert.ok(Math.abs(ang.result - Math.PI) < 1e-6);
+    assert.strictEqual(ang.dms.formatted, '180° 0′ 0″');
+
+    const spd = MathCore.convertUnit(36, 'km/h', 'm/s', 'speed');
+    assert.strictEqual(spd.result, 10);
+});
+
+it('VisualCharts exports teacher dual worksheets and provides limit marker synchronization', () => {
+    const VisualCharts = require(path.join(ROOT, 'js/visual-charts.js'));
+    assert.strictEqual(typeof VisualCharts.exportTeacherDualSheets, 'function');
+    assert.strictEqual(typeof VisualCharts.syncLimitGraph, 'function');
+});
+
+it('GuideBot processes factoring and unit conversion queries and displays "Nəticə"', () => {
+    const fact = GuideBot.processQuery('vuruqlara ayır x^2 - 5x + 6', { lang: 'az' });
+    assert.strictEqual(fact.intent, 'factorization');
+    assert.ok(fact.actions.some(a => a.type === 'openFactorization'));
+
+    const unit = GuideBot.processQuery('50 km neçə m edir', { lang: 'az' });
+    assert.strictEqual(unit.intent, 'unit_conversion');
+    assert.ok(unit.actions.some(a => a.type === 'openConverter'));
+
+    assert.ok(html.includes('id="sec-converter"'), 'Unit converter section must be in index.html');
+    assert.ok(html.includes('id="sub-factorization"'), 'Factoring sub-tab must be in index.html');
+    assert.ok(html.includes('id="dualWorksheetEntryBtn"'), 'Dual worksheet button must be in index.html');
+    assert.ok(css.includes('.discovery-dot'), 'Discovery dot style must be in style.css');
+    assert.ok(appJs.includes('DiscoveryDots'), 'DiscoveryDots logic must be in app.js');
 });
 
 console.log(`\n========================================`);

@@ -75,6 +75,11 @@
                             <span class="material-symbols-outlined text-[20px]">bar_chart</span>
                             <span data-i18n="tabStatistics">Statistika</span>
                         </button>
+                        <button class="tab-btn has-discovery-dot" data-tab="converter" data-discovery="converter" type="button">
+                            <span class="material-symbols-outlined text-[20px]">swap_horiz</span>
+                            <span data-i18n="tabUnitConverter">Vahid Çeviricisi</span>
+                            <span class="discovery-dot" aria-hidden="true"></span>
+                        </button>
                         <button class="tab-btn" data-tab="formulas" type="button">
                             <span class="material-symbols-outlined text-[20px]">menu_book</span>
                             <span data-i18n="tabFormulas">Düsturlar</span>
@@ -109,12 +114,25 @@
                     </div>
                 </div>
                 <div id="historyWorksheetBar" class="history-worksheet-bar hidden">
-                    <span id="worksheetCountInfo" class="worksheet-count-info">0 / 6</span>
-                    <button id="shareWorksheetBtn" class="worksheet-share-btn" type="button" onclick="shareHistoryWorksheet()" disabled>
-                        <span class="material-symbols-outlined text-[15px]">share</span>
-                        <span id="shareWorksheetBtnLabel">Konspekt Paylaş (0)</span>
-                    </button>
+                    <span id="worksheetCountInfo" class="worksheet-count-info">0 / 8</span>
+                    <div class="history-worksheet-actions">
+                        <button id="shareWorksheetBtn" class="worksheet-share-btn" type="button" onclick="shareHistoryWorksheet()" disabled>
+                            <span class="material-symbols-outlined text-[15px]">share</span>
+                            <span id="shareWorksheetBtnLabel">Konspekt Paylaş (0)</span>
+                        </button>
+                        <button id="shareDualWorksheetBtn" class="worksheet-share-btn worksheet-dual-btn has-discovery-dot" data-discovery="dualWorksheet" type="button" onclick="shareDualHistoryWorksheet()">
+                            <span class="material-symbols-outlined text-[15px]">assignment</span>
+                            <span id="shareDualWorksheetBtnLabel" data-i18n="dualWorksheetBtn">Dual Vərəq Paylaş</span>
+                            <span class="discovery-dot" aria-hidden="true"></span>
+                        </button>
+                    </div>
                 </div>
+                <button id="dualWorksheetEntryBtn" class="dual-worksheet-entry-btn has-discovery-dot" data-discovery="dualWorksheet" type="button" onclick="openDualWorksheetMode()">
+                    <span class="material-symbols-outlined text-[16px]">assignment</span>
+                    <span data-i18n="dualWorksheetBtn">Dual Vərəq Paylaş</span>
+                    <span class="discovery-dot" aria-hidden="true"></span>
+                </button>
+                <div id="dualWorksheetErrorMsg" class="dual-worksheet-error hidden" role="status" aria-live="polite"></div>
                 <div id="historyList" class="history-scroll-list">
                     <p class="history-empty-msg" id="historyEmptyMsg" data-i18n="historyEmpty">Hələ hesablama yoxdur</p>
                 </div>
@@ -344,6 +362,10 @@
                                 <button class="sub-tab" data-subtab="complex" type="button" data-i18n="subTabComplex">Kompleks Ədədlər</button>
                                 <button class="sub-tab" data-subtab="inequality" type="button" data-i18n="subTabInequality">Bərabərsizliklər</button>
                                 <button class="sub-tab" data-subtab="gp" type="button" data-i18n="subTabGP">Həndəsi Silsilə</button>
+                                <button class="sub-tab has-discovery-dot" data-subtab="factorization" data-discovery="factorization" type="button">
+                                    <span data-i18n="subTabFactoring">Vuruqlara Ayırma</span>
+                                    <span class="discovery-dot" aria-hidden="true"></span>
+                                </button>
                             </div>
 
                             <!-- Quadratic -->
@@ -481,6 +503,30 @@
                                 </div>
                                 <button class="primary-btn" onclick="calcGeometricProg()" type="button" data-i18n="btnCalculate">Hesabla</button>
                                 <div id="gpResult" class="result-box"></div>
+                            </div>
+
+                            <!-- Polynomial Factorization -->
+                            <div id="sub-factorization" class="sub-content">
+                                <h3 class="mb-2 text-sm font-semibold text-text-sec" data-i18n="algFactorTitle">Çoxhədlilərin Vuruqlara Ayrılması</h3>
+                                <div class="geo-symbol-bar">
+                                    <span class="geo-symbol-label" data-i18n="geoSymbols">Simvollar:</span>
+                                    <button type="button" class="geo-sym-btn factor-sym-btn" onclick="insertFactorSymbol('^')">^</button>
+                                    <button type="button" class="geo-sym-btn factor-sym-btn" onclick="insertFactorSymbol('²')">²</button>
+                                    <button type="button" class="geo-sym-btn factor-sym-btn" onclick="insertFactorSymbol('³')">³</button>
+                                    <button type="button" class="geo-sym-btn factor-sym-btn" onclick="insertFactorSymbol('(')">(</button>
+                                    <button type="button" class="geo-sym-btn factor-sym-btn" onclick="insertFactorSymbol(')')">)</button>
+                                    <button type="button" class="geo-sym-btn factor-sym-btn" onclick="insertFactorSymbol(' - ')">−</button>
+                                    <button type="button" class="geo-sym-btn factor-sym-btn" onclick="insertFactorSymbol(' + ')">+</button>
+                                </div>
+                                <div class="input-row">
+                                    <div class="input-group full-width">
+                                        <label for="factorExprInput" data-i18n="algFactorExprLabel">Çoxhədli ifadəsi:</label>
+                                        <input type="text" id="factorExprInput" autocomplete="off" placeholder="Məs: 2x^2 + 5x + 2, x^2 - 9, 8a^3 - 27b^3, 6x^3 + 9x^2" data-i18n-placeholder="algFactorPlaceholder">
+                                    </div>
+                                </div>
+                                <button id="factorSolveBtn" class="primary-btn" onclick="solveFactorizationUI()" type="button" data-i18n="algFactorBtn">Vuruqlara ayır</button>
+                                <p class="text-xs text-text-muted mt-2" data-i18n="algFactorHint">Kvadrat üçhədli, a²−b², a³±b³ və ortaq vuruqlar dəstəklənir.</p>
+                                <div id="factorResult" class="result-box"></div>
                             </div>
                         </div>
                     </section>
@@ -811,6 +857,67 @@
                         </div>
                     </section>
                     
+                    <!-- TAB 5A2: SCIENTIFIC UNIT CONVERTER -->
+                    <section id="sec-converter" class="tab-section">
+                        <div class="workspace-card">
+                            <h2 class="section-heading-title"><span class="material-symbols-outlined text-[20px] text-accent mr-2 inline-flex align-middle">swap_horiz</span><span data-i18n="secUnitsTitle">Elmi Vahid Çeviricisi</span></h2>
+                            <p class="text-xs text-text-muted mb-3" data-i18n="secUnitsSubtitle">Bucaq (DEG/RAD/GRAD/DMS) və 7 fiziki-riyazi ölçü kateqoriyası</p>
+
+                            <div class="form-group">
+                                <label for="unitCategory" data-i18n="unitCategoryLabel">Kateqoriya:</label>
+                                <select id="unitCategory">
+                                    <option value="angle" data-i18n="unitCatAngle">Bucaq</option>
+                                    <option value="length" data-i18n="unitCatLength">Uzunluq</option>
+                                    <option value="area" data-i18n="unitCatArea">Sahə</option>
+                                    <option value="volume" data-i18n="unitCatVolume">Həcm</option>
+                                    <option value="mass" data-i18n="unitCatMass">Kütlə</option>
+                                    <option value="speed" data-i18n="unitCatSpeed">Sürət</option>
+                                    <option value="energy" data-i18n="unitCatEnergy">Enerji</option>
+                                    <option value="pressure" data-i18n="unitCatPressure">Təzyiq</option>
+                                </select>
+                            </div>
+
+                            <div class="input-row">
+                                <div class="input-group full-width">
+                                    <label for="unitValueInput" data-i18n="unitValueLabel">Qiymət:</label>
+                                    <input type="text" id="unitValueInput" inputmode="text" autocomplete="off" placeholder="180" value="180">
+                                </div>
+                            </div>
+
+                            <div id="unitDmsFields" class="unit-dms-fields hidden">
+                                <div class="input-group">
+                                    <label for="unitDmsDeg" data-i18n="unitDmsDegLabel">Dər (°)</label>
+                                    <input type="number" id="unitDmsDeg" step="any" placeholder="45">
+                                </div>
+                                <div class="input-group">
+                                    <label for="unitDmsMin" data-i18n="unitDmsMinLabel">Dəq (′)</label>
+                                    <input type="number" id="unitDmsMin" min="0" step="any" placeholder="30">
+                                </div>
+                                <div class="input-group">
+                                    <label for="unitDmsSec" data-i18n="unitDmsSecLabel">San (″)</label>
+                                    <input type="number" id="unitDmsSec" min="0" step="any" placeholder="15">
+                                </div>
+                            </div>
+
+                            <div class="unit-selectors-row">
+                                <div class="form-group unit-select-col">
+                                    <label for="unitFrom" data-i18n="unitFromLabel">Başlanğıc vahid:</label>
+                                    <select id="unitFrom"></select>
+                                </div>
+                                <button id="unitSwapBtn" class="unit-swap-btn" type="button" onclick="swapUnitsUI()" title="Vahidləri dəyiş" data-i18n-title="unitSwapBtn" aria-label="Swap units">
+                                    <span class="material-symbols-outlined text-[20px]">swap_horiz</span>
+                                </button>
+                                <div class="form-group unit-select-col">
+                                    <label for="unitTo" data-i18n="unitToLabel">Hədəf vahid:</label>
+                                    <select id="unitTo"></select>
+                                </div>
+                            </div>
+
+                            <button id="unitConvertBtn" class="primary-btn" onclick="convertUnitsUI()" type="button" data-i18n="unitConvertBtn">Çevir</button>
+                            <div id="unitResult" class="result-box"></div>
+                        </div>
+                    </section>
+
                     <!-- TAB 5B: SMART FORMULA HUB -->
                     <section id="sec-formulas" class="tab-section">
                         <div class="workspace-card formula-hub-card">

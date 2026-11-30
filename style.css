@@ -154,7 +154,12 @@ button,
 .tab-btn,
 .sub-tab,
 .calc-popover-option,
-.step-deck-nav-btn {
+.step-deck-nav-btn,
+.history-action-btn,
+.worksheet-share-btn,
+.dual-worksheet-entry-btn,
+.unit-swap-btn,
+.factor-sym-btn {
     touch-action: manipulation;
 }
 
@@ -258,6 +263,8 @@ button, input, select, textarea {
     z-index: 50;
     transition: transform 0.25s cubic-bezier(0.16, 1, 0.3, 1), background-color 0.2s ease, border-color 0.2s ease;
     box-shadow: 1px 0 10px rgba(0, 0, 0, 0.03);
+    overflow-y: auto;
+    overscroll-behavior: contain;
 }
 
 .sidebar-top {
@@ -4286,5 +4293,277 @@ select:focus, input:focus {
     border-color: var(--accent);
     box-shadow: 0 0 0 2px var(--accent-glow);
 }
+
+/* ==========================================================
+   SHELL INTEGRATION: UNIT CONVERTER, FACTORIZATION,
+   DUAL WORKSHEET & DISCOVERY DOTS
+   ========================================================== */
+
+/* ---------- Mobile 44x44px Touch Targets for Drawer & Shell Controls ---------- */
+.tab-btn {
+    min-height: 44px;
+}
+
+.sub-tab {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    min-height: 44px;
+    padding: 0.5rem 0.95rem;
+}
+
+.history-action-btn {
+    min-width: 44px;
+    min-height: 44px;
+}
+
+.factor-sym-btn {
+    min-width: 44px;
+    min-height: 44px;
+}
+
+.primary-btn {
+    min-height: 44px;
+    touch-action: manipulation;
+}
+
+/* ---------- Discovery Dots (Kəşf Nöqtələri) ---------- */
+.has-discovery-dot {
+    position: relative;
+}
+
+.discovery-dot {
+    display: inline-block;
+    width: 9px;
+    height: 9px;
+    min-width: 9px;
+    border-radius: 9999px;
+    background: linear-gradient(135deg, #10B981 0%, #06B6D4 100%);
+    box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.85), 0 0 8px rgba(16, 185, 129, 0.7);
+    margin-left: auto;
+    flex-shrink: 0;
+    transition: opacity 0.25s ease, transform 0.25s ease, width 0.25s ease, margin 0.25s ease;
+    animation: discoveryDotPulse 2.1s infinite ease-in-out;
+}
+
+body.dark-theme .discovery-dot {
+    box-shadow: 0 0 0 2px rgba(15, 23, 42, 0.9), 0 0 10px rgba(16, 185, 129, 0.75);
+}
+
+.sub-tab .discovery-dot,
+.worksheet-dual-btn .discovery-dot {
+    margin-left: 0.15rem;
+}
+
+.has-discovery-dot.is-discovered .discovery-dot {
+    opacity: 0;
+    transform: scale(0);
+    width: 0;
+    min-width: 0;
+    margin-left: 0;
+    box-shadow: none;
+    animation: none;
+    pointer-events: none;
+}
+
+@keyframes discoveryDotPulse {
+    0%, 100% {
+        transform: scale(1);
+        filter: brightness(1);
+    }
+    50% {
+        transform: scale(1.22);
+        filter: brightness(1.15);
+    }
+}
+
+/* ---------- Dual Worksheet Controls in Sidebar History ---------- */
+.sidebar-history {
+    min-height: 190px;
+}
+
+.history-worksheet-bar {
+    flex-wrap: wrap;
+    gap: 0.45rem;
+}
+
+.history-worksheet-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.35rem;
+    width: 100%;
+}
+
+.worksheet-share-btn {
+    flex: 1 1 auto;
+    justify-content: center;
+    min-height: 44px;
+    padding: 0.45rem 0.65rem;
+}
+
+.worksheet-dual-btn {
+    background: linear-gradient(135deg, #059669 0%, #0D9488 100%);
+}
+
+.worksheet-dual-btn.is-not-ready {
+    opacity: 0.72;
+}
+
+.dual-worksheet-entry-btn {
+    display: flex;
+    align-items: center;
+    gap: 0.45rem;
+    width: 100%;
+    min-height: 44px;
+    padding: 0.5rem 0.75rem;
+    margin-bottom: 0.5rem;
+    border-radius: 0.55rem;
+    border: 1px solid rgba(16, 185, 129, 0.38);
+    background: rgba(16, 185, 129, 0.1);
+    color: var(--text);
+    font-size: 0.8rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background 0.15s ease, border-color 0.15s ease, transform 0.1s ease;
+}
+
+.dual-worksheet-entry-btn:hover {
+    background: rgba(16, 185, 129, 0.18);
+    border-color: #10B981;
+}
+
+.dual-worksheet-entry-btn:active {
+    transform: scale(0.98);
+}
+
+.dual-worksheet-entry-btn.hidden {
+    display: none;
+}
+
+.dual-worksheet-entry-btn .material-symbols-outlined {
+    color: #059669;
+}
+
+body.dark-theme .dual-worksheet-entry-btn .material-symbols-outlined {
+    color: #34D399;
+}
+
+.dual-worksheet-error {
+    padding: 0.45rem 0.65rem;
+    margin-bottom: 0.45rem;
+    border-radius: 0.5rem;
+    border: 1px solid var(--danger-border);
+    background: var(--danger-bg);
+    color: var(--danger);
+    font-size: 0.74rem;
+    font-weight: 500;
+    line-height: 1.35;
+}
+
+.dual-worksheet-error.hidden {
+    display: none;
+}
+
+/* ---------- Scientific Unit Converter (#sec-converter) ---------- */
+.unit-dms-fields {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 0.55rem;
+    margin-bottom: 0.85rem;
+}
+
+.unit-dms-fields.hidden {
+    display: none;
+}
+
+.unit-selectors-row {
+    display: flex;
+    align-items: flex-end;
+    gap: 0.55rem;
+    margin-bottom: 0.9rem;
+}
+
+.unit-select-col {
+    flex: 1 1 0;
+    min-width: 0;
+    margin-bottom: 0;
+}
+
+.unit-swap-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 44px;
+    min-height: 44px;
+    width: 44px;
+    height: 44px;
+    border-radius: 0.55rem;
+    border: 1px solid var(--border);
+    background: var(--bg-display);
+    color: var(--accent);
+    cursor: pointer;
+    flex-shrink: 0;
+    transition: background 0.15s ease, border-color 0.15s ease, transform 0.15s ease;
+}
+
+.unit-swap-btn:hover {
+    border-color: var(--accent);
+    background: var(--accent-glow);
+}
+
+.unit-swap-btn:active {
+    transform: rotate(180deg);
+}
+
+.unit-angle-summary {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.45rem;
+    margin-top: 0.6rem;
+}
+
+.unit-summary-chip {
+    display: flex;
+    flex-direction: column;
+    gap: 0.1rem;
+    padding: 0.45rem 0.6rem;
+    border-radius: 0.5rem;
+    border: 1px solid var(--border);
+    background: var(--bg-display);
+    font-family: var(--font-mono);
+    font-size: 0.78rem;
+}
+
+.unit-summary-chip-label {
+    font-family: var(--font-ui);
+    font-size: 0.68rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--text-muted);
+}
+
+.unit-summary-chip-val {
+    font-weight: 600;
+    color: var(--text);
+    word-break: break-word;
+}
+
+@media (max-width: 520px) {
+    .unit-selectors-row {
+        flex-wrap: wrap;
+    }
+
+    .unit-select-col {
+        flex: 1 1 calc(50% - 30px);
+        min-width: 120px;
+    }
+
+    .unit-angle-summary {
+        grid-template-columns: 1fr;
+    }
+}
+
 
 

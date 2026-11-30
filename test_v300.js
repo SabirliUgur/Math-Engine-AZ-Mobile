@@ -695,14 +695,12 @@ it('GuideBot.searchTopics matches key curriculum queries in AZ & EN', () => {
     assert.strictEqual(GuideBot.searchTopics('vektor', 'az')[0].id, 'vectors');
 });
 
-it('GuideBot topics and tour steps have 100% AZ/EN bilingual parity', () => {
+it('GuideBot topics have 100% AZ/EN bilingual parity and interface tour is removed in v1.7.3', () => {
     for (const topic of GuideBot.TOPICS) {
         assert.ok(topic.az.title && topic.az.formula && topic.az.desc, `Missing AZ fields for ${topic.id}`);
         assert.ok(topic.en.title && topic.en.formula && topic.en.desc, `Missing EN fields for ${topic.id}`);
     }
-    for (const step of GuideBot.TOUR_STEPS) {
-        assert.ok(step.az.title && step.az.desc && step.en.title && step.en.desc, `Missing tour translations for ${step.target}`);
-    }
+    assert.ok(!GuideBot.TOUR_STEPS || GuideBot.TOUR_STEPS.length === 0, 'Interface tour steps must be removed in v1.7.3');
 });
 
 it('GuideBot.getQuickChips returns 3-4 context-aware chips per tab', () => {
