@@ -620,6 +620,8 @@ button, input, select, textarea {
 }
 
 .mode-pill-btn {
+    min-height: 44px;
+    min-width: 44px;
     padding: 0.35rem 0.95rem;
     border-radius: 9999px;
     border: none;
@@ -628,6 +630,7 @@ button, input, select, textarea {
     font-size: 0.84rem;
     font-weight: 600;
     cursor: pointer;
+    touch-action: manipulation;
     transition: all 0.15s ease;
 }
 
@@ -635,6 +638,49 @@ button, input, select, textarea {
     background: var(--primary-container);
     color: #FFFFFF;
     box-shadow: 0 2px 6px rgba(79, 70, 229, 0.3);
+}
+
+.calc-converter-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    min-height: 44px;
+    min-width: 44px;
+    padding: 0.35rem 0.9rem;
+    border-radius: 9999px;
+    background: var(--bg-display);
+    border: 1px solid var(--border);
+    color: var(--text-sec);
+    font-size: 0.84rem;
+    font-weight: 600;
+    cursor: pointer;
+    touch-action: manipulation;
+    transition: all 0.15s ease;
+}
+
+.calc-converter-pill:hover {
+    border-color: var(--accent);
+    color: var(--text);
+}
+
+.calc-converter-pill.active {
+    background: var(--primary-container);
+    color: #FFFFFF;
+    border-color: var(--primary-container);
+    box-shadow: 0 2px 6px rgba(79, 70, 229, 0.3);
+}
+
+.calc-main-panel {
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+    min-height: 0;
+}
+
+.calc-converter-panel {
+    display: flex;
+    flex-direction: column;
+    flex: 1;
 }
 
 .card-engine-tag {
@@ -768,28 +814,40 @@ button, input, select, textarea {
     text-align: right;
 }
 
-/* ---------- 5-COLUMN & 4-COLUMN KEYPAD ---------- */
+/* ---------- 5-COLUMN & 4-COLUMN KEYPAD (Fixed height prevents Bəsit|Elmi layout shift) ---------- */
 .calc-buttons-wrap {
     position: relative;
+    height: 384px;
+    flex: 0 0 384px;
 }
 
 .calc-keypad-grid {
     display: grid;
     grid-template-columns: repeat(5, minmax(0, 1fr));
     gap: 0.5rem;
+    height: 100%;
+    align-content: stretch;
 }
 
 .calc-keypad-grid.is-elmi {
     grid-template-columns: repeat(5, minmax(0, 1fr));
+    grid-template-rows: repeat(7, minmax(0, 1fr));
 }
 
 .calc-keypad-grid.is-besit {
     grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+    grid-template-rows: repeat(6, minmax(0, 1fr));
     gap: 0.65rem;
 }
 
+.calc-keypad-grid .calc-key {
+    height: 100%;
+    min-height: 44px;
+}
+
 .calc-keypad-grid.is-besit .calc-key {
-    height: 56px;
+    height: 100%;
+    min-height: 44px;
     font-size: 1.25rem;
 }
 
@@ -797,7 +855,7 @@ button, input, select, textarea {
 .calc-key.key-row-2 {
     grid-row: span 2 / span 2;
     height: 100% !important;
-    min-height: 112px;
+    min-height: 88px;
     align-self: stretch;
 }
 
@@ -823,12 +881,10 @@ button, input, select, textarea {
     font-weight: 700;
 }
 
-.calc-keypad-grid.is-elmi .calc-key-split .key-split-half {
-    height: 48px;
-}
-
+.calc-keypad-grid.is-elmi .calc-key-split .key-split-half,
 .calc-keypad-grid.is-besit .calc-key-split .key-split-half {
-    height: 56px;
+    height: 100%;
+    min-height: 44px;
 }
 
 /* Backspace SVG button */
@@ -2379,27 +2435,32 @@ select:focus, input:focus {
         padding: 1rem;
     }
 
+    .calc-buttons-wrap {
+        height: 356px;
+        flex: 0 0 356px;
+    }
+
     .calc-key {
-        height: 44px;
+        height: 100%;
+        min-height: 44px;
         font-size: 0.95rem;
     }
 
-    .calc-keypad-grid.is-elmi .calc-key-split .key-split-half {
-        height: 44px;
+    .calc-keypad-grid.is-elmi .calc-key-split .key-split-half,
+    .calc-keypad-grid.is-besit .calc-key-split .key-split-half {
+        height: 100%;
+        min-height: 44px;
     }
 
     .calc-keypad-grid.is-besit .calc-key {
-        height: 50px;
+        height: 100%;
+        min-height: 44px;
         font-size: 1.15rem;
-    }
-
-    .calc-keypad-grid.is-besit .calc-key-split .key-split-half {
-        height: 50px;
     }
 
     .calc-keypad-grid.is-besit .key-row-2,
     .calc-key.key-row-2 {
-        min-height: 100px;
+        min-height: 88px;
     }
 
     .calc-result-text {

@@ -32,10 +32,27 @@
         return Math.abs(Math.round((a * b) / gcd(a, b)));
     }
 
+    function normalizeMulX(expr) {
+        if (!expr) return '';
+        let s = String(expr);
+        let prev;
+        do {
+            prev = s;
+            s = s.replace(/(\d(?:\.\d+)?|%|!)\s*[xX]\s*(?=\d)/g, '$1*');
+        } while (s !== prev);
+        if (!/(?:^|[+\-*/^(])x\b|\bx(?:[+\-*/^)]|$)/i.test(s)) {
+            do {
+                prev = s;
+                s = s.replace(/(\))\s*[xX]\s*(?=\d)/g, '$1*');
+            } while (s !== prev);
+        }
+        return s;
+    }
+
     function hasVariableX(expr) {
         if (!expr) return false;
-        // Replace 'exp(' with empty to avoid false positive for exp() function
-        const sanitized = expr.replace(/exp\s*\(/gi, '');
+        // Normalize digit-x-digit multiplication (e.g. 25x4, 25 x 4) and strip exp() before variable check
+        const sanitized = normalizeMulX(expr).replace(/exp\s*\(/gi, '');
         return /\bx\b/i.test(sanitized) ||
                /\d\s*x\b/i.test(sanitized) ||
                /\bx\s*\d/i.test(sanitized) ||
@@ -801,10 +818,11 @@
             });
 
             // Show intermediate evaluations preserving full expression context
-            let partialExpr = raw;
+            const partialParts = [];
             const substepsDetail = [];
             for (let i = 0; i < factors.length; i++) {
                 const factor = factors[i].term.trim();
+                const op = factors[i].op;
                 let factorVal;
                 try {
                     factorVal = MC && typeof MC.evaluate === 'function'
@@ -817,10 +835,15 @@
                         formula: `${formatHumanMath(factor)} = ${factorVal}`,
                         explanation: isEn ? `Evaluate factor: ${formatHumanMath(factor)}` : `Vuruğu hesablayın: ${formatHumanMath(factor)}`
                     });
-                    // Replace the factor in partial expression with its value
-                    partialExpr = partialExpr.replace(factor, String(factorVal));
+                    partialParts.push(String(factorVal));
+                } else {
+                    partialParts.push(formatHumanMath(factor));
+                }
+                if (op) {
+                    partialParts.push(op === '*' ? '×' : op);
                 }
             }
+            const partialExpr = partialParts.join(' ').trim();
 
             if (substepsDetail.length > 0) {
                 steps.push({
@@ -930,21 +953,34 @@
     }
 
     /**
-     * Tokenize expression into top-level multiplication/division factors.
+     * Tokenize expression into top-level multiplication/division factors (explicit & implicit).
      */
     function tokenizeFactors(expr) {
+        const norm = normalizeMulX(expr);
         const tokens = [];
         let depth = 0;
         let current = '';
-        for (let i = 0; i < expr.length; i++) {
-            const ch = expr[i];
-            if (ch === '(') { depth++; current += ch; }
-            else if (ch === ')') { depth--; current += ch; }
-            else if (depth === 0 && (ch === '*' || ch === '×' || ch === '·' || ch === '/')) {
+        for (let i = 0; i < norm.length; i++) {
+            const ch = norm[i];
+            if (ch === '(') {
+                if (depth === 0 && /[\d)%!]$/.test(current.trim())) {
+                    tokens.push({ term: current.trim(), op: '×' });
+                    current = '';
+                }
+                depth++;
+                current += ch;
+            } else if (ch === ')') {
+                depth--;
+                current += ch;
+            } else if (depth === 0 && (ch === '*' || ch === '×' || ch === '·' || ch === '/')) {
                 if (current.trim()) tokens.push({ term: current.trim(), op: ch });
                 current = '';
+            } else if (depth === 0 && /\)$/.test(current.trim()) && /[\d√]/.test(ch)) {
+                tokens.push({ term: current.trim(), op: '×' });
+                current = ch;
+            } else {
+                current += ch;
             }
-            else { current += ch; }
         }
         if (current.trim()) tokens.push({ term: current.trim() });
         return tokens.length >= 2 ? tokens : null;

@@ -1,7 +1,7 @@
-# 📱 Math-Engine-AZ-Mobile (`Mobile v1.7.4` — Standalone Android Application)
+# 📱 Math EA Mobile (`Mobile v1.7.4` — Standalone Android Application)
 
 > [!IMPORTANT]
-> **Müstəqil Android Tətbiqi (`Math-Engine-AZ-Mobile`):** Layihə `v3.6.0` veb mərhələsindən tam müstəqil **Android tətbiqinə (`Mobile v1.7.4`)** keçid edib və [SabirliUgur/Math-Engine-AZ-Mobile](https://github.com/SabirliUgur/Math-Engine-AZ-Mobile) repozitoriyasında saxlanılır. Bütün riyazi mühərriklər (MathCore, VisualMathEditor, StepSolver, VisualCharts, FormulaHub, GuideBot 3.0) 100% oflayn şəkildə **Capacitor** ilə paketlənir.
+> **Müstəqil Android Tətbiqi (`Math EA Mobile`):** Layihə `v3.6.0` veb mərhələsindən tam müstəqil **Android tətbiqinə (`Mobile v1.7.4`)** keçid edib və [SabirliUgur/Math-Engine-AZ-Mobile](https://github.com/SabirliUgur/Math-Engine-AZ-Mobile) repozitoriyasında saxlanılır. Bütün riyazi mühərriklər (MathCore, VisualMathEditor, StepSolver, VisualCharts, FormulaHub, GuideBot 3.0) 100% oflayn şəkildə **Capacitor** ilə paketlənir.
 
 Müasir mobil klaviatura (ağıllı mötərizələr, uzun basış menyuları, yuva naviqasiyası), Windows Calculator üslublu çoxfunksiyalı **Qrafik (`Graphing`)** mərkəzi (`Funksiyalar`, `Koordinatlar Metodu`, `Müstəvi Vektorları`), dinamik parametr slayderləri, **Düsturlar Mərkəzi (`FormulaHub`)**, **GuideBot** (sağ kənar slide-over drawer, üfüqi swipe-to-close, 3-nöqtəli mini-ayarlar menyusu, modul `|-5| = 5`, mərtəbə ayrılışı, funksiya/tənlik klassifikatoru, `sın30` normalizatoru), **Bərkidilən Tarixçə & Konspekt İxracı**, səlis səhifə keçidləri və 100% oflayn riyazi hesablamalı ikidilli (`Azərbaycan / English`) **Android Riyazi Mühərriki**.
 
@@ -290,4 +290,4 @@ Sərbəst şəkildə istifadə edə, təkmilləşdirə və paylaya bilərsiniz.
 
 ---
 
-🇦🇿 **Math-Engine-AZ** — Elm və təhsil üçün yaradılmış milli riyazi mühərrik.
+🇦🇿 **Math EA** — Elm və təhsil üçün yaradılmış milli riyazi mühərrik.

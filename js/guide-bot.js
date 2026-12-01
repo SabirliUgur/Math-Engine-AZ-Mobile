@@ -633,9 +633,10 @@
         let s = normalizeDecimalCommas(String(raw || ''))
             .trim()
             .replace(/[?!.]+$/g, '')
-            .replace(/×/g, '*')
+            .replace(/\s*=\s*$/g, '')
+            .replace(/[×·⋅]/g, '*')
             .replace(/÷/g, '/')
-            .replace(/−/g, '-')
+            .replace(/[−–]/g, '-')
             .replace(/π/g, 'pi')
             .replace(/log₁₀/g, 'log10')
             .replace(/([⁰¹²³⁴⁵⁶⁷⁸⁹]+)√\s*(\([^()]+\)|[a-zA-Z0-9.]+)/g, (m, deg, rad) => `nthRoot(${rad}, ${fromSuperscript(deg)})`)
@@ -645,6 +646,19 @@
             .replace(/²/g, '^2')
             .replace(/³/g, '^3')
             .trim();
+
+        // Normalize 'x' / 'X' multiplication between numbers (e.g. 25x4, 25 x 4, 2(3+4)x5)
+        let prevMulX;
+        do {
+            prevMulX = s;
+            s = s.replace(/(\d(?:\.\d+)?|%|!)\s*[xX]\s*(?=\d)/g, '$1*');
+        } while (s !== prevMulX);
+        if (!/(?:^|[+\-*/^(])x\b|\bx(?:[+\-*/^)]|$)/i.test(s)) {
+            do {
+                prevMulX = s;
+                s = s.replace(/(\))\s*[xX]\s*(?=\d)/g, '$1*');
+            } while (s !== prevMulX);
+        }
 
         // Support balanced vertical-bar absolute value expressions like |-5|, |3 - 8|
         let prevAbsStr;
@@ -2256,7 +2270,10 @@
                             });
                         }
 
-                        const dispInput = formatHumanMath(hasDegreeSymbol ? rawCandidate : evalCandidate);
+                        const rawDispInput = formatHumanMath(hasDegreeSymbol ? rawCandidate : evalCandidate);
+                        const dispInput = (/[×·⋅]/.test(rawQuery) || /\d\s*[xX]\s*\d/.test(rawQuery)) && !/\//.test(rawDispInput)
+                            ? rawDispInput.replace(/\s*\*\s*/g, ' × ')
+                            : rawDispInput;
                         const hasAbs = /(abs\(|\|)/.test(evalCandidate) || /\|[^|]+\|/.test(rawCandidate);
                         let finalReply = fracStr
                             ? `${dispInput} = ${val}  (${fracStr})`
@@ -2366,16 +2383,23 @@
     /* =====================================================================
        SOCRATIC DIAGNOSTICS (STEP EXPLAINER & ERROR DIAGNOSTICS)
        ===================================================================== */
+    function formatSocraticTitle(baseTitle, expression) {
+        const exprDisplay = formatContextBannerExpr(expression) || formatHumanMath(expression);
+        if (!exprDisplay) return baseTitle;
+        return `${exprDisplay} — ${baseTitle}`;
+    }
+
     function buildSocraticStepExplanation(stepObj, expression = '', lang = null) {
         const l = getActiveLang(lang);
         const isEn = l === 'en';
         const title = formatHumanMath(String((stepObj && stepObj.title) || ''));
         const humanExpr = formatHumanMath(expression);
         const low = title.toLowerCase();
+        const withExprTitle = (baseTitle) => formatSocraticTitle(baseTitle, expression);
 
         if (/qarışıq|mixed/.test(low)) {
             return {
-                title: isEn ? 'Why convert a mixed number first?' : 'Niyə əvvəlcə düzgün olmayan kəsrə çeviririk?',
+                title: withExprTitle(isEn ? 'Why convert a mixed number first?' : 'Niyə əvvəlcə düzgün olmayan kəsrə çeviririk?'),
                 body: isEn
                     ? `Great question! Multiplication and division act on the entire quantity. By rewriting a whole number + fraction as one improper fraction (whole × denominator + numerator), we put both parts over a single denominator so every operation applies uniformly without splitting terms.`
                     : `Əla sualdır! Vurma və bölmə əməlləri kəsrin bütün qiymətinə təsir edir. Qarışıq ədədi (tam × məxrəc + sürət) vahid düzgün olmayan kəsrə çevirdikdə bütün hissələr eyni məxrəcə gəlir və hesab xətası ehtimalı sıfıra enir.`
@@ -2383,7 +2407,7 @@
         }
         if (/ortaq məxrəc|common denominator|əbob|gcd|əkob|lcm|ixtisar|simplify/.test(low)) {
             return {
-                title: isEn ? 'Why use LCM / GCD with fractions?' : 'Kəsrlərdə niyə ƏKOB / ƏBOB istifadə olunur?',
+                title: withExprTitle(isEn ? 'Why use LCM / GCD with fractions?' : 'Kəsrlərdə niyə ƏKOB / ƏBOB istifadə olunur?'),
                 body: isEn
                     ? `Think of fractions like slices of different sizes: you can only add or subtract halves and thirds once they share the same slice size (LCM). Simplifying by GCD keeps the ratio identical while reducing numbers to their cleanest form.`
                     : `Kəsrləri müxtəlif ölçülü dilimlər kimi düşünün: 1/2 və 1/3-ü yalnız eyni ölçüyə (ortaq məxrəcə — ƏKOB) gətirdikdə toplamaq və ya çıxmaq olar. ƏBOB ilə ixtisar isə kəsrin qiymətini dəyişmədən ən sadə şəklinə salır.`
@@ -2391,7 +2415,7 @@
         }
         if (/pemdas|struktur|structure|ardıcıllıq|precedence|order of/.test(low)) {
             return {
-                title: isEn ? 'Why follow PEMDAS order?' : 'Niyə PEMDAS ardıcıllığı tətbiq olunur?',
+                title: withExprTitle(isEn ? 'Why follow PEMDAS order?' : 'Niyə PEMDAS ardıcıllığı tətbiq olunur?'),
                 body: isEn
                     ? `PEMDAS guarantees every mathematician gets the exact same answer for ${humanExpr || 'this expression'}. Parentheses group priority parts first, then powers/roots (repeated multiplication), then ×/÷, and finally +/−.`
                     : `PEMDAS qaydası ${humanExpr || 'bu ifadə'} üçün bütün dünyada eyni nəticənin alınmasını təmin edir: əvvəlcə mötərizələr, sonra qüvvətlər/köklər, ardınca vurma/bölmə, sonda isə toplama/çıxma icra edilir.`
@@ -2399,7 +2423,7 @@
         }
         if (/kök|root|nth|dərəcədən/.test(low)) {
             return {
-                title: isEn ? 'How does root degree control signs?' : 'Kök dərəcəsi işarəyə necə təsir edir?',
+                title: withExprTitle(isEn ? 'How does root degree control signs?' : 'Kök dərəcəsi işarəyə necə təsir edir?'),
                 body: isEn
                     ? `An even root (like √) requires a non-negative radicand in real numbers because any real number squared is ≥ 0. An odd root (like ∛) preserves negative signs because (−a)³ = −(a³)!`
                     : `Cüt dərəcəli kök (məsələn √) həqiqi ədədlərdə mənfi ola bilməz, çünki hər hansı ədədin kvadratı ≥ 0 olur. Tək dərəcəli kök (∛) isə mənfini qoruyur, çünki (−2)³ = −8 edir!`
@@ -2407,7 +2431,7 @@
         }
         if (/triqonometrik|trig|angle|bucaq/.test(low)) {
             return {
-                title: isEn ? 'Angle mode awareness (DEG vs RAD)' : 'Bucaq rejimi (DEG və RAD fərqi)',
+                title: withExprTitle(isEn ? 'Angle mode awareness (DEG vs RAD)' : 'Bucaq rejimi (DEG və RAD fərqi)'),
                 body: isEn
                     ? `Remember that 180° equals π radians. Always check whether the badge at the top of the display says DEG or RAD before evaluating trig functions.`
                     : `Unutmayın ki, 180° = π radian deməkdir. Triqonometrik hesablamadan əvvəl ekranın yuxarısındakı DEG və ya RAD nişanını yoxlamaq vacibdir.`
@@ -2415,7 +2439,7 @@
         }
         if (/faiz|percentage/.test(low)) {
             return {
-                title: isEn ? 'How does calculator percentage work?' : 'Kalkulyatorda faiz necə hesablanır?',
+                title: withExprTitle(isEn ? 'How does calculator percentage work?' : 'Kalkulyatorda faiz necə hesablanır?'),
                 body: isEn
                     ? `In "A + B%", B% means B percent of the base A (A × B / 100), so 100 + 20% adds 20 to get 120. When isolated like (20%), it evaluates simply as 0.2.`
                     : `"A + B%" yazılışında B% əsas A ədədinin B faizi deməkdir (A × B / 100), məsələn 100 + 20% = 120. Tək (20%) yazıldıqda isə sadəcə 0.2 kimi hesablanır.`
@@ -2423,7 +2447,7 @@
         }
         if (/vuruq|kvadratlar fərqi|kublar|qruplaşdırma|tam kvadrat|factor|common factor|difference of squares|cubes|grouping|irreducible/.test(low)) {
             return {
-                title: isEn ? 'Why factor polynomials step by step?' : 'Niyə çoxhədlini mərhələli vuruqlara ayırırıq?',
+                title: withExprTitle(isEn ? 'Why factor polynomials step by step?' : 'Niyə çoxhədlini mərhələli vuruqlara ayırırıq?'),
                 body: isEn
                     ? `Always extract the Greatest Common Factor (GCF) first so the remaining polynomial has smaller coefficients and lower degree. Then check algebraic identities (a²−b², a³±b³), quadratic trinomials, or 4-term grouping.`
                     : `Əvvəlcə ortaq vuruğu mötərizə xaricinə çıxarmaq əmsalları kiçildir və gizli müxtəsər vurma düsturlarını (a²−b², a³±b³) görməyi asanlaşdırır. Sonra kvadrat üçhədli və ya qruplaşdırma tətbiq olunur.`
@@ -2431,7 +2455,7 @@
         }
         if (/çevirmə|dms|onluq dərəcə|dərəcədən|conversion|decimal degrees|d° m′ s″/.test(low)) {
             return {
-                title: isEn ? 'How does SI / angle unit conversion work?' : 'Vahid və bucaq çevirməsi necə işləyir?',
+                title: withExprTitle(isEn ? 'How does SI / angle unit conversion work?' : 'Vahid və bucaq çevirməsi necə işləyir?'),
                 body: isEn
                     ? `Every category converts through an exact SI or degree base unit (e.g. meters, kilograms, degrees): multiply by the source factor to reach the base unit, then divide by the target factor. For DMS, 1° = 60′ = 3600″.`
                     : `Hər kateqoriyada vahidlər baza vahidi (metr, kiloqram, dərəcə) üzərindən çevrilir: əvvəlcə mənbə əmsalına vurub baza qiyməti tapılır, sonra hədəf vahidin əmsalına bölünür. DMS üçün 1° = 60′ = 3600″ qəbul edilir.`
@@ -2440,7 +2464,7 @@
 
         const rawExp = (stepObj && stepObj.explanation) ? formatHumanMath(stepObj.explanation) : '';
         return {
-            title: isEn ? (title || 'Step Insight') : (title || 'Addımın İzahı'),
+            title: withExprTitle(isEn ? (title || 'Step Insight') : (title || 'Addımın İzahı')),
             body: rawExp || (isEn
                 ? 'Each step transforms the expression equivalently so the final numerical value stays exact.'
                 : 'Hər bir addım ifadəni ekvivalent formada sadələşdirir və yekun qiymətin dəqiqliyini qoruyur.')
@@ -2452,10 +2476,11 @@
         const isEn = l === 'en';
         const msg = String(errorMsg || '').toLowerCase();
         const humanExpr = formatHumanMath(expression);
+        const withExprTitle = (baseTitle) => formatSocraticTitle(baseTitle, expression);
 
         if (/(sıfıra bölmə|division by zero|div_zero)/.test(msg)) {
             return {
-                title: isEn ? 'Why is division by zero undefined?' : 'Niyə sıfıra bölmək olmaz?',
+                title: withExprTitle(isEn ? 'Why is division by zero undefined?' : 'Niyə sıfıra bölmək olmaz?'),
                 body: isEn
                     ? `Think of a ÷ b = c as "what number c times b equals a?" If b = 0, then c × 0 is always 0 — so no finite number can ever work when a ≠ 0! Fix: check your denominator (${humanExpr || 'expr'}) and make sure it is non-zero.`
                     : `a ÷ b = c yazılışı "hansı c ədədini b-yə vursaq a alınar?" deməkdir. Əgər b = 0 olarsa, c × 0 həmişə 0 verər! İfadənin məxrəcini yoxlayın və sıfırdan fərqli qiymət daxil edin.`
@@ -2463,7 +2488,7 @@
         }
         if (/(diskriminant|discriminant|d < 0|d<0|complex)/.test(msg)) {
             return {
-                title: isEn ? 'Negative Discriminant (D < 0)' : 'Mənfi Diskriminant (D < 0)',
+                title: withExprTitle(isEn ? 'Negative Discriminant (D < 0)' : 'Mənfi Diskriminant (D < 0)'),
                 body: isEn
                     ? `When D = b² − 4ac < 0, √D requires the square root of a negative number. The parabola does not cross the x-axis, so there are two conjugate complex roots instead of real roots.`
                     : `D = b² − 4ac < 0 olduqda √D mənfi ədəddən kök tələb edir. Bu zaman parabola x oxunu kəsmir — həqiqi kök yoxdur, əvəzində iki qoşma kompleks kök alınır.`
@@ -2471,7 +2496,7 @@
         }
         if (/(loqarifm|logarithm|log|ln)/.test(msg)) {
             return {
-                title: isEn ? 'Logarithm Domain Error (x > 0)' : 'Loqarifmin Təyin Oblastı (x > 0)',
+                title: withExprTitle(isEn ? 'Logarithm Domain Error (x > 0)' : 'Loqarifmin Təyin Oblastı (x > 0)'),
                 body: isEn
                     ? `A logarithm asks "to what power must the base be raised to get x?" Positive bases raised to any real power are strictly positive, so the argument inside log(...) or ln(...) must be > 0.`
                     : `Loqarifm "əsası neçənci qüvvətə yüksəltsək x alınar?" sualına cavab verir. Müsbət əsasın istənilən həqiqi qüvvəti həmişə > 0 olduğu üçün log/ln arqumenti müsbət olmalıdır.`
@@ -2479,7 +2504,7 @@
         }
         if (/(mənfi ədəddən|square root of a negative|sqrt)/.test(msg)) {
             return {
-                title: isEn ? 'Even Root of a Negative Number' : 'Mənfi Ədəddən Cüt Kök',
+                title: withExprTitle(isEn ? 'Even Root of a Negative Number' : 'Mənfi Ədəddən Cüt Kök'),
                 body: isEn
                     ? `In real numbers, squaring any value yields ≥ 0, so √(negative) is undefined here. Tip: for cube or odd roots of negative numbers, long-press √ and use ∛ or ⁿ√□ (e.g. ∛(-8) = −2)!`
                     : `Həqiqi ədədlərdə kvadrat kökaltı ifadə ≥ 0 olmalıdır. Məsləhət: mənfi ədədin tək dərəcəli kökünü (məsələn ∛(-8) = −2) hesablamaq üçün √ düyməsini basılı saxlayıb ∛ və ya ⁿ√□ seçin!`
@@ -2487,7 +2512,7 @@
         }
         if (/(mötərizə|parenthes|sintaksis|syntax|operand|çatışmır|missing)/.test(msg)) {
             return {
-                title: isEn ? 'Syntax or Slot Mismatch' : 'Sintaksis və ya Yuva Uyğunsuzluğu',
+                title: withExprTitle(isEn ? 'Syntax or Slot Mismatch' : 'Sintaksis və ya Yuva Uyğunsuzluğu'),
                 body: isEn
                     ? `Check that every "(" has a matching ")", no operator (+, −, ×, ÷) is left hanging at the end, and every dashed parameter box (□) has a value filled in.`
                     : `Hər "(" mötərizəsinin bağlandığını, sonda boş operator (+, −, ×, ÷) qalmadığını və bütün qırıq xətli parametr yuvalarının (□) doldurulduğunu yoxlayın.`
@@ -2495,7 +2520,7 @@
         }
 
         return {
-            title: isEn ? 'Error Diagnostic' : 'Xəta Diaqnostikası',
+            title: withExprTitle(isEn ? 'Error Diagnostic' : 'Xəta Diaqnostikası'),
             body: errorMsg || (isEn ? 'Check expression values and domain constraints.' : 'İfadənin qiymətlərini və təyin oblastını yoxlayın.')
         };
     }
@@ -2620,22 +2645,39 @@
     }
 
     function navigateTo(tabId, subtabId) {
-        const resolved = resolveTabElement(tabId);
+        let mappedTab = tabId;
+        let mappedSub = subtabId;
+        let openConverterPanel = false;
+        if (tabId === 'graphing') {
+            mappedTab = 'analysis';
+            mappedSub = subtabId || 'functions';
+        } else if (tabId === 'formulas') {
+            mappedTab = 'algebra';
+            mappedSub = 'formulas';
+        } else if (tabId === 'converter') {
+            mappedTab = 'calculator';
+            openConverterPanel = true;
+        }
+
+        const resolved = resolveTabElement(mappedTab);
         const targetTab = resolved.tabId;
         if (typeof window !== 'undefined' && typeof window.navigateToModule === 'function') {
-            window.navigateToModule(targetTab, subtabId);
-            if (subtabId && typeof document !== 'undefined') {
+            window.navigateToModule(openConverterPanel ? 'converter' : targetTab, mappedSub);
+            if (mappedSub && typeof document !== 'undefined') {
                 const sec = document.getElementById(`sec-${targetTab}`);
-                const subBtn = resolveSubtabElement(sec, subtabId);
+                const subBtn = resolveSubtabElement(sec, mappedSub);
                 if (subBtn && !subBtn.classList.contains('active')) subBtn.click();
             }
             return;
         }
         if (typeof document === 'undefined') return;
         if (resolved.btn) resolved.btn.click();
-        if (subtabId) {
+        if (openConverterPanel && typeof window !== 'undefined' && typeof window.setCalcConverterView === 'function') {
+            window.setCalcConverterView(true);
+        }
+        if (mappedSub) {
             const sec = document.getElementById(`sec-${targetTab}`);
-            const subBtn = resolveSubtabElement(sec, subtabId);
+            const subBtn = resolveSubtabElement(sec, mappedSub);
             if (subBtn) subBtn.click();
         }
     }

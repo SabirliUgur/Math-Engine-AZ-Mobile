@@ -163,29 +163,32 @@ it('Smart parentheses opens "(" for implicit multiplication when parens are bala
 // -------------------------------------------------------------
 console.log('\n[3] Dedicated Graphing Hub & Parameter Sliders');
 
-it('Navigation includes Qrafik (graphing) right after Analiz and before Statistika', () => {
+it('Navigation consolidates main sidebar into 5 compact sections (Kalkulyator, Həndəsə, Cəbr, Analiz, Statistika) plus isolated Parametrlər', () => {
     const navMatch = html.match(/<nav class="sidebar-nav"[\s\S]*?<\/nav>/);
     assert.ok(navMatch, 'Sidebar nav should exist');
     const nav = navMatch[0];
-    const idxAnalysis = nav.indexOf('data-tab="analysis"');
-    const idxGraphing = nav.indexOf('data-tab="graphing"');
-    const idxStats = nav.indexOf('data-tab="statistics"');
-    assert.ok(idxAnalysis > 0 && idxGraphing > idxAnalysis && idxStats > idxGraphing, 'Order must be Analiz -> Qrafik -> Statistika');
+    const mainTabs = ['calculator', 'geometry', 'algebra', 'analysis', 'statistics'];
+    for (const tab of mainTabs) {
+        assert.ok(nav.includes(`data-tab="${tab}"`), `Sidebar must include ${tab}`);
+    }
+    assert.ok(!nav.includes('data-tab="graphing"'), 'Graphing must be merged into Analiz');
+    assert.ok(!nav.includes('data-tab="formulas"'), 'Formulas must be merged into Cəbr');
+    assert.ok(!nav.includes('data-tab="converter"'), 'Converter must be integrated into Kalkulyator');
+    assert.ok(nav.includes('data-tab="settings"') && nav.includes('sidebar-nav-divider'), 'Parametrlər must stay isolated below divider');
 });
 
-it('Coordinate Method and 2D Plane Vectors are moved OUT of Həndəsə and Graph is moved OUT of Analiz', () => {
+it('Coordinate Method, Plane Vectors & Qrafik live inside Analiz; Düsturlar lives inside Cəbr', () => {
     const geoSec = html.match(/<section id="sec-geometry"[\s\S]*?<\/section>/)[0];
     assert.ok(!geoSec.includes('value="coordinate"'), 'Coordinate Method must be removed from Geometry');
     assert.ok(!geoSec.includes('value="vector"'), 'Plane Vectors must be removed from Geometry');
 
     const analysisSec = html.match(/<section id="sec-analysis"[\s\S]*?<\/section>/)[0];
-    assert.ok(!analysisSec.includes('data-subtab="graph"'), 'Graph subtab must be removed from Analysis');
-    assert.ok(!analysisSec.includes('id="sub-graph"'), 'sub-graph must be removed from Analysis');
+    assert.ok(analysisSec.includes('data-subtab="functions"'), 'Functions/Qrafik subtab must exist in Analiz');
+    assert.ok(analysisSec.includes('data-subtab="coordinate"'), 'Coordinate Method subtab must exist in Analiz');
+    assert.ok(analysisSec.includes('data-subtab="vector"'), 'Plane Vectors subtab must exist in Analiz');
 
-    const graphingSec = html.match(/<section id="sec-graphing"[\s\S]*?<\/section>/)[0];
-    assert.ok(graphingSec.includes('data-subtab="functions"'), 'Functions subtab must exist in Qrafik');
-    assert.ok(graphingSec.includes('data-subtab="coordinate"'), 'Coordinate Method subtab must exist in Qrafik');
-    assert.ok(graphingSec.includes('data-subtab="vector"'), 'Plane Vectors subtab must exist in Qrafik');
+    const algebraSec = html.match(/<section id="sec-algebra"[\s\S]*?<\/section>/)[0];
+    assert.ok(algebraSec.includes('data-subtab="formulas"') && algebraSec.includes('id="sub-formulas"'), 'Formulas subtab must exist in Cəbr');
 });
 
 it('Multi-Function Graphing UI controls exist (dynamic list, Add Expr, Options popover, Parameter sliders)', () => {
@@ -249,30 +252,30 @@ it('Smooth page transitions and mobile safe-area rules exist in CSS & HTML', () 
 // -------------------------------------------------------------
 console.log('\n[5] Capacitor Config & Mobile v1.0.0 Metadata');
 
-it('package.json & capacitor.config.json match Mobile v1.7.4 Android specs', () => {
+it('package.json & capacitor.config.json match Mobile v1.7.5 Android specs', () => {
     const pkg = JSON.parse(fs.readFileSync(path.join(ROOT, 'package.json'), 'utf8'));
     const cap = JSON.parse(fs.readFileSync(path.join(ROOT, 'capacitor.config.json'), 'utf8'));
-    assert.strictEqual(pkg.version, '1.7.4');
+    assert.strictEqual(pkg.version, '1.7.5');
     assert.strictEqual(cap.appId, 'com.sabirliugur.mathengineaz');
-    assert.strictEqual(cap.appName, 'Math Engine AZ');
+    assert.strictEqual(cap.appName, 'Math EA');
     assert.strictEqual(cap.webDir, 'www');
     assert.ok(fs.existsSync(path.join(ROOT, 'scripts/build-www.js')), 'scripts/build-www.js must exist');
 });
 
-it('Version metadata across index.html, i18n.js, README.md, CHANGELOG.md reflects Mobile v1.7.4 & Update Checker targets Math-Engine-AZ-Mobile', () => {
+it('Version metadata across index.html, i18n.js, README.md, CHANGELOG.md reflects Mobile v1.7.5 & Update Checker targets Math-Engine-AZ-Mobile', () => {
     const readme = fs.readFileSync(path.join(ROOT, 'README.md'), 'utf8');
     const changelog = fs.readFileSync(path.join(ROOT, 'CHANGELOG.md'), 'utf8');
     const pkg = JSON.parse(fs.readFileSync(path.join(ROOT, 'package.json'), 'utf8'));
-    assert.ok(html.includes('Mobile v1.7.4'), 'index.html should show Mobile v1.7.1');
+    assert.ok(html.includes('Mobile v1.7.5'), 'index.html should show Mobile v1.7.1');
     assert.ok(html.includes('id="checkUpdateBtn"') && appJs.includes('checkAndroidReleaseUpdate'), 'GitHub Release checker must be present');
-    assert.ok(appJs.includes("const APP_MOBILE_VERSION = '1.7.4'"), 'APP_MOBILE_VERSION must be 1.7.4');
+    assert.ok(appJs.includes("const APP_MOBILE_VERSION = '1.7.5'"), 'APP_MOBILE_VERSION must be 1.7.5');
     assert.ok(appJs.includes('https://api.github.com/repos/SabirliUgur/Math-Engine-AZ-Mobile/releases/latest'), 'Update API must point to Math-Engine-AZ-Mobile');
     assert.ok(appJs.includes('https://github.com/SabirliUgur/Math-Engine-AZ-Mobile/releases'), 'Releases URL must point to Math-Engine-AZ-Mobile');
     assert.ok(!appJs.includes('repos/SabirliUgur/Math-Engine-AZ/releases'), 'Old web repo release endpoint must not be referenced');
     assert.strictEqual(pkg.repository.url, 'git+https://github.com/SabirliUgur/Math-Engine-AZ-Mobile.git');
     assert.ok(!html.includes('class="settings-info-title"') && !html.includes('class="settings-info-desc"'), 'Duplicate inner Sistem Məlumatı heading/subtitle must be removed');
-    assert.ok(I18n.TRANSLATIONS.az.appVersionVal.includes('Mobile v1.7.4'));
-    assert.ok(I18n.TRANSLATIONS.en.appVersionVal.includes('Mobile v1.7.4'));
+    assert.ok(I18n.TRANSLATIONS.az.appVersionVal.includes('Mobile v1.7.5'));
+    assert.ok(I18n.TRANSLATIONS.en.appVersionVal.includes('Mobile v1.7.5'));
     assert.ok(readme.includes('Mobile v1.7.1') && readme.includes('SabirliUgur/Math-Engine-AZ-Mobile'));
     assert.ok(changelog.includes('Mobile v1.7.1'));
 });
@@ -282,9 +285,9 @@ it('Capacitor android/ project is initialized with com.sabirliugur.mathengineaz 
     const strings = fs.readFileSync(path.join(ROOT, 'android/app/src/main/res/values/strings.xml'), 'utf8');
     const manifest = fs.readFileSync(path.join(ROOT, 'android/app/src/main/AndroidManifest.xml'), 'utf8');
     assert.ok(gradle.includes('applicationId "com.sabirliugur.mathengineaz"'));
-    assert.ok(gradle.includes('versionCode 12'));
-    assert.ok(gradle.includes('versionName "1.7.4"'));
-    assert.ok(strings.includes('<string name="app_name">Math Engine AZ</string>'));
+    assert.ok(gradle.includes('versionCode 13'));
+    assert.ok(gradle.includes('versionName "1.7.5"'));
+    assert.ok(strings.includes('<string name="app_name">Math EA</string>'));
     assert.ok(manifest.includes('android:windowSoftInputMode="adjustResize"'));
     assert.ok(fs.existsSync(path.join(ROOT, 'android/app/src/main/assets/public/index.html')), 'Synced public/index.html must exist in Android assets');
     assert.ok(fs.existsSync(path.join(ROOT, 'android/app/src/main/assets/public/app.js')), 'Synced public/app.js must exist in Android assets');
@@ -947,7 +950,7 @@ console.log('\n[11] Mobile v1.4.0: Smart Formula Hub, Pinned/Labeled History Wor
 
 it('FormulaHub bilingual catalog covers all 4 categories and search filters work in AZ & EN', () => {
     const FormulaHub = require(path.join(ROOT, 'js/formula-hub.js'));
-    assert.ok(html.includes('data-tab="formulas"') && html.includes('id="sec-formulas"'), 'Drawer menu and sec-formulas must exist without bottom bar');
+    assert.ok(html.includes('data-subtab="formulas"') && html.includes('id="sub-formulas"'), 'Formulas subtab inside Algebra must exist without bottom bar');
     assert.ok(!html.includes('id="mobileBottomNav"'), 'No bottom bar must be added');
 
     const cats = ['algebra', 'trigonometry', 'geometry', 'calculus'];
@@ -1329,9 +1332,9 @@ it('Formula Hub contains b² superscript and Pythagorean Identity query isolates
     assert.ok(!pythMatches.formulas.some(f => f.id === 'alg_diff_squares'), 'Must not match Difference of Squares');
 });
 
-it('English up-to-date banner is localized as "You are using the latest version (Mobile v1.7.4)."', () => {
-    assert.strictEqual(I18n.TRANSLATIONS.en.updateLatest, 'You are using the latest version (Mobile v1.7.4).');
-    assert.ok(appJs.includes('You are using the latest version (Mobile v1.7.4).'), 'app.js must include v1.7.1 latest version string');
+it('English up-to-date banner is localized as "You are using the latest version (Mobile v1.7.5)."', () => {
+    assert.strictEqual(I18n.TRANSLATIONS.en.updateLatest, 'You are using the latest version (Mobile v1.7.5).');
+    assert.ok(appJs.includes('You are using the latest version (Mobile v1.7.5).'), 'app.js must include v1.7.1 latest version string');
 });
 
 // -------------------------------------------------------------
@@ -1424,6 +1427,65 @@ it('GuideBot processes factoring and unit conversion queries and displays "Nəti
     assert.ok(html.includes('id="dualWorksheetEntryBtn"'), 'Dual worksheet button must be in index.html');
     assert.ok(css.includes('.discovery-dot'), 'Discovery dot style must be in style.css');
     assert.ok(appJs.includes('DiscoveryDots'), 'DiscoveryDots logic must be in app.js');
+});
+
+// -------------------------------------------------------------
+// 18. Mobile v1.7.5: Math EA Branding, 5-Tab Nav, Layout Stability, Parser & GuideBot
+// -------------------------------------------------------------
+console.log('\n[18] Mobile v1.7.5: Math EA Branding, 5-Tab Nav, Layout Shift Fix, Parser & GuideBot');
+
+it('Rebrands UI/exports/manifests to Math EA & Math EA Mobile while preserving OTA GitHub API URL', () => {
+    const manifest = JSON.parse(fs.readFileSync(path.join(ROOT, 'manifest.json'), 'utf8'));
+    const readme = fs.readFileSync(path.join(ROOT, 'README.md'), 'utf8');
+    const visualChartsJs = fs.readFileSync(path.join(ROOT, 'js/visual-charts.js'), 'utf8');
+    assert.ok(html.includes('<title>Math EA</title>'));
+    assert.strictEqual(I18n.TRANSLATIONS.az.brandTitle, 'Math EA');
+    assert.strictEqual(I18n.TRANSLATIONS.en.brandTitle, 'Math EA');
+    assert.ok(manifest.name.startsWith('Math EA') && manifest.short_name === 'Math EA');
+    assert.ok(appJs.includes('Math EA ·') && visualChartsJs.includes('Math EA ·'));
+    assert.ok(readme.includes('Math EA Mobile'));
+    assert.ok(appJs.includes('https://api.github.com/repos/SabirliUgur/Math-Engine-AZ-Mobile/releases/latest'));
+});
+
+it('Prevents Bəsit | Elmi layout shift via fixed-height calc-buttons-wrap and uniform grid rows', () => {
+    assert.ok(css.includes('.calc-buttons-wrap') && css.includes('height: 384px') && css.includes('height: 356px'));
+    assert.ok(css.includes('grid-template-rows: repeat(7, minmax(0, 1fr))'));
+    assert.ok(css.includes('grid-template-rows: repeat(6, minmax(0, 1fr))'));
+});
+
+it('MathCore & StepSolver evaluate 25×4, 25x4, and implicit multiplication 2(3+4) accurately', () => {
+    const StepSolver = require(path.join(ROOT, 'js/step-solver.js'));
+    assert.strictEqual(MathCore.evaluate('25×4'), 100);
+    assert.strictEqual(MathCore.evaluate('25x4'), 100);
+    assert.strictEqual(MathCore.evaluate('25 x 4'), 100);
+    assert.strictEqual(MathCore.evaluate('2(3+4)'), 14);
+    assert.strictEqual(MathCore.evaluate('2(3+4)x5'), 70);
+    assert.strictEqual(MathCore.evaluate('2x + 3', { x: 5 }), 13);
+
+    const s1 = StepSolver.solve('25x4');
+    assert.strictEqual(s1.hasVariable, false);
+    assert.strictEqual(s1.finalResult, 100);
+
+    const s2 = StepSolver.solve('2(3+4)');
+    assert.strictEqual(s2.finalResult, 14);
+    assert.ok(s2.steps.some(st => st.formula.includes('2 × 7')));
+});
+
+it('GuideBot evaluates 25×4 / 25x4 directly and displays expression in Explain (?) card title', () => {
+    const mul1 = GuideBot.processQuery('25×4', { lang: 'az' });
+    assert.strictEqual(mul1.intent, 'arithmetic');
+    assert.strictEqual(mul1.result, 100);
+    assert.ok(mul1.replyText.includes('25 × 4 = 100'));
+
+    const mul2 = GuideBot.processQuery('25x4', { lang: 'en' });
+    assert.strictEqual(mul2.intent, 'arithmetic');
+    assert.strictEqual(mul2.result, 100);
+
+    const errCard = GuideBot.buildSocraticErrorDiagnosis('Sıfıra bölmə yolverilməzdir', '5 / 0', 'az');
+    assert.ok(errCard.title.includes('5 / 0'), 'Explain (?) error card title must include the expression');
+
+    const stepCard = GuideBot.buildSocraticStepExplanation({ title: '1. Expression structure' }, '2*(3+4)', 'en');
+    assert.ok(stepCard.title.includes('2 × (3+4)'), 'Explain step card title must include the expression');
 });
 
 console.log(`\n========================================`);

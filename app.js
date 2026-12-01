@@ -1,10 +1,10 @@
 /* ============================================================
-   ELMI KALKULYATOR — APP.JS (Mobile v1.7.4 — Capacitor Android Edition)
+   ELMI KALKULYATOR — APP.JS (Mobile v1.7.5 — Capacitor Android Edition)
    Bütün riyazi hesablamalar lokal olaraq MathCore mühərriki ilə icra olunur.
    Heç bir eval() və ya new Function() istifadə olunmur.
    ============================================================ */
 
-const APP_MOBILE_VERSION = '1.7.4';
+const APP_MOBILE_VERSION = '1.7.5';
 const GITHUB_RELEASES_API = 'https://api.github.com/repos/SabirliUgur/Math-Engine-AZ-Mobile/releases/latest';
 const GITHUB_RELEASES_URL = 'https://github.com/SabirliUgur/Math-Engine-AZ-Mobile/releases';
 
@@ -308,8 +308,73 @@ function closeMobileSidebar() {
 /* ==========================================================
    3. TABS & VISUAL CARD INTEGRATION
    ========================================================== */
-function activateTab(tabId) {
-    if (!tabId) return;
+function isGraphingHubActive() {
+    const activeTab = document.querySelector('.tab-btn.active')?.dataset.tab;
+    if (activeTab === 'graphing') return true;
+    if (activeTab === 'analysis') {
+        const sub = document.querySelector('#sec-analysis .sub-tab.active')?.dataset.subtab;
+        return sub === 'functions';
+    }
+    return false;
+}
+
+function isUnitConverterActive() {
+    const convPanel = document.getElementById('sec-converter');
+    const calcSec = document.getElementById('sec-calculator');
+    return Boolean(convPanel && !convPanel.classList.contains('hidden') && calcSec && calcSec.classList.contains('active'));
+}
+
+function setCalcConverterView(showConverter) {
+    const mainPanel = document.getElementById('calcMainPanel');
+    const convPanel = document.getElementById('sec-converter');
+    const convBtn = document.getElementById('calcConverterToggleBtn');
+    const modeBesit = document.getElementById('mode-besit');
+    const modeElmi = document.getElementById('mode-elmi');
+    const splitGrid = document.querySelector('.split-workspace-grid');
+    const rightCard = document.getElementById('rightWorkspaceCard');
+    const show = Boolean(showConverter);
+
+    if (mainPanel) mainPanel.classList.toggle('hidden', show);
+    if (convPanel) convPanel.classList.toggle('hidden', !show);
+    if (convBtn) {
+        convBtn.classList.toggle('active', show);
+        convBtn.setAttribute('aria-pressed', show ? 'true' : 'false');
+    }
+
+    if (show) {
+        if (modeBesit) modeBesit.classList.remove('active');
+        if (modeElmi) modeElmi.classList.remove('active');
+        if (window.DiscoveryDots) window.DiscoveryDots.markSeen('converter');
+        if (splitGrid) splitGrid.classList.remove('is-calc-full');
+        if (rightCard) rightCard.classList.remove('hidden');
+        updateVisualCard('converter');
+    } else {
+        const savedMode = (typeof localStorage !== 'undefined' && localStorage.getItem('calcKeypadMode')) || 'elmi';
+        if (modeElmi) modeElmi.classList.toggle('active', savedMode !== 'besit');
+        if (modeBesit) modeBesit.classList.toggle('active', savedMode === 'besit');
+        updateVisualCard('calculator');
+    }
+}
+window.setCalcConverterView = setCalcConverterView;
+
+function resolveTabAlias(tabId, subtabId) {
+    if (tabId === 'graphing') {
+        return { tabId: 'analysis', subtabId: subtabId || 'functions', converter: false };
+    }
+    if (tabId === 'formulas') {
+        return { tabId: 'algebra', subtabId: 'formulas', converter: false };
+    }
+    if (tabId === 'converter') {
+        return { tabId: 'calculator', subtabId: null, converter: true };
+    }
+    return { tabId, subtabId: subtabId || null, converter: false };
+}
+
+function activateTab(rawTabId) {
+    if (!rawTabId) return;
+    const alias = resolveTabAlias(rawTabId, null);
+    const tabId = alias.tabId;
+
     document.querySelectorAll('.tab-btn').forEach(b => b.classList.toggle('active', b.dataset.tab === tabId));
     document.querySelectorAll('.tab-section').forEach(s => s.classList.remove('active'));
     const target = document.getElementById('sec-' + tabId);
@@ -341,20 +406,33 @@ function activateTab(tabId) {
 
     const splitGrid = document.querySelector('.split-workspace-grid');
     const rightCard = document.getElementById('rightWorkspaceCard');
-    if (tabId === 'formulas') {
+    if (tabId !== 'calculator') {
+        if (splitGrid) splitGrid.classList.remove('is-calc-full');
+        if (rightCard) rightCard.classList.remove('hidden');
+    }
+
+    if (tabId === 'calculator') {
+        setCalcConverterView(alias.converter);
+        closeMobileSidebar();
+        return;
+    }
+
+    if (alias.subtabId && target) {
+        const aliasSubBtn = target.querySelector(`.sub-tab[data-subtab="${alias.subtabId}"]`);
+        if (aliasSubBtn && !aliasSubBtn.classList.contains('active')) {
+            aliasSubBtn.click();
+            closeMobileSidebar();
+            return;
+        }
+    }
+
+    const activeSub = target?.querySelector('.sub-tab.active')?.dataset.subtab;
+    if (tabId === 'algebra' && activeSub === 'formulas') {
         if (splitGrid) splitGrid.classList.add('is-calc-full');
         if (rightCard) rightCard.classList.add('hidden');
         if (window.FormulaHub && typeof FormulaHub.render === 'function') {
             FormulaHub.render();
         }
-    } else if (tabId !== 'calculator') {
-        if (splitGrid) splitGrid.classList.remove('is-calc-full');
-        if (rightCard) rightCard.classList.remove('hidden');
-    }
-
-    const activeSub = target?.querySelector('.sub-tab.active')?.dataset.subtab;
-    if (tabId === 'converter' && window.DiscoveryDots) {
-        window.DiscoveryDots.markSeen('converter');
     }
     if (tabId === 'algebra' && activeSub === 'factorization' && window.DiscoveryDots) {
         window.DiscoveryDots.markSeen('factorization');
@@ -377,11 +455,12 @@ function initTabs() {
     });
 }
 
-function navigateToModule(tabId, subtabId) {
-    activateTab(tabId);
-    if (subtabId) {
-        const sec = document.getElementById(`sec-${tabId}`);
-        const subBtn = sec ? sec.querySelector(`.sub-tab[data-subtab="${subtabId}"]`) : null;
+function navigateToModule(rawTabId, rawSubtabId) {
+    const alias = resolveTabAlias(rawTabId, rawSubtabId);
+    activateTab(alias.converter ? 'converter' : alias.tabId);
+    if (alias.subtabId) {
+        const sec = document.getElementById(`sec-${alias.tabId}`);
+        const subBtn = sec ? sec.querySelector(`.sub-tab[data-subtab="${alias.subtabId}"]`) : null;
         if (subBtn) subBtn.click();
     }
 }
@@ -406,10 +485,22 @@ function initSubTabs() {
                     window.DiscoveryDots.markSeen(btn.dataset.discovery);
                 }
 
+                const splitGrid = document.querySelector('.split-workspace-grid');
+                const rightCard = document.getElementById('rightWorkspaceCard');
+                if (parent.id === 'sec-algebra' && btn.dataset.subtab === 'formulas') {
+                    if (splitGrid) splitGrid.classList.add('is-calc-full');
+                    if (rightCard) rightCard.classList.add('hidden');
+                    if (window.FormulaHub && typeof FormulaHub.render === 'function') {
+                        FormulaHub.render();
+                    }
+                    return;
+                } else if (parent.id !== 'sec-calculator') {
+                    if (splitGrid) splitGrid.classList.remove('is-calc-full');
+                    if (rightCard) rightCard.classList.remove('hidden');
+                }
+
                 if (parent.id === 'sec-analysis') {
                     updateVisualCard('analysis', btn.dataset.subtab);
-                } else if (parent.id === 'sec-graphing') {
-                    updateVisualCard('graphing', btn.dataset.subtab);
                 } else if (parent.id === 'sec-algebra') {
                     updateVisualCard('algebra', btn.dataset.subtab);
                 }
@@ -547,8 +638,8 @@ function updateVisualCard(tabId, subtabId) {
         return;
     }
 
-    if (tabId === 'graphing') {
-        const sub = subtabId || document.querySelector('#sec-graphing .sub-tab.active')?.dataset.subtab || 'functions';
+    if (tabId === 'analysis') {
+        const sub = subtabId || document.querySelector('#sec-analysis .sub-tab.active')?.dataset.subtab || 'derivative';
         if (sub === 'coordinate') {
             visualTitle.textContent = window.I18n ? I18n.t('geoCoordinate', 'Koordinatlar Metodu') : 'Koordinatlar Metodu';
             visualSubtitle.textContent = window.I18n ? I18n.t('graphCoordSubtitle', '2D Koordinat Müstəvisi') : '2D Koordinat Müstəvisi';
@@ -561,26 +652,25 @@ function updateVisualCard(tabId, subtabId) {
             if (geoContainer) geoContainer.classList.remove('hidden');
             if (zoomControls) zoomControls.style.display = 'none';
             updateVectorDiagram();
-        } else {
+        } else if (sub === 'functions') {
             visualTitle.textContent = window.I18n ? I18n.t('secGraphingTitle', 'Qrafik Mühərriki') : 'Qrafik Mühərriki';
             visualSubtitle.textContent = window.I18n ? I18n.t('visualGraphSubtitle', '2D İnteraktiv Qrafik Müstəvisi') : '2D İnteraktiv Qrafik Müstəvisi';
             if (canvasContainer) canvasContainer.classList.remove('hidden');
             if (zoomControls) zoomControls.style.display = 'flex';
             plotGraphingHub(true);
+        } else {
+            visualTitle.textContent = window.I18n ? I18n.t('secAnalysisTitle', 'Riyazi Analiz') : 'Riyazi Analiz';
+            visualSubtitle.textContent = window.I18n ? I18n.t('visualGraphSubtitle', '2D İnteraktiv Qrafik Müstəvisi') : '2D İnteraktiv Qrafik Müstəvisi';
+            if (canvasContainer) canvasContainer.classList.remove('hidden');
+            if (zoomControls) zoomControls.style.display = 'flex';
+            if (solverShareBtn) solverShareBtn.classList.add('hidden');
+            const limitExpr = document.getElementById('limitFunc')?.value.trim();
+            const derivExpr = document.getElementById('derivFunc')?.value.trim();
+            const intExpr = document.getElementById('intFunc')?.value.trim();
+            const targetExpr = sub === 'limit' ? (limitExpr || '(x^2 - 4)/(x - 2)')
+                : (sub === 'integral' ? (intExpr || 'x^2') : (derivExpr || 'x^2 + 3*x + 1'));
+            plotFunction(targetExpr, true);
         }
-    } else if (tabId === 'analysis') {
-        visualTitle.textContent = window.I18n ? I18n.t('secAnalysisTitle', 'Riyazi Analiz') : 'Riyazi Analiz';
-        visualSubtitle.textContent = window.I18n ? I18n.t('visualGraphSubtitle', '2D İnteraktiv Qrafik Müstəvisi') : '2D İnteraktiv Qrafik Müstəvisi';
-        if (canvasContainer) canvasContainer.classList.remove('hidden');
-        if (zoomControls) zoomControls.style.display = 'flex';
-        if (solverShareBtn) solverShareBtn.classList.add('hidden');
-        const limitExpr = document.getElementById('limitFunc')?.value.trim();
-        const derivExpr = document.getElementById('derivFunc')?.value.trim();
-        const intExpr = document.getElementById('intFunc')?.value.trim();
-        const sub = subtabId || document.querySelector('#sec-analysis .sub-tab.active')?.dataset.subtab || 'derivative';
-        const targetExpr = sub === 'limit' ? (limitExpr || '(x^2 - 4)/(x - 2)')
-            : (sub === 'integral' ? (intExpr || 'x^2') : (derivExpr || 'x^2 + 3*x + 1'));
-        plotFunction(targetExpr, true);
     } else if (tabId === 'geometry') {
         visualTitle.textContent = window.I18n ? I18n.t('geoDiagramTitle', '2D Həndəsi Çertyoj') : '2D Həndəsi Çertyoj';
         visualSubtitle.textContent = window.I18n ? I18n.t('geoDiagramSubtitle', 'Dinamik ölçülər və bucaqlar') : 'Dinamik ölçülər və bucaqlar';
@@ -802,10 +892,11 @@ function renderSolutionSteps(data) {
     if (window.GuideBot && typeof GuideBot.updateContextBanner === 'function') {
         const activeTabEl = document.querySelector('.tab-btn.active');
         const activeTabName = activeTabEl ? activeTabEl.dataset.tab : 'calculator';
-        const ctxExpr = activeTabName === 'calculator'
+        const useCalcState = activeTabName === 'calculator' && !isUnitConverterActive();
+        const ctxExpr = useCalcState
             ? (calcState ? calcState.expression : '')
             : (data.expression || '');
-        const ctxRes = activeTabName === 'calculator'
+        const ctxRes = useCalcState
             ? (calcState ? calcState.result : '')
             : (data.finalResult || '');
         GuideBot.updateContextBanner(ctxExpr, ctxRes);
@@ -1092,7 +1183,7 @@ window.shareGraphImage = async function() {
     ctx.fillRect(0, 0, srcW, headerH);
     ctx.fillStyle = accentCol;
     ctx.font = 'bold 14px Inter, sans-serif';
-    ctx.fillText('Math Engine AZ · 2D Qrafik', 16, 24);
+    ctx.fillText(`Math EA · ${isEn ? '2D Graph' : '2D Qrafik'}`, 16, 24);
 
     const fnLabels = (graphRenderState.curves || []).map(c => `${c.label} = ${c.expr}`).join('   |   ');
     ctx.fillStyle = textCol;
@@ -1118,12 +1209,12 @@ window.shareGraphImage = async function() {
     ctx.fillRect(0, headerH + srcH, srcW, footerH);
     ctx.fillStyle = mutedCol;
     ctx.font = '11px Inter, sans-serif';
-    ctx.fillText(`Math-Engine-AZ-Mobile v${APP_MOBILE_VERSION}`, 16, headerH + srcH + 26);
+    ctx.fillText(`Math EA Mobile v${APP_MOBILE_VERSION}`, 16, headerH + srcH + 26);
 
     await sharePngDataUrl(
         out.toDataURL('image/png'),
         'math-engine-graph.png',
-        isEn ? 'Math Engine AZ — Graph' : 'Math Engine AZ — Qrafik'
+        isEn ? 'Math EA — Graph' : 'Math EA — Qrafik'
     );
 };
 
@@ -1167,7 +1258,7 @@ window.shareSolutionImage = async function() {
     ctx.fillRect(0, 0, W, 56);
     ctx.fillStyle = '#FFFFFF';
     ctx.font = 'bold 16px Inter, sans-serif';
-    ctx.fillText(`Math Engine AZ · ${isEn ? 'Solution Steps' : 'Həll Addımları'}`, 20, 34);
+    ctx.fillText(`Math EA · ${isEn ? 'Solution Steps' : 'Həll Addımları'}`, 20, 34);
 
     // Expression Box
     ctx.fillStyle = cardBg;
@@ -1215,7 +1306,7 @@ window.shareSolutionImage = async function() {
     await sharePngDataUrl(
         out.toDataURL('image/png'),
         'math-engine-solution.png',
-        isEn ? 'Math Engine AZ — Solution' : 'Math Engine AZ — Həll Addımları'
+        isEn ? 'Math EA — Solution' : 'Math EA — Həll Addımları'
     );
 };
 
@@ -1324,7 +1415,7 @@ window.checkAndroidReleaseUpdate = async function() {
 
         if (res.status === 404) {
             statusEl.classList.add('is-success');
-            statusEl.textContent = tr('updateNoRelease', isEn ? 'No GitHub .apk releases published yet — running Mobile v1.7.4' : 'Hələ GitHub .apk buraxılışı dərc olunmayıb — Mobile v1.7.4 aktivdir.');
+            statusEl.textContent = tr('updateNoRelease', isEn ? 'No GitHub .apk releases published yet — running Mobile v1.7.5' : 'Hələ GitHub .apk buraxılışı dərc olunmayıb — Mobile v1.7.5 aktivdir.');
             return;
         }
         if (!res.ok) {
@@ -1364,7 +1455,7 @@ window.checkAndroidReleaseUpdate = async function() {
             }
         } else {
             statusEl.classList.add('is-success');
-            statusEl.textContent = tr('updateLatest', isEn ? 'You are using the latest version (Mobile v1.7.4).' : 'Ən son versiyadan istifadə edirsiniz (Mobile v1.7.4).');
+            statusEl.textContent = tr('updateLatest', isEn ? 'You are using the latest version (Mobile v1.7.5).' : 'Ən son versiyadan istifadə edirsiniz (Mobile v1.7.5).');
         }
     } catch (err) {
         statusEl.classList.add('is-error');
@@ -1570,9 +1661,12 @@ function initCalculatorModeToggle() {
     const keypadElmi = document.getElementById('keypad-elmi');
     const keypadBesit = document.getElementById('keypad-besit');
 
+    const convBtn = document.getElementById('calcConverterToggleBtn');
+
     if (!modeElmi || !modeBesit || !keypadElmi || !keypadBesit) return;
 
     function setKeypadMode(isElmi) {
+        setCalcConverterView(false);
         if (isElmi) {
             modeElmi.classList.add('active');
             modeBesit.classList.remove('active');
@@ -1603,6 +1697,12 @@ function initCalculatorModeToggle() {
         triggerHaptic();
         setKeypadMode(false);
     });
+    if (convBtn) {
+        convBtn.addEventListener('click', () => {
+            triggerHaptic();
+            setCalcConverterView(!isUnitConverterActive());
+        });
+    }
 }
 
 /* ==========================================================
@@ -1667,8 +1767,7 @@ function initVisualCardZoom() {
     let zoomLevel = 1;
 
     const zoomCanvasViewport = (factor) => {
-        const activeTab = document.querySelector('.tab-btn.active')?.dataset.tab;
-        if (activeTab === 'graphing' && typeof graphingState !== 'undefined') {
+        if (isGraphingHubActive() && typeof graphingState !== 'undefined') {
             const xMin = graphingState.options.xMin;
             const xMax = graphingState.options.xMax;
             const cx = (xMin + xMax) / 2;
@@ -1727,8 +1826,7 @@ function initVisualCardZoom() {
 
     zoomReset.addEventListener('click', () => {
         if (canvas && !canvas.parentElement.classList.contains('hidden')) {
-            const activeTab = document.querySelector('.tab-btn.active')?.dataset.tab;
-            if (activeTab === 'graphing' && typeof resetGraphOptionsBounds === 'function') {
+            if (isGraphingHubActive() && typeof resetGraphOptionsBounds === 'function') {
                 resetGraphOptionsBounds();
             } else if (graphRenderState) {
                 const primary = graphRenderState.curves && graphRenderState.curves[0] ? graphRenderState.curves[0].rawExpr : graphRenderState.expr;
@@ -2091,7 +2189,7 @@ window.shareHistoryWorksheet = async function() {
     ctx.fillRect(0, 0, W, headerH);
     ctx.fillStyle = '#FFFFFF';
     ctx.font = 'bold 18px Inter, sans-serif';
-    ctx.fillText(`Math Engine AZ · ${isEn ? 'Study Worksheet' : 'Riyaziyyat Konspekti'}`, 20, 32);
+    ctx.fillText(`Math EA · ${isEn ? 'Study Worksheet' : 'Riyaziyyat Konspekti'}`, 20, 32);
 
     const dateStr = new Date().toLocaleDateString(isEn ? 'en-US' : 'az-AZ', {
         year: 'numeric', month: 'short', day: 'numeric'
@@ -2143,12 +2241,12 @@ window.shareHistoryWorksheet = async function() {
     // Footer
     ctx.fillStyle = mutedCol;
     ctx.font = '11px Inter, sans-serif';
-    ctx.fillText(`Math-Engine-AZ-Mobile v${APP_MOBILE_VERSION}`, 20, H - 16);
+    ctx.fillText(`Math EA Mobile v${APP_MOBILE_VERSION}`, 20, H - 16);
 
     await sharePngDataUrl(
         out.toDataURL('image/png'),
         'math-engine-worksheet.png',
-        isEn ? 'Math Engine AZ — Study Worksheet' : 'Math Engine AZ — Konspekt'
+        isEn ? 'Math EA — Study Worksheet' : 'Math EA — Konspekt'
     );
 };
 
@@ -3229,11 +3327,12 @@ window.explainSolutionStep = function(stepIndex) {
     GuideBot.explainStep(step, exprCtx, getActiveLang());
 };
 
-window.explainActiveError = function(explicitMsg = '') {
+window.explainActiveError = function(explicitMsg = '', explicitExpr = '') {
     if (!window.GuideBot || typeof GuideBot.explainError !== 'function') return;
     triggerHaptic();
     const msg = explicitMsg || calcState.result || '';
-    GuideBot.explainError(msg, calcState.expression, getActiveLang());
+    const expr = explicitExpr || calcState.expression || '';
+    GuideBot.explainError(msg, expr, getActiveLang());
 };
 
 /**
@@ -3866,7 +3965,8 @@ function solveQuadratic() {
         const real = clean(-b / (2 * a));
         const imag = clean(Math.sqrt(-D) / (2 * a));
         const guideEnabled = window.GuideBot && typeof GuideBot.isEnabled === 'function' && GuideBot.isEnabled();
-        html += `<div class="flex items-center justify-between gap-2">${isEn ? 'D &lt; 0 → complex roots:' : 'D &lt; 0 → kompleks köklər:'}${guideEnabled ? ` <button type="button" class="socratic-explain-btn" onclick="explainActiveError('Negative discriminant')">${isEn ? 'Explain (?)' : 'İzah et (?)'}</button>` : ''}</div>`;
+        const quadExpr = `${a}x^2 + ${b}x + ${c} = 0`;
+        html += `<div class="flex items-center justify-between gap-2">${isEn ? 'D &lt; 0 → complex roots:' : 'D &lt; 0 → kompleks köklər:'}${guideEnabled ? ` <button type="button" class="socratic-explain-btn" onclick="explainActiveError('Negative discriminant', '${escHtml(quadExpr)}')">${isEn ? 'Explain (?)' : 'İzah et (?)'}</button>` : ''}</div>`;
         html += `<span class="formula">x₁ = ${formatNumber(real)} + ${formatNumber(imag)}i</span>`;
         html += `<span class="formula">x₂ = ${formatNumber(real)} − ${formatNumber(imag)}i</span>`;
         addToHistory(histBadge, `${a}x²+${b}x+${c}=0`, `${formatNumber(real)}±${formatNumber(imag)}i`);
@@ -5082,8 +5182,7 @@ function applyGraphViewportBounds(newXMin, newXMax, newYMin, newYMax) {
     const nyMin = formatBound(newYMin);
     const nyMax = formatBound(newYMax);
 
-    const activeTab = document.querySelector('.tab-btn.active')?.dataset.tab;
-    if (activeTab === 'graphing' && typeof graphingState !== 'undefined') {
+    if (isGraphingHubActive() && typeof graphingState !== 'undefined') {
         graphingState.options.xMin = nxMin;
         graphingState.options.xMax = nxMax;
         graphingState.options.yMin = nyMin;
@@ -6533,8 +6632,7 @@ window.convertUnitsUI = function(skipHistory = false) {
     if (!rawVal) {
         out.innerHTML = '';
         lastUnitConversionSolveData = null;
-        const activeTab = document.querySelector('.tab-btn.active')?.dataset.tab;
-        if (activeTab === 'converter') {
+        if (isUnitConverterActive()) {
             renderSolutionSteps({ empty: true });
             const shareBtn = document.getElementById('solverShareBtn');
             if (shareBtn) shareBtn.classList.add('hidden');
@@ -6559,8 +6657,7 @@ window.convertUnitsUI = function(skipHistory = false) {
         const errMsg = window.I18n ? I18n.t('unitErrorInvalid') : (isEn ? 'Please enter a valid value and compatible units.' : 'Düzgün ədəd və ya uyğun vahidlər daxil edin.');
         out.innerHTML = `<span class="error">${escHtml(errMsg)}</span>`;
         lastUnitConversionSolveData = null;
-        const activeTab = document.querySelector('.tab-btn.active')?.dataset.tab;
-        if (activeTab === 'converter') {
+        if (isUnitConverterActive()) {
             renderSolutionSteps({ empty: true });
             const shareBtn = document.getElementById('solverShareBtn');
             if (shareBtn) shareBtn.classList.add('hidden');
@@ -6601,8 +6698,7 @@ window.convertUnitsUI = function(skipHistory = false) {
         : null;
     lastUnitConversionSolveData = (solved && !solved.empty && !solved.error) ? solved : null;
 
-    const activeTab = document.querySelector('.tab-btn.active')?.dataset.tab;
-    if (activeTab === 'converter') {
+    if (isUnitConverterActive()) {
         const solverContainer = document.getElementById('solver-container');
         const solverShareBtn = document.getElementById('solverShareBtn');
         if (solverContainer) solverContainer.classList.remove('hidden');

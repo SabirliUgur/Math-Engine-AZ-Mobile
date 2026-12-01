@@ -246,11 +246,25 @@
 
         // Normalize special characters
         let str = rawExpr
-            .replace(/×/g, '*')
+            .replace(/[×·⋅]/g, '*')
             .replace(/÷/g, '/')
-            .replace(/−/g, '-')
+            .replace(/[−–]/g, '-')
             .replace(/π/g, 'pi')
             .trim();
+
+        // Normalize 'x' / 'X' used as multiplication operator between numeric operands (e.g. 25x4, 25 x 4, 2(3+4)x5)
+        // while preserving algebraic variable 'x' (e.g. 2x + 3, 2x(x+1), x^2)
+        let prevMulX;
+        do {
+            prevMulX = str;
+            str = str.replace(/(\d(?:\.\d+)?|%|!)\s*[xX]\s*(?=\d)/g, '$1*');
+        } while (str !== prevMulX);
+        if (!/(?:^|[+\-*/^(])x\b|\bx(?:[+\-*/^)]|$)/i.test(str)) {
+            do {
+                prevMulX = str;
+                str = str.replace(/(\))\s*[xX]\s*(?=\d)/g, '$1*');
+            } while (str !== prevMulX);
+        }
 
         // Support mixed numbers in raw text: e.g. "5 1/2" -> "((5) + ((1)/(2)))"
         str = str.replace(/(\b\d+)\s+(\d+)\s*\/\s*(\d+\b)/g, '(($1) + (($2)/($3)))');

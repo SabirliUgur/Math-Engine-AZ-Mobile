@@ -1524,11 +1524,11 @@
             height: studentH,
             scale,
             palette: studentPalette,
-            headerTitle: `Math Engine AZ · ${studentTitle}`,
+            headerTitle: `Math EA · ${studentTitle}`,
             headerSubtitle: `${items.length} ${countWord}  •  ${studentSub}  •  ${dateStr}`,
             metaBarText: studentMeta,
             cards: studentCards,
-            footerText: `Math Engine AZ · ${studentTitle} (1/2)`,
+            footerText: `Math EA · ${studentTitle} (1/2)`,
             createCanvas: options.createCanvas
         });
 
@@ -1538,11 +1538,11 @@
             height: teacherH,
             scale,
             palette: teacherPalette,
-            headerTitle: `Math Engine AZ · ${teacherTitle}`,
+            headerTitle: `Math EA · ${teacherTitle}`,
             headerSubtitle: `${items.length} ${countWord}  •  ${teacherSub}  •  ${dateStr}`,
             metaBarText: '',
             cards: teacherCards,
-            footerText: `Math Engine AZ · ${teacherTitle} (2/2)`,
+            footerText: `Math EA · ${teacherTitle} (2/2)`,
             createCanvas: options.createCanvas
         });
 
@@ -1552,7 +1552,7 @@
             studentSheet: {
                 role: 'student',
                 fileName: 'math-engine-student-worksheet.png',
-                title: `Math Engine AZ — ${studentTitle}`,
+                title: `Math EA — ${studentTitle}`,
                 width: W,
                 height: studentH,
                 dataUrl: studentDataUrl,
@@ -1566,7 +1566,7 @@
             teacherSheet: {
                 role: 'teacher',
                 fileName: 'math-engine-teacher-answer-key.png',
-                title: `Math Engine AZ — ${teacherTitle}`,
+                title: `Math EA — ${teacherTitle}`,
                 width: W,
                 height: teacherH,
                 dataUrl: teacherDataUrl,
