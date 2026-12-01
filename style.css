@@ -696,7 +696,7 @@ button, input, select, textarea {
 }
 
 #sec-calculator .calc-buttons-wrap {
-    margin-top: auto;
+    margin-top: 0;
 }
 
 .left-panel-col {
@@ -730,36 +730,7 @@ button, input, select, textarea {
     margin-bottom: 1.25rem;
 }
 
-/* Segmented Pill Toggle (Bəsit / Elmi) */
-.segmented-mode-pill {
-    display: inline-flex;
-    padding: 0.25rem;
-    border-radius: 9999px;
-    background: var(--bg-display);
-    border: 1px solid var(--border);
-}
-
-.mode-pill-btn {
-    min-height: 44px;
-    min-width: 44px;
-    padding: 0.35rem 0.95rem;
-    border-radius: 9999px;
-    border: none;
-    background: transparent;
-    color: var(--text-sec);
-    font-size: 0.84rem;
-    font-weight: 600;
-    cursor: pointer;
-    touch-action: manipulation;
-    transition: all 0.15s ease;
-}
-
-.mode-pill-btn.active {
-    background: var(--primary-container);
-    color: #FFFFFF;
-    box-shadow: 0 2px 6px rgba(79, 70, 229, 0.3);
-}
-
+/* Segmented Pill Toggle (Bəsit / Elmi) — removed in v1.7.7, layers live in .calc-layer-bar */
 .calc-converter-pill {
     display: inline-flex;
     align-items: center;
@@ -950,8 +921,9 @@ button, input, select, textarea {
 }
 
 .calc-keypad-grid.is-elmi {
-    grid-template-columns: repeat(5, minmax(0, 1fr));
-    grid-template-rows: repeat(7, minmax(0, 1fr));
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    grid-template-rows: repeat(5, minmax(0, 1fr));
+    gap: 0.65rem;
 }
 
 .calc-keypad-grid.is-besit {
@@ -4809,16 +4781,18 @@ body.dark-theme .unit-swap-btn:active {
     50%, 100% { opacity: 0; }
 }
 
-/* Fixed-height main display so the keypad never shifts */
+/* Expanding main display: grows to fill the space above the keypad */
 .calc-display-chassis {
-    height: 168px;
-    min-height: 168px;
-    max-height: 168px;
+    flex: 1 1 auto;
+    height: auto;
+    min-height: 132px;
+    max-height: none;
     overflow: hidden;
 }
 
 .calc-readout-wrap {
-    height: 100%;
+    flex: 1 1 auto;
+    height: auto;
     display: flex;
     flex-direction: column;
     justify-content: flex-end;
@@ -4836,67 +4810,72 @@ body.dark-theme .unit-swap-btn:active {
     overflow: hidden;
 }
 
-/* Keypad layers */
+/* Compact unified layer switcher (123 | f(x) | abc·αβγ) */
 .calc-layer-bar {
-    display: flex;
-    gap: 6px;
-    padding: 6px 10px 0;
+    display: inline-flex;
+    align-self: center;
+    gap: 2px;
+    height: 36px;
+    padding: 3px;
+    margin: 0 auto;
+    border-radius: 9999px;
+    background: var(--bg-display);
+    border: 1px solid var(--border);
     touch-action: manipulation;
 }
 
 .calc-layer-btn {
-    flex: 1 1 0;
-    min-height: 44px;
-    min-width: 44px;
-    border-radius: 12px;
-    border: 1px solid rgba(148, 163, 184, 0.28);
-    background: rgba(148, 163, 184, 0.08);
+    flex: 0 1 auto;
+    min-width: 0;
+    height: 28px;
+    padding: 0 14px;
+    border: none;
+    border-radius: 9999px;
+    background: transparent;
     color: var(--text-sec, #94a3b8);
-    font-size: 13px;
+    font-size: 12.5px;
     font-weight: 700;
     letter-spacing: 0.02em;
+    line-height: 1;
     cursor: pointer;
     touch-action: manipulation;
     -webkit-tap-highlight-color: transparent;
-    transition: transform 0.12s ease, background 0.12s ease, color 0.12s ease;
+    transition: background 0.15s ease, color 0.15s ease;
 }
 
 .calc-layer-btn.active {
-    background: rgba(99, 102, 241, 0.2);
-    border-color: rgba(99, 102, 241, 0.55);
-    color: var(--text-main, #f8fafc);
+    background: #4F46E5;
+    color: #FFFFFF;
+    box-shadow: 0 2px 6px rgba(79, 70, 229, 0.32);
 }
 
 .calc-layer-btn:active {
-    transform: scale(0.96);
+    transform: scale(0.97);
 }
 
-.calc-layer-panel {
-    display: none;
-    padding: 8px 10px 0;
-}
-
-.calc-layer-panel.is-open {
-    display: block;
-}
-
-.calc-layer-grid {
-    display: grid;
+/* Layer stage: every layer replaces the previous one inside the same box */
+.calc-keypad-grid.is-abc {
     grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: 6px;
+    grid-template-rows: repeat(6, minmax(0, 1fr));
+    gap: 0.65rem;
 }
 
-.calc-layer-grid .calc-key {
-    min-height: 44px;
-    min-width: 44px;
-    touch-action: manipulation;
+.calc-keypad-grid .key-span-2 {
+    grid-column: span 2 / span 2;
 }
 
-.calc-layer-grid .key-var {
+.calc-keypad-grid .key-span-4 {
+    grid-column: span 4 / span 4;
+}
+
+.calc-keypad-grid .key-var {
+    background: var(--btn-num-bg);
+    color: var(--btn-num-text);
+    border-color: var(--btn-num-border);
+    box-shadow: var(--btn-num-shadow);
     font-family: "Cambria Math", "Times New Roman", serif;
-    font-size: 17px;
+    font-size: 1.15rem;
     font-style: italic;
-    color: var(--accent, #a5b4fc);
 }
 
 /* Interactive 2D plot inside the Smart Output Card */

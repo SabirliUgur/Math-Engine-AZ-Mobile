@@ -33,7 +33,6 @@ document.addEventListener('DOMContentLoaded', () => {
     initCalcLongPressPopovers();
     initBackspaceHoldRepeat();
     initCalcDisplaySwipe();
-    initCalculatorModeToggle();
     initCalcKeypadLayers();
     initCopyButton();
     initVisualCardZoom();
@@ -332,8 +331,6 @@ function setCalcConverterView(showConverter) {
     const mainPanel = document.getElementById('calcMainPanel');
     const convPanel = document.getElementById('sec-converter');
     const convBtn = document.getElementById('calcConverterToggleBtn');
-    const modeBesit = document.getElementById('mode-besit');
-    const modeElmi = document.getElementById('mode-elmi');
     const splitGrid = document.querySelector('.split-workspace-grid');
     const rightCard = document.getElementById('rightWorkspaceCard');
     const show = Boolean(showConverter);
@@ -346,16 +343,11 @@ function setCalcConverterView(showConverter) {
     }
 
     if (show) {
-        if (modeBesit) modeBesit.classList.remove('active');
-        if (modeElmi) modeElmi.classList.remove('active');
         if (window.DiscoveryDots) window.DiscoveryDots.markSeen('converter');
         if (splitGrid) splitGrid.classList.remove('is-calc-full');
         if (rightCard) rightCard.classList.remove('hidden');
         updateVisualCard('converter');
     } else {
-        const savedMode = (typeof localStorage !== 'undefined' && localStorage.getItem('calcKeypadMode')) || 'elmi';
-        if (modeElmi) modeElmi.classList.toggle('active', savedMode !== 'besit');
-        if (modeBesit) modeBesit.classList.toggle('active', savedMode === 'besit');
         updateVisualCard('calculator');
     }
 }
@@ -1677,77 +1669,28 @@ window.startInAppApkUpdate = async function(downloadUrl, tagName = '', expectedS
 };
 
 /* ==========================================================
-   4. BƏSİT / ELMİ KEYPAD SEGMENTED TOGGLE
+   4. UNIFIED KEYPAD LAYERS (123 | f(x) | abc·αβγ)
    ========================================================== */
-function initCalculatorModeToggle() {
-    const modeElmi = document.getElementById('mode-elmi');
-    const modeBesit = document.getElementById('mode-besit');
-    const keypadElmi = document.getElementById('keypad-elmi');
-    const keypadBesit = document.getElementById('keypad-besit');
-
-    const convBtn = document.getElementById('calcConverterToggleBtn');
-
-    if (!modeElmi || !modeBesit || !keypadElmi || !keypadBesit) return;
-
-    function setKeypadMode(isElmi) {
-        setCalcConverterView(false);
-        if (isElmi) {
-            modeElmi.classList.add('active');
-            modeBesit.classList.remove('active');
-            keypadElmi.classList.remove('hidden');
-            keypadBesit.classList.add('hidden');
-            localStorage.setItem('calcKeypadMode', 'elmi');
-        } else {
-            modeBesit.classList.add('active');
-            modeElmi.classList.remove('active');
-            keypadBesit.classList.remove('hidden');
-            keypadElmi.classList.add('hidden');
-            localStorage.setItem('calcKeypadMode', 'besit');
-        }
-    }
-
-    const savedMode = localStorage.getItem('calcKeypadMode');
-    if (savedMode === 'besit') {
-        setKeypadMode(false);
-    } else {
-        setKeypadMode(true);
-    }
-
-    modeElmi.addEventListener('click', () => {
-        setKeypadMode(true);
-    });
-    modeBesit.addEventListener('click', () => {
-        setKeypadMode(false);
-    });
-    if (convBtn) {
-        convBtn.addEventListener('click', () => {
-            setCalcConverterView(!isUnitConverterActive());
-        });
-    }
-}
-
-/**
- * Keypad layers: fixed number block stays visible, [f(x)] and [abc·αβγ] rows open above it.
- */
 function initCalcKeypadLayers() {
     const bar = document.getElementById('calcLayerBar');
-    const panel = document.getElementById('calcLayerPanel');
-    const fxLayer = document.getElementById('layer-fx');
+    const numberLayer = document.getElementById('keypad-besit');
+    const fxLayer = document.getElementById('keypad-elmi');
     const abcLayer = document.getElementById('layer-abc');
-    if (!bar || !panel || !fxLayer || !abcLayer) return;
+    if (!bar || !numberLayer || !fxLayer || !abcLayer) return;
+
+    const layers = { '123': numberLayer, fx: fxLayer, abc: abcLayer };
 
     function setLayer(layer) {
-        const isFx = layer === 'fx';
-        const isAbc = layer === 'abc';
-        fxLayer.classList.toggle('hidden', !isFx);
-        abcLayer.classList.toggle('hidden', !isAbc);
-        panel.classList.toggle('is-open', isFx || isAbc);
-        bar.querySelectorAll('.calc-layer-btn').forEach(btn => {
-            const active = btn.dataset.layer === layer;
-            btn.classList.toggle('active', active);
-            btn.setAttribute('aria-selected', active ? 'true' : 'false');
+        const active = layers[layer] ? layer : '123';
+        Object.keys(layers).forEach((key) => {
+            layers[key].classList.toggle('hidden', key !== active);
         });
-        try { localStorage.setItem('calcKeypadLayer', layer); } catch (e) {}
+        bar.querySelectorAll('.calc-layer-btn').forEach(btn => {
+            const isActive = btn.dataset.layer === active;
+            btn.classList.toggle('active', isActive);
+            btn.setAttribute('aria-selected', isActive ? 'true' : 'false');
+        });
+        try { localStorage.setItem('calcKeypadLayer', active); } catch (e) {}
     }
 
     bar.addEventListener('click', (event) => {
@@ -1759,7 +1702,16 @@ function initCalcKeypadLayers() {
 
     let saved = '123';
     try { saved = localStorage.getItem('calcKeypadLayer') || '123'; } catch (e) {}
-    setLayer(saved === 'fx' || saved === 'abc' ? saved : '123');
+    setLayer(saved);
+
+    window.setCalcKeypadLayer = setLayer;
+
+    const convBtn = document.getElementById('calcConverterToggleBtn');
+    if (convBtn) {
+        convBtn.addEventListener('click', () => {
+            setCalcConverterView(!isUnitConverterActive());
+        });
+    }
 }
 
 /* ==========================================================
@@ -2976,6 +2928,10 @@ function handleCalcButton(action, value) {
                 break;
             case 'factorial':
                 VisualMathEditor.insertToken('!');
+                break;
+            case 'abs':
+                if (calcState.justCalculated) { VisualMathEditor.clear(); calcState.justCalculated = false; }
+                VisualMathEditor.insertToken('abs(');
                 break;
             case 'pi':
                 if (calcState.justCalculated) { VisualMathEditor.clear(); calcState.justCalculated = false; }

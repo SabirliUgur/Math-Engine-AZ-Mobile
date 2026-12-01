@@ -76,21 +76,17 @@ it('Basic (Bəsit) keypad uses exact 6-row layout without Ans, with C, SVG backs
     assert.ok(decPos > 0 && zeroPos > decPos && negPos > zeroPos, 'Row 6 must be ordered ., 0, ±');
 });
 
-it('Scientific (Elmi) keypad retains scientific functions and aligns C, SVG backspace, smart (), □/□, split ←|→', () => {
+it('Scientific (f(x)) layer is a single grid with the same keypad height', () => {
     const elmiMatch = html.match(/<div id="keypad-elmi"[\s\S]*?<\/div>\s*<\/div>\s*<\/div>\s*<\/section>/);
-    assert.ok(elmiMatch, 'Scientific keypad block should exist');
+    assert.ok(elmiMatch, 'Scientific layer block should exist');
     const elmiHtml = elmiMatch[0];
 
-    for (const act of ['sin', 'cos', 'tan', 'cot', 'ln', 'log', 'sqrt', 'square', 'pow', 'pi', 'e', 'ans']) {
-        assert.ok(elmiHtml.includes(`data-action="${act}"`), `Scientific keypad must retain ${act}`);
+    for (const act of ['sin', 'cos', 'tan', 'cot', 'ln', 'log', 'sqrt', 'nthroot', 'square', 'pow', 'abs', 'factorial', 'pi', 'e', 'ans', 'angleToggle']) {
+        assert.ok(elmiHtml.includes(`data-action="${act}"`), `Scientific layer must retain ${act}`);
     }
-    assert.ok(!elmiHtml.includes('>AC<'), 'AC must be renamed to C in Scientific keypad');
-    assert.ok(!elmiHtml.includes('>DEL<'), 'DEL text must be replaced with SVG in Scientific keypad');
-    assert.ok(elmiHtml.includes('>C</button>'), 'C button must exist in Scientific keypad');
-    assert.ok(elmiHtml.includes('class="backspace-svg"'), 'Backspace SVG must exist in Scientific keypad');
-    assert.ok(elmiHtml.includes('data-longpress="parens"'), 'Smart () with longpress must exist in Scientific keypad');
-    assert.ok(elmiHtml.includes('data-longpress="fraction"'), 'Fraction with longpress must exist in Scientific keypad');
-    assert.ok(elmiHtml.includes('data-action="navLeft"') && elmiHtml.includes('data-action="navRight"'), 'Split ←|→ nav must exist in Scientific keypad');
+    assert.ok(elmiHtml.includes('class="backspace-svg"'), 'Backspace SVG must exist in Scientific layer');
+    assert.ok(elmiHtml.includes('data-action="equals"'), 'Equals must exist in Scientific layer');
+    assert.ok(!elmiHtml.includes('data-action="num"'), 'Scientific layer must not duplicate the number block');
     assert.ok(html.includes('id="calcKeyPopover"'), 'Floating long-press popover element must exist');
 });
 
@@ -1450,10 +1446,20 @@ it('Rebrands UI/exports/manifests to Math EA & Math EA Mobile while preserving O
     assert.ok(appJs.includes('https://api.github.com/repos/SabirliUgur/Math-Engine-AZ-Mobile/releases/latest'));
 });
 
-it('Prevents Bəsit | Elmi layout shift via fixed-height calc-buttons-wrap and uniform grid rows', () => {
+it('Prevents layout shift via fixed-height calc-buttons-wrap and uniform grid rows', () => {
     assert.ok(css.includes('.calc-buttons-wrap') && css.includes('height: 384px') && css.includes('height: 356px'));
-    assert.ok(css.includes('grid-template-rows: repeat(7, minmax(0, 1fr))'));
+    assert.ok(css.includes('grid-template-rows: repeat(5, minmax(0, 1fr))'));
     assert.ok(css.includes('grid-template-rows: repeat(6, minmax(0, 1fr))'));
+});
+
+it('Uses one compact segmented pill for 123 | f(x) | abc·αβγ and removes the old Bəsit | Elmi toggle', () => {
+    assert.ok(!html.includes('segmented-mode-pill'), 'Old Bəsit | Elmi pill must be removed');
+    assert.ok(!html.includes('id="mode-besit"') && !html.includes('id="mode-elmi"'), 'Old mode buttons must be removed');
+    assert.ok(!html.includes('id="calcLayerPanel"'), 'Separate layer panel must be removed');
+    assert.ok(html.includes('id="calcLayerBar"'), 'Compact layer bar must exist');
+    assert.ok(css.includes('.calc-layer-bar') && css.includes('height: 36px'), 'Layer bar must be a 36px pill');
+    assert.ok(css.includes('background: #4F46E5'), 'Active layer tab must use #4F46E5');
+    assert.ok(css.includes('.calc-keypad-grid.is-abc'), 'abc layer must share the keypad grid system');
 });
 
 it('MathCore & StepSolver evaluate 25×4, 25x4, and implicit multiplication 2(3+4) accurately', () => {

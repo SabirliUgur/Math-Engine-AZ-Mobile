@@ -134,10 +134,6 @@
                     <section id="sec-calculator" class="tab-section active">
                         <div class="workspace-card">
                             <div class="card-header-flex">
-                                <div class="segmented-mode-pill">
-                                    <button id="mode-besit" class="mode-pill-btn" type="button" data-i18n="modeBesit">Bəsit</button>
-                                    <button id="mode-elmi" class="mode-pill-btn active" type="button" data-i18n="modeElmi">Elmi</button>
-                                </div>
                                 <button id="calcConverterToggleBtn" class="calc-converter-pill has-discovery-dot" data-discovery="converter" type="button" title="Vahid Çeviricisi" data-i18n-title="tabUnitConverter" aria-pressed="false">
                                     <span class="material-symbols-outlined text-[18px]">swap_horiz</span>
                                     <span data-i18n="tabUnitConverterShort">Vahidlər</span>
@@ -169,58 +165,18 @@
                                 </div>
                             </div>
 
-                            <!-- Keypad Area (Contains both Bəsit and Elmi layouts + Long-press Popover) -->
+                            <!-- Compact unified layer switcher, glued to the keypad -->
                             <div id="calcLayerBar" class="calc-layer-bar" role="tablist" aria-label="Klaviatura layları">
                                 <button class="calc-layer-btn active" data-layer="123" type="button" role="tab" aria-selected="true" data-i18n="layerNumbers">123</button>
                                 <button class="calc-layer-btn" data-layer="fx" type="button" role="tab" aria-selected="false" data-i18n="layerFunctions">f(x)</button>
                                 <button class="calc-layer-btn" data-layer="abc" type="button" role="tab" aria-selected="false" data-i18n="layerSymbols">abc·αβγ</button>
                             </div>
-                            <div id="calcLayerPanel" class="calc-layer-panel">
-                                <div id="layer-fx" class="calc-layer-grid hidden">
-                                    <button class="calc-key key-sci" data-action="sin" type="button">sin</button>
-                                    <button class="calc-key key-sci" data-action="cos" type="button">cos</button>
-                                    <button class="calc-key key-sci" data-action="tan" type="button">tan</button>
-                                    <button class="calc-key key-sci" data-action="cot" type="button">cot</button>
-                                    <button class="calc-key key-sci" data-action="ln" type="button">ln</button>
-                                    <button class="calc-key key-sci" data-action="log" type="button">log</button>
-                                    <button class="calc-key key-sci" data-action="sqrt" type="button">√</button>
-                                    <button class="calc-key key-sci" data-action="nthroot" type="button">ⁿ√□</button>
-                                    <button class="calc-key key-sci" data-action="square" type="button">x²</button>
-                                    <button class="calc-key key-sci" data-action="pow" type="button">xⁿ</button>
-                                    <button class="calc-key key-sci" data-action="fraction" type="button">□/□</button>
-                                    <button class="calc-key key-sci" data-action="mixedFraction" type="button">□ □/□</button>
-                                    <button class="calc-key key-sci" data-action="pi" type="button">π</button>
-                                    <button class="calc-key key-sci" data-action="e" type="button">e</button>
-                                    <button class="calc-key key-sci" data-action="parens" type="button">( )</button>
-                                    <button class="calc-key key-sci" data-action="angleToggle" type="button">DEG/RAD</button>
-                                </div>
-                                <div id="layer-abc" class="calc-layer-grid hidden">
-                                    <button class="calc-key key-var" data-action="var" data-value="x" type="button">x</button>
-                                    <button class="calc-key key-var" data-action="var" data-value="y" type="button">y</button>
-                                    <button class="calc-key key-var" data-action="var" data-value="z" type="button">z</button>
-                                    <button class="calc-key key-var" data-action="var" data-value="a" type="button">a</button>
-                                    <button class="calc-key key-var" data-action="var" data-value="b" type="button">b</button>
-                                    <button class="calc-key key-var" data-action="var" data-value="c" type="button">c</button>
-                                    <button class="calc-key key-var" data-action="var" data-value="k" type="button">k</button>
-                                    <button class="calc-key key-var" data-action="var" data-value="m" type="button">m</button>
-                                    <button class="calc-key key-var" data-action="var" data-value="n" type="button">n</button>
-                                    <button class="calc-key key-var" data-action="var" data-value="α" type="button">α</button>
-                                    <button class="calc-key key-var" data-action="var" data-value="β" type="button">β</button>
-                                    <button class="calc-key key-var" data-action="var" data-value="γ" type="button">γ</button>
-                                    <button class="calc-key key-var" data-action="var" data-value="θ" type="button">θ</button>
-                                    <button class="calc-key key-var" data-action="var" data-value="Δ" type="button">Δ</button>
-                                    <button class="calc-key key-var" data-action="var" data-value="λ" type="button">λ</button>
-                                    <button class="calc-key key-var" data-action="var" data-value="φ" type="button">φ</button>
-                                    <button class="calc-key key-var" data-action="var" data-value="ω" type="button">ω</button>
-                                    <button class="calc-key key-eq" data-action="equals" type="button">=</button>
-                                </div>
-                            </div>
                             <div id="calcButtons" class="calc-buttons-wrap">
                                 <!-- Long-Press Floating Popover for ( ) and □/□ -->
                                 <div id="calcKeyPopover" class="calc-key-popover hidden" role="menu"></div>
 
-                                <!-- 1. BƏSİT (Basic) 4-Column, 6-Row Keypad -->
-                                <div id="keypad-besit" class="calc-keypad-grid is-besit hidden">
+                                <!-- 1. 123 LAYI: 4-Column, 6-Row Basic Keypad -->
+                                <div id="keypad-besit" class="calc-keypad-grid is-besit">
                                     <!-- Row 1: C, ⌫, ( ), ÷ -->
                                     <button class="calc-key key-del" data-action="allClear" title="Təmizlə (C)" data-i18n-title="btnClearKey" type="button">C</button>
                                     <button class="calc-key key-del key-backspace" data-action="backspace" title="Sil (⌫)" data-i18n-title="btnBackspaceKey" aria-label="Backspace" type="button">
@@ -266,14 +222,63 @@
                                     <button class="calc-key key-sci" data-action="negate" type="button">±</button>
                                 </div>
 
-                                <!-- 2. ELMİ (Scientific) 5-Column, 7-Row Keypad -->
-                                <div id="keypad-elmi" class="calc-keypad-grid is-elmi">
-                                    <!-- Row 1: sin, cos, tan, cot, ⌫ -->
+                                <!-- 2. ELMİ (f(x)) LAYI: tək elmi şəbəkə, eyni klaviatura hündürlüyü -->
+                                <div id="keypad-elmi" class="calc-keypad-grid is-elmi hidden">
                                     <button class="calc-key key-sci" data-action="sin" type="button">sin</button>
                                     <button class="calc-key key-sci" data-action="cos" type="button">cos</button>
                                     <button class="calc-key key-sci" data-action="tan" type="button">tan</button>
                                     <button class="calc-key key-sci" data-action="cot" type="button">cot</button>
-                                    <button class="calc-key key-del key-backspace" data-action="backspace" title="Sil (⌫)" data-i18n-title="btnBackspaceKey" aria-label="Backspace" type="button">
+
+                                    <button class="calc-key key-sci" data-action="ln" type="button">ln</button>
+                                    <button class="calc-key key-sci" data-action="log" type="button">log</button>
+                                    <button class="calc-key key-sci has-longpress" data-action="sqrt" data-longpress="sqrt" type="button" title="Kök (√) — saxla: √, ∛, ⁿ√□" data-i18n-title="btnSqrt">√</button>
+                                    <button class="calc-key key-sci" data-action="nthroot" type="button">ⁿ√□</button>
+
+                                    <button class="calc-key key-sci" data-action="square" type="button">x²</button>
+                                    <button class="calc-key key-sci" data-action="pow" type="button">xⁿ</button>
+                                    <button class="calc-key key-sci" data-action="abs" type="button">|x|</button>
+                                    <button class="calc-key key-sci" data-action="factorial" type="button">n!</button>
+
+                                    <button class="calc-key key-sci" data-action="pi" type="button">π</button>
+                                    <button class="calc-key key-sci" data-action="e" type="button">e</button>
+                                    <button class="calc-key key-sci" data-action="ans" type="button">Ans</button>
+                                    <button class="calc-key key-sci" data-action="angleToggle" type="button">DEG/RAD</button>
+
+                                    <button class="calc-key key-del key-backspace key-span-2" data-action="backspace" title="Sil (⌫)" data-i18n-title="btnBackspaceKey" aria-label="Backspace" type="button">
+                                        <svg class="backspace-svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                            <path d="M21 4H8l-7 8 7 8h13a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2z"></path>
+                                            <line x1="18" y1="9" x2="12" y2="15"></line>
+                                            <line x1="12" y1="9" x2="18" y2="15"></line>
+                                        </svg>
+                                    </button>
+                                    <button class="calc-key key-eq key-span-2" data-action="equals" type="button">=</button>
+                                </div>
+
+                                <!-- 3. abc·αβγ LAYI: latın hərfləri və yunan simvolları -->
+                                <div id="layer-abc" class="calc-keypad-grid is-abc hidden">
+                                    <button class="calc-key key-var" data-action="var" data-value="x" type="button">x</button>
+                                    <button class="calc-key key-var" data-action="var" data-value="y" type="button">y</button>
+                                    <button class="calc-key key-var" data-action="var" data-value="z" type="button">z</button>
+                                    <button class="calc-key key-var" data-action="var" data-value="a" type="button">a</button>
+
+                                    <button class="calc-key key-var" data-action="var" data-value="b" type="button">b</button>
+                                    <button class="calc-key key-var" data-action="var" data-value="c" type="button">c</button>
+                                    <button class="calc-key key-var" data-action="var" data-value="k" type="button">k</button>
+                                    <button class="calc-key key-var" data-action="var" data-value="m" type="button">m</button>
+
+                                    <button class="calc-key key-var" data-action="var" data-value="n" type="button">n</button>
+                                    <button class="calc-key key-var" data-action="var" data-value="α" type="button">α</button>
+                                    <button class="calc-key key-var" data-action="var" data-value="β" type="button">β</button>
+                                    <button class="calc-key key-var" data-action="var" data-value="γ" type="button">γ</button>
+
+                                    <button class="calc-key key-var" data-action="var" data-value="θ" type="button">θ</button>
+                                    <button class="calc-key key-var" data-action="var" data-value="Δ" type="button">Δ</button>
+                                    <button class="calc-key key-var" data-action="var" data-value="λ" type="button">λ</button>
+                                    <button class="calc-key key-var" data-action="var" data-value="φ" type="button">φ</button>
+
+                                    <button class="calc-key key-var" data-action="var" data-value="ω" type="button">ω</button>
+                                    <button class="calc-key key-sci has-longpress" data-action="parens" data-longpress="parens" type="button" title="Mötərizə ( )" data-i18n-title="btnParens">( )</button>
+                                    <button class="calc-key key-del key-backspace key-span-2" data-action="backspace" title="Sil (⌫)" data-i18n-title="btnBackspaceKey" aria-label="Backspace" type="button">
                                         <svg class="backspace-svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                                             <path d="M21 4H8l-7 8 7 8h13a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2z"></path>
                                             <line x1="18" y1="9" x2="12" y2="15"></line>
@@ -281,50 +286,7 @@
                                         </svg>
                                     </button>
 
-                                    <!-- Row 2: ln, log, √, x², C -->
-                                    <button class="calc-key key-sci" data-action="ln" type="button">ln</button>
-                                    <button class="calc-key key-sci" data-action="log" type="button">log</button>
-                                    <button class="calc-key key-sci has-longpress" data-action="sqrt" data-longpress="sqrt" type="button" title="Kök (√) — saxla: √, ∛, ⁿ√□" data-i18n-title="btnSqrt">√</button>
-                                    <button class="calc-key key-sci" data-action="square" type="button">x²</button>
-                                    <button class="calc-key key-del" data-action="allClear" title="Təmizlə (C)" data-i18n-title="btnClearKey" type="button">C</button>
-
-                                    <!-- Row 3: xⁿ, □/□ (popover), [← | →], ( ) (popover), ÷ -->
-                                    <button class="calc-key key-sci" data-action="pow" type="button" title="Qüvvət (xⁿ)" data-i18n-title="btnPower">xⁿ</button>
-                                    <button class="calc-key key-sci has-longpress" data-action="fraction" data-longpress="fraction" type="button" title="Kəsr (□/□)" data-i18n-title="btnFrac">□/□</button>
-                                    <div class="calc-key-split" role="group" aria-label="Yuva naviqasiyası">
-                                        <button class="calc-key key-sci key-split-half" data-action="navLeft" title="Sol yuva (←)" data-i18n-title="navLeft" type="button">←</button>
-                                        <button class="calc-key key-sci key-split-half" data-action="navRight" title="Sağ yuva (→)" data-i18n-title="navRight" type="button">→</button>
-                                    </div>
-                                    <button class="calc-key key-sci has-longpress" data-action="parens" data-longpress="parens" type="button" title="Mötərizə ( ) — saxla: ( və ya )" data-i18n-title="btnParens">( )</button>
-                                    <button class="calc-key key-op" data-action="op" data-value="/" type="button">÷</button>
-
-                                    <!-- Row 4: π, 7, 8, 9, × -->
-                                    <button class="calc-key key-sci" data-action="pi" type="button">π</button>
-                                    <button class="calc-key key-num" data-action="num" data-value="7" type="button">7</button>
-                                    <button class="calc-key key-num" data-action="num" data-value="8" type="button">8</button>
-                                    <button class="calc-key key-num" data-action="num" data-value="9" type="button">9</button>
-                                    <button class="calc-key key-op" data-action="op" data-value="*" type="button">×</button>
-
-                                    <!-- Row 5: e, 4, 5, 6, − -->
-                                    <button class="calc-key key-sci" data-action="e" type="button">e</button>
-                                    <button class="calc-key key-num" data-action="num" data-value="4" type="button">4</button>
-                                    <button class="calc-key key-num" data-action="num" data-value="5" type="button">5</button>
-                                    <button class="calc-key key-num" data-action="num" data-value="6" type="button">6</button>
-                                    <button class="calc-key key-op" data-action="op" data-value="-" type="button">−</button>
-
-                                    <!-- Row 6: ±, 1, 2, 3, + -->
-                                    <button class="calc-key key-sci" data-action="negate" type="button">±</button>
-                                    <button class="calc-key key-num" data-action="num" data-value="1" type="button">1</button>
-                                    <button class="calc-key key-num" data-action="num" data-value="2" type="button">2</button>
-                                    <button class="calc-key key-num" data-action="num" data-value="3" type="button">3</button>
-                                    <button class="calc-key key-op" data-action="op" data-value="+" type="button">+</button>
-
-                                    <!-- Row 7: %, 0, ., Ans, = -->
-                                    <button class="calc-key key-sci" data-action="percent" type="button">%</button>
-                                    <button class="calc-key key-num" data-action="num" data-value="0" type="button">0</button>
-                                    <button class="calc-key key-num" data-action="decimal" type="button">.</button>
-                                    <button class="calc-key key-sci" data-action="ans" type="button">Ans</button>
-                                    <button class="calc-key key-eq" data-action="equals" type="button">=</button>
+                                    <button class="calc-key key-eq key-span-4" data-action="equals" type="button">=</button>
                                 </div>
                             </div>
                             </div>
