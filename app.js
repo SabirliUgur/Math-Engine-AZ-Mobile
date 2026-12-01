@@ -1,10 +1,10 @@
 /* ============================================================
-   ELMI KALKULYATOR — APP.JS (Mobile v1.7.5 — Capacitor Android Edition)
+   ELMI KALKULYATOR — APP.JS (Mobile v1.7.6 — Capacitor Android Edition)
    Bütün riyazi hesablamalar lokal olaraq MathCore mühərriki ilə icra olunur.
    Heç bir eval() və ya new Function() istifadə olunmur.
    ============================================================ */
 
-const APP_MOBILE_VERSION = '1.7.5';
+const APP_MOBILE_VERSION = '1.7.6';
 const GITHUB_RELEASES_API = 'https://api.github.com/repos/SabirliUgur/Math-Engine-AZ-Mobile/releases/latest';
 const GITHUB_RELEASES_URL = 'https://github.com/SabirliUgur/Math-Engine-AZ-Mobile/releases';
 
@@ -115,7 +115,6 @@ function initSettings() {
                 localStorage.setItem('math_engine_az_theme', val);
                 themeSegmented.querySelectorAll('.seg-btn').forEach(b => b.classList.toggle('active', b === btn));
                 applyThemeSetting(val);
-                triggerHaptic();
             });
         });
     }
@@ -136,7 +135,6 @@ function initSettings() {
                     MathCore.setLanguage(lang);
                 }
                 refreshLocalizedUI();
-                triggerHaptic();
             });
         });
     }
@@ -150,7 +148,6 @@ function initSettings() {
         hapticToggle.addEventListener('change', () => {
             isHapticEnabled = hapticToggle.checked;
             localStorage.setItem('math_engine_az_haptic', isHapticEnabled ? '1' : '0');
-            triggerHaptic();
         });
     }
     const hapticSegmented = document.getElementById('hapticSegmented');
@@ -163,7 +160,6 @@ function initSettings() {
                 localStorage.setItem('math_engine_az_haptic', isHapticEnabled ? '1' : '0');
                 hapticSegmented.querySelectorAll('.seg-btn').forEach(b => b.classList.toggle('active', b === btn));
                 if (hapticToggle) hapticToggle.checked = isHapticEnabled;
-                triggerHaptic();
             });
         });
     }
@@ -212,7 +208,10 @@ function applyTheme(isDark) {
     } catch (e) {}
 }
 
-function triggerHaptic() {
+const CALC_KEYPAD_HAPTIC_MS = 7;
+const CALC_KEYPAD_SELECTION_MS = 6;
+
+function triggerKeypadHaptic() {
     if (!isHapticEnabled) return;
     try {
         const hapticsPlugin = window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.Haptics;
@@ -223,15 +222,19 @@ function triggerHaptic() {
                 return;
             }
             if (typeof hapticsPlugin.vibrate === 'function') {
-                const p = hapticsPlugin.vibrate({ duration: 15 });
+                const p = hapticsPlugin.vibrate({ duration: CALC_KEYPAD_HAPTIC_MS });
                 if (p && typeof p.catch === 'function') p.catch(() => {});
                 return;
             }
         }
         if (typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function') {
-            navigator.vibrate(18);
+            navigator.vibrate(CALC_KEYPAD_HAPTIC_MS);
         }
     } catch (e) {}
+}
+
+function triggerHaptic() {
+    // Vibration is restricted strictly to calculator keypad keys.
 }
 
 function triggerHapticSelection() {
@@ -251,7 +254,7 @@ function triggerHapticSelection() {
             }
         }
         if (typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function') {
-            navigator.vibrate(12);
+            navigator.vibrate(CALC_KEYPAD_SELECTION_MS);
         }
     } catch (e) {}
 }
@@ -449,7 +452,6 @@ window.activateTab = activateTab;
 function initTabs() {
     document.querySelectorAll('.tab-btn').forEach(btn => {
         btn.addEventListener('click', () => {
-            triggerHaptic();
             activateTab(btn.dataset.tab);
         });
     });
@@ -470,7 +472,6 @@ function initSubTabs() {
     document.querySelectorAll('.sub-tabs').forEach(container => {
         container.querySelectorAll('.sub-tab').forEach(btn => {
             btn.addEventListener('click', () => {
-                triggerHaptic();
                 const parent = btn.closest('.tab-section');
                 parent.querySelectorAll('.sub-tab').forEach(b => b.classList.remove('active'));
                 parent.querySelectorAll('.sub-content').forEach(c => c.classList.remove('active'));
@@ -1038,7 +1039,7 @@ function initStepDeckCarousel(totalCards) {
 
     activeStepDeckIndex = 0;
 
-    const updateDeckView = (triggerHapticTick = false) => {
+    const updateDeckView = () => {
         const cards = stage.querySelectorAll('.deck-card');
         cards.forEach((card, idx) => {
             card.classList.remove('is-deck-active', 'is-deck-next', 'is-deck-behind', 'is-deck-passed');
@@ -1057,16 +1058,13 @@ function initStepDeckCarousel(totalCards) {
         }
         if (prevBtn) prevBtn.disabled = activeStepDeckIndex <= 0;
         if (nextBtn) nextBtn.disabled = activeStepDeckIndex >= totalCards - 1;
-        if (triggerHapticTick) {
-            triggerHapticSelection();
-        }
     };
 
     const goToStep = (nextIdx) => {
         const clamped = Math.max(0, Math.min(totalCards - 1, nextIdx));
         if (clamped !== activeStepDeckIndex) {
             activeStepDeckIndex = clamped;
-            updateDeckView(true);
+            updateDeckView();
         }
     };
 
@@ -1151,7 +1149,6 @@ async function sharePngDataUrl(dataUrl, fileName, titleText) {
 }
 
 window.shareGraphImage = async function() {
-    triggerHaptic();
     const canvas = document.getElementById('graphCanvas');
     if (!canvas || !graphRenderState) return;
 
@@ -1226,7 +1223,6 @@ function stripHtmlToUnicode(str) {
 }
 
 window.shareSolutionImage = async function() {
-    triggerHaptic();
     if (!lastSolvedSolutionData) return;
 
     const isEn = isEnglish();
@@ -1322,7 +1318,6 @@ window.toggleStepSubsteps = function(btn) {
     if (label) {
         label.textContent = isExp ? (isEn ? 'Hide detailed steps' : 'Ətraflı addımları gizlət') : (isEn ? 'Show detailed steps' : 'Ətraflı addımları göstər');
     }
-    triggerHaptic();
 };
 
 window.resetSettingsDefaults = function() {
@@ -1365,7 +1360,6 @@ window.resetSettingsDefaults = function() {
 
     refreshLocalizedUI();
     alert(window.I18n ? I18n.t('resetSuccess', 'Ayarlar uğurla sıfırlandı!') : 'Ayarlar uğurla sıfırlandı!');
-    triggerHaptic();
 };
 
 function parseSemverParts(tag) {
@@ -1415,7 +1409,7 @@ window.checkAndroidReleaseUpdate = async function() {
 
         if (res.status === 404) {
             statusEl.classList.add('is-success');
-            statusEl.textContent = tr('updateNoRelease', isEn ? 'No GitHub .apk releases published yet — running Mobile v1.7.5' : 'Hələ GitHub .apk buraxılışı dərc olunmayıb — Mobile v1.7.5 aktivdir.');
+            statusEl.textContent = tr('updateNoRelease', isEn ? 'No GitHub .apk releases published yet — running Mobile v1.7.6' : 'Hələ GitHub .apk buraxılışı dərc olunmayıb — Mobile v1.7.6 aktivdir.');
             return;
         }
         if (!res.ok) {
@@ -1443,7 +1437,6 @@ window.checkAndroidReleaseUpdate = async function() {
                 const dlBtn = document.getElementById('inAppUpdateDownloadBtn');
                 if (dlBtn) {
                     dlBtn.addEventListener('click', () => {
-                        triggerHaptic();
                         startInAppApkUpdate(apkAsset.browser_download_url, latestTag, apkAsset.size || 0);
                     });
                 }
@@ -1455,7 +1448,7 @@ window.checkAndroidReleaseUpdate = async function() {
             }
         } else {
             statusEl.classList.add('is-success');
-            statusEl.textContent = tr('updateLatest', isEn ? 'You are using the latest version (Mobile v1.7.5).' : 'Ən son versiyadan istifadə edirsiniz (Mobile v1.7.5).');
+            statusEl.textContent = tr('updateLatest', isEn ? 'You are using the latest version (Mobile v1.7.6).' : 'Ən son versiyadan istifadə edirsiniz (Mobile v1.7.6).');
         }
     } catch (err) {
         statusEl.classList.add('is-error');
@@ -1690,16 +1683,13 @@ function initCalculatorModeToggle() {
     }
 
     modeElmi.addEventListener('click', () => {
-        triggerHaptic();
         setKeypadMode(true);
     });
     modeBesit.addEventListener('click', () => {
-        triggerHaptic();
         setKeypadMode(false);
     });
     if (convBtn) {
         convBtn.addEventListener('click', () => {
-            triggerHaptic();
             setCalcConverterView(!isUnitConverterActive());
         });
     }
@@ -1904,7 +1894,6 @@ function exportHistory() {
 
 window.toggleHistoryPin = function(id, event) {
     if (event && typeof event.stopPropagation === 'function') event.stopPropagation();
-    triggerHapticSelection();
     if (window.MathCore && MathCore.HistoryStore && typeof MathCore.HistoryStore.togglePin === 'function') {
         MathCore.HistoryStore.togglePin(id);
         historyData = MathCore.HistoryStore.getAll();
@@ -1936,7 +1925,6 @@ window.updateHistoryLabel = function(id, newLabel) {
 
 window.openHistoryLabelModal = function(id, event) {
     if (event && typeof event.stopPropagation === 'function') event.stopPropagation();
-    triggerHaptic();
     const item = historyData.find(h => String(h.id) === String(id));
     if (!item) return;
     editingHistoryLabelId = String(id);
@@ -1968,7 +1956,6 @@ window.saveHistoryLabelModal = function() {
     }
     const inp = document.getElementById('historyLabelInput');
     updateHistoryLabel(editingHistoryLabelId, inp ? inp.value : '');
-    triggerHaptic();
     closeHistoryLabelModal();
 };
 
@@ -2039,7 +2026,6 @@ function updateWorksheetToolbarUI() {
 }
 
 window.toggleWorksheetSelectMode = function() {
-    triggerHaptic();
     worksheetSelectMode = !worksheetSelectMode;
     if (!worksheetSelectMode) {
         selectedWorksheetIds.clear();
@@ -2052,7 +2038,6 @@ window.toggleWorksheetSelectMode = function() {
 window.openDualWorksheetMode = function(event) {
     if (event && typeof event.stopPropagation === 'function') event.stopPropagation();
     if (window.DiscoveryDots) window.DiscoveryDots.markSeen('dualWorksheet');
-    triggerHaptic();
     if (!worksheetSelectMode) {
         worksheetSelectMode = true;
         updateWorksheetToolbarUI();
@@ -2071,10 +2056,8 @@ window.toggleWorksheetItemSelection = function(id) {
     const key = String(id);
     if (selectedWorksheetIds.has(key)) {
         selectedWorksheetIds.delete(key);
-        triggerHapticSelection();
     } else if (selectedWorksheetIds.size < MAX_WORKSHEET_ITEMS) {
         selectedWorksheetIds.add(key);
-        triggerHapticSelection();
     }
     updateWorksheetToolbarUI();
     renderHistory();
@@ -2083,7 +2066,6 @@ window.toggleWorksheetItemSelection = function(id) {
 window.shareDualHistoryWorksheet = async function(event) {
     if (event && typeof event.stopPropagation === 'function') event.stopPropagation();
     if (window.DiscoveryDots) window.DiscoveryDots.markSeen('dualWorksheet');
-    triggerHaptic();
     const selected = historyData.filter(h => selectedWorksheetIds.has(String(h.id)));
     const isEn = isEnglish();
     if (selected.length < 2 || selected.length > MAX_WORKSHEET_ITEMS) {
@@ -2143,7 +2125,6 @@ function wrapCanvasText(ctx, text, maxWidth) {
 window.shareHistoryWorksheet = async function() {
     const selected = historyData.filter(h => selectedWorksheetIds.has(String(h.id)));
     if (selected.length < 2 || selected.length > MAX_WORKSHEET_ITEMS) return;
-    triggerHaptic();
 
     const isEn = isEnglish();
     const isDark = document.body && document.body.classList.contains('dark-theme');
@@ -2415,7 +2396,6 @@ function useHistoryItem(index) {
 
 window.insertAltForm = function(val) {
     if (!val) return;
-    triggerHaptic();
 
     if (lastFocusedInput && document.body.contains(lastFocusedInput) && lastFocusedInput.id !== 'calcExpression') {
         lastFocusedInput.value = val;
@@ -2510,7 +2490,7 @@ function initCalculator() {
             if (!btn) return;
             if (btn.dataset.action === 'backspace' || btn.dataset.action === 'del') return;
             pointerHapticBtn = btn;
-            triggerHaptic();
+            triggerKeypadHaptic();
         });
 
         btns.addEventListener('click', e => {
@@ -2531,7 +2511,7 @@ function initCalculator() {
             if (pointerHapticBtn === btn) {
                 pointerHapticBtn = null;
             } else {
-                triggerHaptic();
+                triggerKeypadHaptic();
             }
             handleCalcButton(btn.dataset.action, btn.dataset.value || btn.dataset.val);
         });
@@ -2540,7 +2520,6 @@ function initCalculator() {
     const angleBtn = document.getElementById('angleModeBtn');
     if (angleBtn) {
         angleBtn.addEventListener('click', () => {
-            triggerHaptic();
             const nextMode = calcState.angleMode === 'DEG' ? 'RAD' : 'DEG';
             setAngleMode(nextMode, false);
         });
@@ -2701,7 +2680,7 @@ function initCalcLongPressPopovers() {
             suppressLongPressClickBtn = activeBtn;
             showCalcKeyPopover(activeBtn, kind);
             isPopoverOpenFromHold = true;
-            triggerHaptic();
+            triggerKeypadHaptic();
             timerId = null;
             setTimeout(() => {
                 if (suppressLongPressClickBtn === btn) {
@@ -2726,7 +2705,7 @@ function initCalcLongPressPopovers() {
                 if (opt) {
                     hoveredOption = opt;
                     hoveredOption.classList.add('is-hovered');
-                    triggerHaptic();
+                    triggerHapticSelection();
                 }
             }
         }
@@ -2742,7 +2721,7 @@ function initCalcLongPressPopovers() {
         if (selectedOpt && !popover.classList.contains('hidden')) {
             const action = selectedOpt.dataset.popoverAction;
             closeCalcKeyPopover();
-            triggerHaptic();
+            triggerKeypadHaptic();
             handleCalcButton(action);
         }
     });
@@ -2769,7 +2748,7 @@ function initCalcLongPressPopovers() {
         closeCalcKeyPopover();
         isPopoverOpenFromHold = false;
         clearHoverState();
-        triggerHaptic();
+        triggerKeypadHaptic();
         handleCalcButton(action);
     });
 
@@ -2826,7 +2805,6 @@ function initCalcDisplaySwipe() {
                 swipeState.lastStepX -= SWIPE_STEP_PX;
                 stepDx += SWIPE_STEP_PX;
             }
-            triggerHaptic();
         }
     };
 
@@ -3146,7 +3124,7 @@ function initBackspaceHoldRepeat() {
         lastBackspaceDidDelete = false;
         handleCalcButton('backspace');
         if (lastBackspaceDidDelete) {
-            triggerHaptic();
+            triggerKeypadHaptic();
             return true;
         }
         return false;
@@ -3320,7 +3298,6 @@ window.explainSolutionStep = function(stepIndex) {
         ? lastSolvedSolutionData.steps[stepIndex]
         : null;
     if (!step) return;
-    triggerHaptic();
     const exprCtx = (lastSolvedSolutionData && lastSolvedSolutionData.expression)
         ? lastSolvedSolutionData.expression
         : calcState.expression;
@@ -3329,7 +3306,6 @@ window.explainSolutionStep = function(stepIndex) {
 
 window.explainActiveError = function(explicitMsg = '', explicitExpr = '') {
     if (!window.GuideBot || typeof GuideBot.explainError !== 'function') return;
-    triggerHaptic();
     const msg = explicitMsg || calcState.result || '';
     const expr = explicitExpr || calcState.expression || '';
     GuideBot.explainError(msg, expr, getActiveLang());
@@ -4597,14 +4573,12 @@ function renderGraphFunctionRows(focusId) {
 
     listEl.querySelectorAll('[data-fn-toggle]').forEach(btn => {
         btn.addEventListener('click', () => {
-            triggerHaptic();
             toggleRowVisibility(btn.dataset.fnToggle);
         });
     });
 
     listEl.querySelectorAll('[data-fn-delete]').forEach(btn => {
         btn.addEventListener('click', () => {
-            triggerHaptic();
             removeExpressionRow(btn.dataset.fnDelete);
         });
     });
@@ -4801,7 +4775,6 @@ function initGraphingHub() {
     const addBtn = document.getElementById('addGraphExprBtn');
     if (addBtn) {
         addBtn.addEventListener('click', () => {
-            triggerHaptic();
             addExpressionRow('');
         });
     }
@@ -4811,7 +4784,6 @@ function initGraphingHub() {
     if (optBtn && optPop) {
         optBtn.addEventListener('click', (e) => {
             e.stopPropagation();
-            triggerHaptic();
             const isHidden = optPop.classList.toggle('hidden');
             optBtn.setAttribute('aria-expanded', !isHidden ? 'true' : 'false');
         });
@@ -4868,7 +4840,6 @@ function initGraphingHub() {
     if (angleSeg) {
         angleSeg.querySelectorAll('.seg-btn').forEach(btn => {
             btn.addEventListener('click', () => {
-                triggerHaptic();
                 graphingState.options.angleMode = btn.dataset.graphAngle || 'RAD';
                 angleSeg.querySelectorAll('.seg-btn').forEach(b => b.classList.toggle('active', b === btn));
                 plotGraphingHub(true);
@@ -4879,7 +4850,6 @@ function initGraphingHub() {
     if (zoomLockSeg) {
         zoomLockSeg.querySelectorAll('.seg-btn').forEach(btn => {
             btn.addEventListener('click', () => {
-                triggerHaptic();
                 graphingState.options.axisZoomLock = btn.dataset.zoomLock || 'XY';
                 zoomLockSeg.querySelectorAll('.seg-btn').forEach(b => b.classList.toggle('active', b === btn));
             });
@@ -4895,7 +4865,6 @@ function initGraphingHub() {
     }
     if (resetBtn) {
         resetBtn.addEventListener('click', () => {
-            triggerHaptic();
             resetGraphOptionsBounds();
         });
     }
@@ -5150,7 +5119,6 @@ function initGraphFullscreen() {
     const btn = document.getElementById('graph-fullscreen-btn');
     if (btn) {
         btn.addEventListener('click', () => {
-            triggerHaptic();
             setGraphFullscreen();
         });
     }
@@ -5255,7 +5223,6 @@ function initGraphCrosshair() {
             const poiKey = `${snappedPoi.kind}:${snappedPoi.x}:${snappedPoi.y}:${snappedPoi.curveLabel}`;
             if (poiKey !== lastSnappedPoiKey) {
                 lastSnappedPoiKey = poiKey;
-                triggerHapticSelection();
             }
         } else {
             lastSnappedPoiKey = null;
@@ -6560,7 +6527,6 @@ function initUnitConverter() {
     populateUnitSelects(catSel.value || 'angle');
 
     catSel.addEventListener('change', () => {
-        triggerHapticSelection();
         populateUnitSelects(catSel.value);
         if (valInput && !valInput.value.trim()) {
             valInput.value = catSel.value === 'angle' ? '180' : '1';
@@ -6569,13 +6535,11 @@ function initUnitConverter() {
     });
 
     fromSel.addEventListener('change', () => {
-        triggerHapticSelection();
         syncUnitDmsFieldsVisibility();
         convertUnitsUI(true);
     });
 
     toSel.addEventListener('change', () => {
-        triggerHapticSelection();
         convertUnitsUI(true);
     });
 
@@ -6604,7 +6568,6 @@ window.swapUnitsUI = function() {
     const fromSel = document.getElementById('unitFrom');
     const toSel = document.getElementById('unitTo');
     if (!fromSel || !toSel) return;
-    triggerHaptic();
     const prevFrom = fromSel.value;
     fromSel.value = toSel.value;
     toSel.value = prevFrom;
@@ -6619,8 +6582,6 @@ window.convertUnitsUI = function(skipHistory = false) {
     const valInput = document.getElementById('unitValueInput');
     const out = document.getElementById('unitResult');
     if (!catSel || !fromSel || !toSel || !valInput || !out) return;
-
-    if (!skipHistory) triggerHaptic();
 
     const lang = getActiveLang();
     const isEn = lang === 'en';
@@ -6744,7 +6705,9 @@ const FACTOR_METHOD_KEYS = {
     quadratic: 'algFactorMethodQuadratic',
     quadratic_irrational: 'algFactorMethodQuadratic',
     grouping: 'algFactorMethodGrouping',
-    irreducible: 'algFactorMethodIrreducible'
+    prime_factorization: 'algFactorMethodPrime',
+    irreducible: 'algFactorMethodIrreducible',
+    prime_factorization: 'algFactorMethodPrime'
 };
 
 function getFactorMethodLabel(method, methodsUsed, isEn) {
@@ -6778,7 +6741,6 @@ function initFactorization() {
 window.insertFactorSymbol = function(sym) {
     const inp = document.getElementById('factorExprInput');
     if (!inp) return;
-    triggerHapticSelection();
     const start = typeof inp.selectionStart === 'number' ? inp.selectionStart : inp.value.length;
     const end = typeof inp.selectionEnd === 'number' ? inp.selectionEnd : inp.value.length;
     const before = inp.value.slice(0, start);
@@ -6803,8 +6765,6 @@ window.solveFactorizationUI = function(explicitExpr, skipHistory = false) {
     const expr = inp.value.trim();
     const lang = getActiveLang();
     const isEn = lang === 'en';
-
-    if (!skipHistory) triggerHaptic();
 
     if (!expr || !window.MathCore || typeof MathCore.factorPolynomial !== 'function') {
         const errMsg = window.I18n ? I18n.t('algFactorErrorInvalid') : (isEn ? 'Please enter a valid polynomial expression.' : 'Düzgün çoxhədli ifadəsi daxil edin.');

@@ -1,5 +1,5 @@
 /**
- * i18n Translation Engine for Math EA (Mobile v1.7.5)
+ * i18n Translation Engine for Math EA (Mobile v1.7.6)
  * Zero-dependency bilingual support: Azerbaijani ('az') & English ('en')
  */
 
@@ -131,7 +131,7 @@
             hapticEnabled: "Aktiv",
             hapticDisabled: "Deaktiv",
             hapticNote: "Vibrasiya dəstəklənən mobil brauzerlərdə (Android Chrome, Samsung Internet) işləyir, masaüstü və iOS Safari cihazlarında nəzərə alınmır.",
-            versionInfo: "Mobile v1.7.5 · Android Tətbiqi (Capacitor)",
+            versionInfo: "Mobile v1.7.6 · Android Tətbiqi (Capacitor)",
 
             // Advanced Features Section
             labsSectionTitle: "Təkmilləşmiş Xüsusiyyətlər",
@@ -145,18 +145,18 @@
             sysInfoSubtitle: "Android mobil mühərriki və cihaz konfiqurasiyası",
             appVersionLabel: "Tətbiq Versiyası",
             appVersion: "Tətbiq Versiyası",
-            appVersionVal: "Mobile v1.7.5 (Android Capacitor)",
+            appVersionVal: "Mobile v1.7.6 (Android Capacitor)",
             pwaCacheLabel: "Oflayn Keş Statusu",
             pwaCacheStatus: "Oflayn Keş Statusu",
-            pwaCacheActive: "Oflayn Hazır (Mobile v1.7.5)",
-            mobileUpdatesNote: "Veb-only yeniləmələr dayandırılıb — müstəqil Android tətbiqi (Mobile v1.7.5).",
+            pwaCacheActive: "Oflayn Hazır (Mobile v1.7.6)",
+            mobileUpdatesNote: "Veb-only yeniləmələr dayandırılıb — müstəqil Android tətbiqi (Mobile v1.7.6).",
             updateCheckerTitle: "Android Yeniləmə Yoxlayıcısı",
             updateCheckerDesc: "Onlayn olduqda GitHub Releases üzərindən yeni .apk buraxılışlarını yoxlayın",
             updateCheckBtn: "Yeniləməni yoxla",
             updateChecking: "Yoxlanılır...",
             updateOffline: "Şəbəkə bağlantısı yoxdur (Oflayn).",
-            updateNoRelease: "Hələ GitHub .apk buraxılışı dərc olunmayıb — Mobile v1.7.5 aktivdir.",
-            updateLatest: "Ən son versiyadan istifadə edirsiniz (Mobile v1.7.5).",
+            updateNoRelease: "Hələ GitHub .apk buraxılışı dərc olunmayıb — Mobile v1.7.6 aktivdir.",
+            updateLatest: "Ən son versiyadan istifadə edirsiniz (Mobile v1.7.6).",
             updateAvailable: "Yeni versiya mövcuddur:",
             updateDownloadApk: "İndi Yenilə",
             otaUpdateTitle: "Tətbiq Yenilənir",
@@ -375,6 +375,7 @@
             algFactorMethodQuadratic: "Kvadrat üçhədli (ax² + bx + c)",
             algFactorMethodGrouping: "Qruplaşdırma üsulu",
             algFactorMethodIrreducible: "Vuruqlara ayrılmır (sadə)",
+            algFactorMethodPrime: "Sadə vuruqlara ayırma",
             algFactorHint: "Kvadrat üçhədli, a²−b², a³±b³ və ortaq vuruqlar dəstəklənir.",
             algFactorErrorInvalid: "Düzgün çoxhədli ifadəsi daxil edin.",
             secUnitsTitle: "Elmi Vahid Çeviricisi",
@@ -532,7 +533,7 @@
             hapticEnabled: "Enabled",
             hapticDisabled: "Disabled",
             hapticNote: "Haptic feedback works on supported mobile browsers (Android Chrome, Samsung Internet) and is safely ignored on desktop and iOS Safari.",
-            versionInfo: "Mobile v1.7.5 · Standalone Android App (Capacitor)",
+            versionInfo: "Mobile v1.7.6 · Standalone Android App (Capacitor)",
 
             // Advanced Features Section
             labsSectionTitle: "Advanced Features",
@@ -546,18 +547,18 @@
             sysInfoSubtitle: "Android mobile runtime and device configuration",
             appVersionLabel: "Application Version",
             appVersion: "Application Version",
-            appVersionVal: "Mobile v1.7.5 (Android Capacitor)",
+            appVersionVal: "Mobile v1.7.6 (Android Capacitor)",
             pwaCacheLabel: "Offline Cache Status",
             pwaCacheStatus: "Offline Cache Status",
-            pwaCacheActive: "Offline Ready (Mobile v1.7.5)",
-            mobileUpdatesNote: "Web-only updates paused — standalone Android App (Mobile v1.7.5).",
+            pwaCacheActive: "Offline Ready (Mobile v1.7.6)",
+            mobileUpdatesNote: "Web-only updates paused — standalone Android App (Mobile v1.7.6).",
             updateCheckerTitle: "Android Release Checker",
             updateCheckerDesc: "Check GitHub Releases for newer .apk builds when online",
             updateCheckBtn: "Check for Updates",
             updateChecking: "Checking...",
             updateOffline: "No internet connection (Offline).",
-            updateNoRelease: "No GitHub .apk releases published yet — running Mobile v1.7.5.",
-            updateLatest: "You are using the latest version (Mobile v1.7.5).",
+            updateNoRelease: "No GitHub .apk releases published yet — running Mobile v1.7.6.",
+            updateLatest: "You are using the latest version (Mobile v1.7.6).",
             updateAvailable: "New version available:",
             updateDownloadApk: "Update Now",
             otaUpdateTitle: "Updating App",
@@ -776,6 +777,7 @@
             algFactorMethodQuadratic: "Quadratic trinomial (ax² + bx + c)",
             algFactorMethodGrouping: "Factor by grouping",
             algFactorMethodIrreducible: "Irreducible (prime)",
+            algFactorMethodPrime: "Prime factorization",
             algFactorHint: "Supports quadratic trinomials, a²−b², a³±b³, and common factors.",
             algFactorErrorInvalid: "Please enter a valid polynomial expression.",
             secUnitsTitle: "Scientific Unit Converter",

@@ -150,17 +150,137 @@ html, body {
 }
 
 button,
+a,
+[role="button"],
 .calc-key,
 .tab-btn,
 .sub-tab,
+.seg-btn,
+.mode-pill-btn,
+.calc-converter-pill,
+.angle-badge-btn,
+.copy-result-btn,
+.solver-share-btn,
+.primary-btn,
+.geo-sym-btn,
 .calc-popover-option,
 .step-deck-nav-btn,
 .history-action-btn,
+.history-item-btn,
 .worksheet-share-btn,
 .dual-worksheet-entry-btn,
 .unit-swap-btn,
-.factor-sym-btn {
+.factor-sym-btn,
+.reset-defaults-btn,
+.graph-options-btn,
+.graph-options-reset,
+.graph-fn-icon-btn,
+.graph-add-fn-btn,
+.update-check-btn,
+.update-download-link,
+.formula-action-btn,
+.h-row-icon-btn,
+.guide-bot-trigger,
+.guide-mini-action-btn,
+.guide-mini-seg-btn,
+.guide-context-btn,
+.guide-settings-btn,
+.guide-tour-btn,
+.guide-close-btn,
+.guide-chip,
+.guide-followup-chip,
+.socratic-explain-btn,
+.mobile-menu-btn,
+.mobile-drawer-close {
+    -webkit-tap-highlight-color: transparent;
     touch-action: manipulation;
+}
+
+button:active:not(:disabled),
+[role="button"]:active,
+.tab-btn:active,
+.sub-tab:active,
+.seg-btn:active,
+.mode-pill-btn:active,
+.calc-converter-pill:active,
+.angle-badge-btn:active,
+.copy-result-btn:active,
+.solver-share-btn:active,
+.history-action-btn:active,
+.history-item-btn:active,
+.worksheet-share-btn:active,
+.factor-sym-btn:active,
+.reset-defaults-btn:active,
+.graph-options-btn:active,
+.graph-options-reset:active,
+.graph-fn-icon-btn:active,
+.graph-add-fn-btn:active,
+.update-check-btn:active,
+.update-download-link:active,
+.formula-action-btn:active,
+.h-row-icon-btn:active,
+.guide-mini-action-btn:active,
+.guide-mini-seg-btn:active,
+.guide-context-btn:active,
+.guide-settings-btn:active,
+.guide-tour-btn:active,
+.guide-close-btn:active,
+.guide-chip:active,
+.guide-followup-chip:active,
+.socratic-explain-btn:active,
+.mobile-menu-btn:active,
+.mobile-drawer-close:active {
+    transform: scale(0.96);
+    filter: brightness(0.96);
+}
+
+body.dark-theme button:active:not(:disabled),
+body.dark-theme [role="button"]:active,
+body.dark-theme .tab-btn:active,
+body.dark-theme .sub-tab:active,
+body.dark-theme .seg-btn:active,
+body.dark-theme .mode-pill-btn:active,
+body.dark-theme .calc-converter-pill:active,
+body.dark-theme .angle-badge-btn:active,
+body.dark-theme .copy-result-btn:active,
+body.dark-theme .solver-share-btn:active,
+body.dark-theme .history-action-btn:active,
+body.dark-theme .history-item-btn:active,
+body.dark-theme .worksheet-share-btn:active,
+body.dark-theme .factor-sym-btn:active,
+body.dark-theme .reset-defaults-btn:active,
+body.dark-theme .graph-options-btn:active,
+body.dark-theme .graph-options-reset:active,
+body.dark-theme .graph-fn-icon-btn:active,
+body.dark-theme .graph-add-fn-btn:active,
+body.dark-theme .update-check-btn:active,
+body.dark-theme .update-download-link:active,
+body.dark-theme .formula-action-btn:active,
+body.dark-theme .h-row-icon-btn:active,
+body.dark-theme .guide-mini-action-btn:active,
+body.dark-theme .guide-mini-seg-btn:active,
+body.dark-theme .guide-context-btn:active,
+body.dark-theme .guide-settings-btn:active,
+body.dark-theme .guide-tour-btn:active,
+body.dark-theme .guide-close-btn:active,
+body.dark-theme .guide-chip:active,
+body.dark-theme .guide-followup-chip:active,
+body.dark-theme .socratic-explain-btn:active,
+body.dark-theme .mobile-menu-btn:active,
+body.dark-theme .mobile-drawer-close:active {
+    transform: scale(0.96);
+    filter: brightness(1.06);
+}
+
+.guide-bot-trigger.style-edge-handle:active {
+    transform: translateY(-50%) scale(0.96);
+    filter: brightness(1.06);
+}
+
+.guide-bot-trigger.style-floating-circle:active,
+.guide-bot-trigger:not(.style-edge-handle):active {
+    transform: scale(0.96);
+    filter: brightness(1.06);
 }
 
 .solver-share-btn {
@@ -968,11 +1088,20 @@ button, input, select, textarea {
 }
 
 .calc-popover-option:hover,
-.calc-popover-option:active,
 .calc-popover-option.is-hovered {
     background: var(--primary-container);
     color: #FFFFFF;
     border-color: var(--primary-container);
+}
+
+.calc-popover-option:active {
+    transform: scale(0.96);
+    filter: brightness(0.96);
+}
+
+body.dark-theme .calc-popover-option:active {
+    transform: scale(0.96);
+    filter: brightness(1.06);
 }
 
 .calc-keypad-grid.hidden,
@@ -990,13 +1119,19 @@ button, input, select, textarea {
     justify-content: center;
     font-weight: 600;
     user-select: none;
-    transition: all 0.1s ease;
+    transition: transform 0.1s ease, filter 0.1s ease, background-color 0.12s ease, box-shadow 0.1s ease;
     font-family: var(--font-ui);
 }
 
 /* Tactile press effect */
 .calc-key:active {
-    transform: translateY(1px) !important;
+    transform: scale(0.96) !important;
+    filter: brightness(0.96);
+}
+
+body.dark-theme .calc-key:active {
+    transform: scale(0.96) !important;
+    filter: brightness(1.06);
 }
 
 /* Keypad Categories */
@@ -1008,9 +1143,6 @@ button, input, select, textarea {
     font-family: var(--font-mono);
     font-size: 1.15rem;
 }
-.calc-key.key-num:hover {
-    filter: brightness(0.97);
-}
 
 .calc-key.key-sci {
     background: var(--btn-sci-bg);
@@ -1020,9 +1152,6 @@ button, input, select, textarea {
     font-size: 0.88rem;
     font-weight: 500;
 }
-.calc-key.key-sci:hover {
-    filter: brightness(0.97);
-}
 
 .calc-key.key-op {
     background: var(--btn-op-bg);
@@ -1031,9 +1160,6 @@ button, input, select, textarea {
     box-shadow: var(--btn-op-shadow);
     font-size: 1.2rem;
 }
-.calc-key.key-op:hover {
-    filter: brightness(0.95);
-}
 
 .calc-key.key-eq {
     background: var(--btn-eq-bg);
@@ -1041,9 +1167,6 @@ button, input, select, textarea {
     border-color: var(--btn-eq-border);
     box-shadow: var(--btn-eq-shadow);
     font-size: 1.35rem;
-}
-.calc-key.key-eq:hover {
-    filter: brightness(1.05);
 }
 
 .calc-key.key-del {
@@ -1054,8 +1177,19 @@ button, input, select, textarea {
     font-size: 0.85rem;
     font-weight: 700;
 }
-.calc-key.key-del:hover {
-    filter: brightness(0.95);
+
+@media (hover: hover) {
+    .calc-key.key-num:hover,
+    .calc-key.key-sci:hover {
+        filter: brightness(0.97);
+    }
+    .calc-key.key-op:hover,
+    .calc-key.key-del:hover {
+        filter: brightness(0.95);
+    }
+    .calc-key.key-eq:hover {
+        filter: brightness(1.05);
+    }
 }
 
 
@@ -2132,7 +2266,7 @@ select:focus, input:focus {
     font-weight: 600;
     cursor: pointer;
     box-shadow: 0 2px 6px rgba(79, 70, 229, 0.25);
-    transition: background 0.15s ease, transform 0.1s ease;
+    transition: background 0.15s ease, transform 0.12s ease, filter 0.12s ease;
 }
 
 .primary-btn:hover {
@@ -2140,7 +2274,8 @@ select:focus, input:focus {
 }
 
 .primary-btn:active {
-    transform: translateY(1px);
+    transform: scale(0.96);
+    filter: brightness(1.06);
 }
 
 .btn-row {
@@ -2230,7 +2365,7 @@ select:focus, input:focus {
     font-weight: 600;
     cursor: pointer;
     box-shadow: var(--shadow-sm);
-    transition: all 0.15s ease;
+    transition: transform 0.12s ease, filter 0.12s ease, background 0.15s ease, border-color 0.15s ease, color 0.15s ease;
 }
 
 .geo-sym-btn:hover {
@@ -2240,7 +2375,13 @@ select:focus, input:focus {
 }
 
 .geo-sym-btn:active {
-    transform: translateY(1px);
+    transform: scale(0.96);
+    filter: brightness(0.96);
+}
+
+body.dark-theme .geo-sym-btn:active {
+    transform: scale(0.96);
+    filter: brightness(1.06);
 }
 
 /* Matrix layout */
@@ -2729,7 +2870,7 @@ select:focus, input:focus {
     font-size: 1.05rem;
     font-weight: 700;
     cursor: pointer;
-    transition: background 0.15s ease, border-color 0.15s ease, transform 0.1s ease;
+    transition: background 0.15s ease, border-color 0.15s ease, transform 0.12s ease, filter 0.12s ease;
     user-select: none;
 }
 
@@ -2740,7 +2881,13 @@ select:focus, input:focus {
 }
 
 .step-deck-nav-btn:active:not(:disabled) {
-    transform: scale(0.94);
+    transform: scale(0.96);
+    filter: brightness(0.96);
+}
+
+body.dark-theme .step-deck-nav-btn:active:not(:disabled) {
+    transform: scale(0.96);
+    filter: brightness(1.06);
 }
 
 .step-deck-nav-btn:disabled {
@@ -4486,7 +4633,7 @@ body.dark-theme .discovery-dot {
     font-size: 0.8rem;
     font-weight: 600;
     cursor: pointer;
-    transition: background 0.15s ease, border-color 0.15s ease, transform 0.1s ease;
+    transition: background 0.15s ease, border-color 0.15s ease, transform 0.12s ease, filter 0.12s ease;
 }
 
 .dual-worksheet-entry-btn:hover {
@@ -4495,7 +4642,13 @@ body.dark-theme .discovery-dot {
 }
 
 .dual-worksheet-entry-btn:active {
-    transform: scale(0.98);
+    transform: scale(0.96);
+    filter: brightness(0.96);
+}
+
+body.dark-theme .dual-worksheet-entry-btn:active {
+    transform: scale(0.96);
+    filter: brightness(1.06);
 }
 
 .dual-worksheet-entry-btn.hidden {
@@ -4565,7 +4718,7 @@ body.dark-theme .dual-worksheet-entry-btn .material-symbols-outlined {
     color: var(--accent);
     cursor: pointer;
     flex-shrink: 0;
-    transition: background 0.15s ease, border-color 0.15s ease, transform 0.15s ease;
+    transition: background 0.15s ease, border-color 0.15s ease, transform 0.15s ease, filter 0.12s ease;
 }
 
 .unit-swap-btn:hover {
@@ -4574,7 +4727,13 @@ body.dark-theme .dual-worksheet-entry-btn .material-symbols-outlined {
 }
 
 .unit-swap-btn:active {
-    transform: rotate(180deg);
+    transform: scale(0.96) rotate(180deg);
+    filter: brightness(0.96);
+}
+
+body.dark-theme .unit-swap-btn:active {
+    transform: scale(0.96) rotate(180deg);
+    filter: brightness(1.06);
 }
 
 .unit-angle-summary {
