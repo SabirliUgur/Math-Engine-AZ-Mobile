@@ -3439,7 +3439,22 @@ function updateCalcDisplay(isError = false) {
     }
 
     resEl.classList.remove('is-placeholder');
-    resEl.textContent = calcState.result || '';
+
+    const plainResult = calcState.result || '';
+    let visualResultHtml = null;
+    if (!isError && plainResult && window.MathCore && typeof MathCore.toVisualHtml === 'function'
+        && /^[−-]?[\d.,\u202F]+$/.test(plainResult)) {
+        const numeric = Number(plainResult.replace(/\u202F/g, '').replace('−', '-').replace(',', '.'));
+        if (isFinite(numeric)) {
+            const html = MathCore.toVisualHtml(numeric);
+            if (html && html !== plainResult) visualResultHtml = html;
+        }
+    }
+    if (visualResultHtml) {
+        resEl.innerHTML = visualResultHtml;
+    } else {
+        resEl.textContent = plainResult;
+    }
 
     resEl.classList.remove('is-error', 'text-medium', 'text-long');
     if (isError) {
