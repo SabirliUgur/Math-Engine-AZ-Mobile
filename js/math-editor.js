@@ -134,21 +134,13 @@
         }
 
         /**
-         * Smartly insert '(' or ')' based on active slot parenthesis balance & trailing token.
-         * Inserts '(' when empty, after an opening '(' or operator, or when no unclosed '(' exists.
-         * Inserts ')' when there is at least one unclosed '(' following a valid operand.
+         * Return the last non-empty trimmed string or AST node inside a slot, or null if empty.
          */
-        function insertSmartParen() {
-            const slot = getActiveSlot();
-            let balance = 0;
+        function getLastNonEmptyInSlot(slot) {
+            if (!slot || !Array.isArray(slot.items)) return null;
             let lastNonEmpty = null;
-
             for (const item of slot.items) {
                 if (typeof item === 'string') {
-                    for (let i = 0; i < item.length; i++) {
-                        if (item[i] === '(') balance++;
-                        else if (item[i] === ')' && balance > 0) balance--;
-                    }
                     if (item.trim().length > 0) {
                         lastNonEmpty = item.trimEnd();
                     }
@@ -156,7 +148,41 @@
                     lastNonEmpty = item;
                 }
             }
+            return lastNonEmpty;
+        }
 
+        /**
+         * Block binary × (*) and ÷ (/) operators when the active slot is empty
+         * or immediately after an opening parenthesis '('.
+         */
+        function shouldBlockTokenInSlot(slot, token) {
+            if (typeof token !== 'string') return false;
+            const trimmed = token.trim();
+            if (!trimmed || !/^[×*÷/]/.test(trimmed)) return false;
+            const lastNonEmpty = getLastNonEmptyInSlot(slot);
+            if (lastNonEmpty === null) return true;
+            return typeof lastNonEmpty === 'string' && lastNonEmpty.endsWith('(');
+        }
+
+        /**
+         * Smartly insert '(' or ')' based on active slot parenthesis balance & trailing token.
+         * Inserts '(' when empty, after an opening '(' or operator, or when no unclosed '(' exists.
+         * Inserts ')' when there is at least one unclosed '(' following a valid operand.
+         */
+        function insertSmartParen() {
+            const slot = getActiveSlot();
+            let balance = 0;
+
+            for (const item of slot.items) {
+                if (typeof item === 'string') {
+                    for (let i = 0; i < item.length; i++) {
+                        if (item[i] === '(') balance++;
+                        else if (item[i] === ')' && balance > 0) balance--;
+                    }
+                }
+            }
+
+            const lastNonEmpty = getLastNonEmptyInSlot(slot);
             let shouldClose = false;
             if (balance > 0 && lastNonEmpty !== null) {
                 if (typeof lastNonEmpty === 'object') {
@@ -180,6 +206,9 @@
          */
         function insertToken(token) {
             const slot = getActiveSlot();
+            if (shouldBlockTokenInSlot(slot, token)) {
+                return false;
+            }
             const items = slot.items;
             const last = items[items.length - 1];
 
@@ -191,6 +220,7 @@
             }
             render();
             notifyChange();
+            return true;
         }
 
         /**

@@ -76,6 +76,11 @@
         return `<span class="sol-mixed"><span class="sol-whole">${whole}</span>${renderFracHtml(num, den)}</span>`;
     }
 
+    function toSuperscript(numStr) {
+        const map = { '0':'⁰','1':'¹','2':'²','3':'³','4':'⁴','5':'⁵','6':'⁶','7':'⁷','8':'⁸','9':'⁹' };
+        return String(numStr || '').split('').map(ch => map[ch] || ch).join('');
+    }
+
     /**
      * Format human-readable math: √x instead of sqrt(x), clean fractions without redundant outer/double parens
      * e.g. "((sqrt(3)) / (2))" -> "√3 / 2", "abs(-5)" -> "|-5|"
@@ -89,11 +94,6 @@
             const t = String(term).trim();
             return /[+*\/×÷^]/.test(t) || /(?!^)[-]/.test(t);
         }
-
-        const toSuperscript = (numStr) => {
-            const map = { '0':'⁰','1':'¹','2':'²','3':'³','4':'⁴','5':'⁵','6':'⁶','7':'⁷','8':'⁸','9':'⁹' };
-            return String(numStr || '').split('').map(ch => map[ch] || ch).join('');
-        };
 
         s = s.replace(/\bnth\s*root\s*\(\s*([^,]+?)\s*,\s*([^)]+?)\s*\)/gi, (m, radicand, n) => {
             const cleanRad = radicand.trim();
@@ -1008,6 +1008,116 @@
     }
 
     /**
+     * Build step-by-step prime factorization / primality steps for integer constants.
+     */
+    function buildIntegerFactorSteps(res, isEn) {
+        const steps = [];
+        let stepNum = 1;
+
+        const rawNoSpace = String(res.input || '').replace(/\s+/g, '').replace(/−/g, '-');
+        const normNoSpace = String(res.normalized || '').replace(/\s+/g, '').replace(/−/g, '-');
+        if (rawNoSpace && rawNoSpace !== normNoSpace) {
+            steps.push({
+                title: isEn ? `${stepNum++}. Evaluate numeric expression` : `${stepNum++}. Ədədi ifadəni hesablayın`,
+                formula: `${formatHumanMath(res.input)} = ${res.normalized}`,
+                explanation: isEn
+                    ? 'Simplify the numeric expression to an integer before prime factorization.'
+                    : 'Sadə vuruqlara ayırmadan əvvəl ifadəni tam ədəd şəklinə gətirin.'
+            });
+        }
+
+        if (res.isPrime) {
+            const absN = Math.abs(parseInt(normNoSpace, 10));
+            steps.push({
+                title: isEn ? `${stepNum++}. Primality check` : `${stepNum++}. Sadə ədədin yoxlanması`,
+                formula: `${res.normalized} = ${res.factored}`,
+                explanation: isEn
+                    ? `${absN} has no positive divisors other than 1 and itself, so it is a prime number.`
+                    : `${absN} ədədinin 1-dən və özündən başqa müsbət böləni yoxdur, yəni sadə ədəddir.`
+            });
+            steps.push({
+                title: isEn ? `${stepNum++}. Final factored form` : `${stepNum++}. Yekun vuruqlara ayrılış`,
+                formula: `${res.normalized} = ${res.factored}`,
+                explanation: isEn
+                    ? 'A prime number cannot be decomposed into smaller prime factors.'
+                    : 'Sadə ədəd daha kiçik sadə vuruqlara ayrılmır.'
+            });
+            return steps;
+        }
+
+        const t = Array.isArray(res.trace) ? res.trace.find(item => item.stage === 'prime_factorization') : null;
+        if (!t) return steps;
+
+        if (t.value < 0) {
+            steps.push({
+                title: isEn ? `${stepNum++}. Factor out −1` : `${stepNum++}. Mənfi işarəsini (−1) ayırın`,
+                formula: `${res.normalized} = −1 × ${t.absValue}`,
+                explanation: isEn
+                    ? `Separate the negative sign and factor the positive integer ${t.absValue}.`
+                    : `Mənfi işarəsini −1 vuruğu kimi ayırıb ${t.absValue} müsbət tam ədədini sadə vuruqlara ayırın.`
+            });
+        }
+
+        let divSubsteps;
+        if (Array.isArray(t.divisionSteps) && t.divisionSteps.length <= 16) {
+            divSubsteps = t.divisionSteps.map(d => ({
+                formula: `${d.dividend} ÷ ${d.divisor} = ${d.quotient}`,
+                explanation: isEn
+                    ? `${d.dividend} is divisible by prime factor ${d.divisor}.`
+                    : `${d.dividend} ədədi ${d.divisor} sadə vuruğuna qalıqsız bölünür.`
+            }));
+        } else {
+            divSubsteps = [];
+            let cur = t.absValue;
+            for (const f of t.factors) {
+                const divisorDisp = f.power > 1 ? `${f.prime}${toSuperscript(f.power)}` : String(f.prime);
+                const next = Math.trunc(cur / Math.pow(f.prime, f.power));
+                divSubsteps.push({
+                    formula: `${cur} ÷ ${divisorDisp} = ${next}`,
+                    explanation: isEn
+                        ? `Divide by prime ${f.prime} (${f.power} time${f.power > 1 ? 's' : ''}).`
+                        : `${f.prime} sadə vuruğuna ${f.power} dəfə bölün.`
+                });
+                cur = next;
+            }
+        }
+
+        steps.push({
+            title: isEn ? `${stepNum++}. Trial division by prime factors` : `${stepNum++}. Sadə vuruqlara ardıcıl bölmə`,
+            formula: t.expandedProduct ? `${t.absValue} = ${t.expandedProduct}` : `${t.absValue} = ${t.groupedProduct}`,
+            explanation: isEn
+                ? 'Divide successively by the smallest prime divisors (2, 3, 5, ...) until the quotient reaches 1.'
+                : 'Ədədi ən kiçik sadə bölənlərdən (2, 3, 5, ...) başlayaraq qismət 1 alınana qədər ardıcıl bölün.',
+            substeps: divSubsteps
+        });
+
+        if (t.hasRepeatedPower) {
+            const powerSummary = t.factors
+                .map(f => f.power > 1
+                    ? (isEn ? `${f.prime} (${f.power} times)` : `${f.prime} (${f.power} dəfə)`)
+                    : (isEn ? `${f.prime} (1 time)` : `${f.prime} (1 dəfə)`))
+                .join(', ');
+            steps.push({
+                title: isEn ? `${stepNum++}. Write repeated factors as powers` : `${stepNum++}. Təkrarlanan vuruqları qüvvət şəklində yazın`,
+                formula: t.expandedProduct ? `${t.expandedProduct} = ${t.groupedProduct}` : t.groupedProduct,
+                explanation: isEn
+                    ? `Combine identical prime factors using exponents: ${powerSummary}.`
+                    : `Eyni sadə vuruqları qüvvət üstü ilə qruplaşdırın: ${powerSummary}.`
+            });
+        }
+
+        steps.push({
+            title: isEn ? `${stepNum++}. Final prime factorization` : `${stepNum++}. Yekun sadə vuruqlara ayrılış`,
+            formula: `${res.normalized} = ${res.factored}`,
+            explanation: isEn
+                ? 'Complete prime factorization verified.'
+                : 'Tam sadə vuruqlara ayrılış təsdiqləndi.'
+        });
+
+        return steps;
+    }
+
+    /**
      * Step-by-step solver for polynomial factorization:
      * common factor extraction, a² − b², a³ ± b³, ax² + bx + c, and grouping.
      */
@@ -1025,12 +1135,32 @@
             };
         }
 
-        const res = MathCore.factorPolynomial(input);
+        const res = MathCore.factorPolynomial(input, { lang });
         if (!res || !res.ok) {
             return {
                 empty: false,
                 expression: typeof input === 'string' ? input.trim() : '',
                 error: (res && res.error) || (isEn ? 'Invalid polynomial expression.' : 'Yanlış çoxhədli ifadəsi.')
+            };
+        }
+
+        if (res.method === 'prime_factorization' || res.isPrime) {
+            return {
+                empty: false,
+                expression: res.normalized,
+                finalResult: res.factored,
+                factored: res.factored,
+                factoredAscii: res.factoredAscii,
+                method: res.method,
+                methodsUsed: res.methodsUsed,
+                commonFactor: res.commonFactor,
+                factors: res.factors,
+                primeFactors: res.primeFactors || null,
+                isPrime: Boolean(res.isPrime),
+                irreducible: res.irreducible,
+                discriminant: res.discriminant,
+                roots: res.roots,
+                steps: buildIntegerFactorSteps(res, isEn)
             };
         }
 

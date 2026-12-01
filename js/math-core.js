@@ -3141,12 +3141,113 @@
     }
 
     /**
+     * Factor a variable-free integer constant (|n| >= 2) into prime powers (e.g. 10000 -> 2⁴ × 5⁴).
+     */
+    function factorIntegerConstant(intVal, parsedRaw, normalized, normalizedAscii, lang) {
+        const absVal = Math.abs(intVal);
+        if (absVal < 2 || !Number.isSafeInteger(absVal)) return null;
+
+        const pf = primeFactorize(absVal);
+        if (!pf.length) return null;
+
+        if (pf.length === 1 && pf[0].power === 1) {
+            return {
+                ok: true,
+                input: parsedRaw,
+                normalized,
+                normalizedAscii,
+                variables: [],
+                variable: null,
+                degree: 0,
+                method: 'irreducible',
+                methodsUsed: [],
+                commonFactor: null,
+                factored: normalized,
+                factoredAscii: normalizedAscii,
+                factors: [normalized],
+                primeFactors: pf,
+                isPrime: true,
+                irreducible: true,
+                overRationals: true,
+                discriminant: null,
+                roots: null,
+                trace: [{
+                    stage: 'prime_check',
+                    value: intVal,
+                    absValue: absVal,
+                    isPrime: true
+                }]
+            };
+        }
+
+        const dispTerms = pf.map(f => f.power > 1 ? `${f.prime}${toSuperscriptNum(f.power)}` : String(f.prime));
+        const ascTerms = pf.map(f => f.power > 1 ? `${f.prime}^${f.power}` : String(f.prime));
+        const groupedDisp = dispTerms.join(' × ');
+        const groupedAsc = ascTerms.join(' * ');
+        const isNeg = intVal < 0;
+        const factored = isNeg ? `−1 × ${groupedDisp}` : groupedDisp;
+        const factoredAscii = isNeg ? `-1 * ${groupedAsc}` : groupedAsc;
+        const factors = isNeg ? ['−1', ...dispTerms] : dispTerms;
+
+        const divisionSteps = [];
+        let cur = absVal;
+        for (const f of pf) {
+            for (let k = 0; k < f.power; k++) {
+                const next = Math.trunc(cur / f.prime);
+                divisionSteps.push({ dividend: cur, divisor: f.prime, quotient: next });
+                cur = next;
+            }
+        }
+
+        const primeFallback = lang === 'en' ? 'Prime factorization' : 'Sadə vuruqlara ayırma';
+        const primeLabel = (typeof window !== 'undefined' && window.I18n && typeof window.I18n.t === 'function')
+            ? window.I18n.t('algFactorMethodPrime', primeFallback)
+            : primeFallback;
+
+        return {
+            ok: true,
+            input: parsedRaw,
+            normalized,
+            normalizedAscii,
+            variables: [],
+            variable: null,
+            degree: 0,
+            method: 'prime_factorization',
+            methodsUsed: [primeLabel],
+            commonFactor: null,
+            factored,
+            factoredAscii,
+            factors,
+            primeFactors: pf,
+            isPrime: false,
+            irreducible: false,
+            overRationals: true,
+            discriminant: null,
+            roots: null,
+            trace: [{
+                stage: 'prime_factorization',
+                value: intVal,
+                absValue: absVal,
+                factors: pf,
+                divisionSteps,
+                expandedProduct: divisionSteps.length <= 16 ? divisionSteps.map(s => String(s.divisor)).join(' × ') : null,
+                groupedProduct: groupedDisp,
+                hasRepeatedPower: pf.some(f => f.power > 1),
+                formula: `${normalized} = ${factored}`
+            }]
+        };
+    }
+
+    /**
      * Factor a polynomial expression or quadratic { a, b, c } into irreducible factors
      * using common factor extraction, algebraic identities (a² - b², a³ ± b³),
      * quadratic trinomial factorization (ax² + bx + c), and grouping.
      */
     function factorPolynomial(input, options = {}) {
         const allowIrrational = options.allowIrrational !== false;
+        const activeLang = (options && (options.lang === 'en' || options.lang === 'az'))
+            ? options.lang
+            : getActiveLang();
         let parsed;
         try {
             if (input && typeof input === 'object' && !Array.isArray(input) && input.expr === undefined) {
@@ -3204,6 +3305,10 @@
         const normalizedAscii = polyFormat(poly, { ascii: true });
 
         if (poly.length === 1) {
+            if (vars.length === 0 && poly[0].coeff.d === 1) {
+                const intFactored = factorIntegerConstant(poly[0].coeff.n, parsed.raw, normalized, normalizedAscii, activeLang);
+                if (intFactored) return intFactored;
+            }
             return {
                 ok: true,
                 input: parsed.raw,
