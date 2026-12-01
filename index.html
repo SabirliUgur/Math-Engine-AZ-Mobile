@@ -254,39 +254,57 @@
                                     <button class="calc-key key-eq key-span-2" data-action="equals" type="button">=</button>
                                 </div>
 
-                                <!-- 3. abc·αβγ LAYI: latın hərfləri və yunan simvolları -->
+                                <!-- 3. abc·αβγ LAYI: ingilis (QWERTY) klaviatura arxitekturası + yunan hərfləri -->
                                 <div id="layer-abc" class="calc-keypad-grid is-abc hidden">
-                                    <button class="calc-key key-var" data-action="var" data-value="x" type="button">x</button>
+                                    <!-- Row 1: q w e r t y u i o p -->
+                                    <button class="calc-key key-var" data-action="var" data-value="q" type="button">q</button>
+                                    <button class="calc-key key-var" data-action="var" data-value="w" type="button">w</button>
+                                    <button class="calc-key key-var" data-action="var" data-value="e" type="button">e</button>
+                                    <button class="calc-key key-var" data-action="var" data-value="r" type="button">r</button>
+                                    <button class="calc-key key-var" data-action="var" data-value="t" type="button">t</button>
                                     <button class="calc-key key-var" data-action="var" data-value="y" type="button">y</button>
-                                    <button class="calc-key key-var" data-action="var" data-value="z" type="button">z</button>
+                                    <button class="calc-key key-var" data-action="var" data-value="u" type="button">u</button>
+                                    <button class="calc-key key-var" data-action="var" data-value="i" type="button">i</button>
+                                    <button class="calc-key key-var" data-action="var" data-value="o" type="button">o</button>
+                                    <button class="calc-key key-var" data-action="var" data-value="p" type="button">p</button>
+
+                                    <!-- Row 2: a s d f g h j k l + α (boş yer) -->
                                     <button class="calc-key key-var" data-action="var" data-value="a" type="button">a</button>
-
-                                    <button class="calc-key key-var" data-action="var" data-value="b" type="button">b</button>
-                                    <button class="calc-key key-var" data-action="var" data-value="c" type="button">c</button>
+                                    <button class="calc-key key-var" data-action="var" data-value="s" type="button">s</button>
+                                    <button class="calc-key key-var" data-action="var" data-value="d" type="button">d</button>
+                                    <button class="calc-key key-var" data-action="var" data-value="f" type="button">f</button>
+                                    <button class="calc-key key-var" data-action="var" data-value="g" type="button">g</button>
+                                    <button class="calc-key key-var" data-action="var" data-value="h" type="button">h</button>
+                                    <button class="calc-key key-var" data-action="var" data-value="j" type="button">j</button>
                                     <button class="calc-key key-var" data-action="var" data-value="k" type="button">k</button>
-                                    <button class="calc-key key-var" data-action="var" data-value="m" type="button">m</button>
+                                    <button class="calc-key key-var" data-action="var" data-value="l" type="button">l</button>
+                                    <button class="calc-key key-var key-greek" data-action="var" data-value="α" type="button">α</button>
 
+                                    <!-- Row 3: z x c v b n m + β γ θ (boş yerlər) -->
+                                    <button class="calc-key key-var" data-action="var" data-value="z" type="button">z</button>
+                                    <button class="calc-key key-var" data-action="var" data-value="x" type="button">x</button>
+                                    <button class="calc-key key-var" data-action="var" data-value="c" type="button">c</button>
+                                    <button class="calc-key key-var" data-action="var" data-value="v" type="button">v</button>
+                                    <button class="calc-key key-var" data-action="var" data-value="b" type="button">b</button>
                                     <button class="calc-key key-var" data-action="var" data-value="n" type="button">n</button>
-                                    <button class="calc-key key-var" data-action="var" data-value="α" type="button">α</button>
-                                    <button class="calc-key key-var" data-action="var" data-value="β" type="button">β</button>
-                                    <button class="calc-key key-var" data-action="var" data-value="γ" type="button">γ</button>
+                                    <button class="calc-key key-var" data-action="var" data-value="m" type="button">m</button>
+                                    <button class="calc-key key-var key-greek" data-action="var" data-value="β" type="button">β</button>
+                                    <button class="calc-key key-var key-greek" data-action="var" data-value="γ" type="button">γ</button>
+                                    <button class="calc-key key-var key-greek" data-action="var" data-value="θ" type="button">θ</button>
 
-                                    <button class="calc-key key-var" data-action="var" data-value="θ" type="button">θ</button>
-                                    <button class="calc-key key-var" data-action="var" data-value="Δ" type="button">Δ</button>
-                                    <button class="calc-key key-var" data-action="var" data-value="λ" type="button">λ</button>
-                                    <button class="calc-key key-var" data-action="var" data-value="φ" type="button">φ</button>
-
-                                    <button class="calc-key key-var" data-action="var" data-value="ω" type="button">ω</button>
-                                    <button class="calc-key key-sci has-longpress" data-action="parens" data-longpress="parens" type="button" title="Mötərizə ( )" data-i18n-title="btnParens">( )</button>
-                                    <button class="calc-key key-del key-backspace key-span-2" data-action="backspace" title="Sil (⌫)" data-i18n-title="btnBackspaceKey" aria-label="Backspace" type="button">
+                                    <!-- Row 4: Δ λ φ ω + ⌫ + = -->
+                                    <button class="calc-key key-var key-greek" data-action="var" data-value="Δ" type="button">Δ</button>
+                                    <button class="calc-key key-var key-greek" data-action="var" data-value="λ" type="button">λ</button>
+                                    <button class="calc-key key-var key-greek" data-action="var" data-value="φ" type="button">φ</button>
+                                    <button class="calc-key key-var key-greek" data-action="var" data-value="ω" type="button">ω</button>
+                                    <button class="calc-key key-del key-backspace key-span-3" data-action="backspace" title="Sil (⌫)" data-i18n-title="btnBackspaceKey" aria-label="Backspace" type="button">
                                         <svg class="backspace-svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                                             <path d="M21 4H8l-7 8 7 8h13a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2z"></path>
                                             <line x1="18" y1="9" x2="12" y2="15"></line>
                                             <line x1="12" y1="9" x2="18" y2="15"></line>
                                         </svg>
                                     </button>
-
-                                    <button class="calc-key key-eq key-span-4" data-action="equals" type="button">=</button>
+                                    <button class="calc-key key-eq key-span-3" data-action="equals" type="button">=</button>
                                 </div>
                             </div>
                             </div>

@@ -2430,8 +2430,8 @@ body.dark-theme .geo-sym-btn:active {
     .mobile-sidebar-toggle {
         display: inline-flex;
         position: fixed;
-        top: calc(10px + env(safe-area-inset-top, 0px));
-        left: calc(12px + env(safe-area-inset-left, 0px));
+        top: calc(20px + env(safe-area-inset-top, 0px));
+        left: calc(23px + env(safe-area-inset-left, 0px));
         z-index: 40;
         pointer-events: auto;
         box-shadow: 0 4px 14px rgba(0, 0, 0, 0.12);
@@ -4787,6 +4787,7 @@ body.dark-theme .unit-swap-btn:active {
     height: auto;
     min-height: 132px;
     max-height: none;
+    margin-bottom: 0;
     overflow: hidden;
 }
 
@@ -4817,7 +4818,7 @@ body.dark-theme .unit-swap-btn:active {
     gap: 2px;
     height: 36px;
     padding: 3px;
-    margin: 0 auto;
+    margin: 12px auto;
     border-radius: 9999px;
     background: var(--bg-display);
     border: 1px solid var(--border);
@@ -4855,13 +4856,18 @@ body.dark-theme .unit-swap-btn:active {
 
 /* Layer stage: every layer replaces the previous one inside the same box */
 .calc-keypad-grid.is-abc {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-    grid-template-rows: repeat(6, minmax(0, 1fr));
-    gap: 0.65rem;
+    grid-template-columns: repeat(10, minmax(0, 1fr));
+    grid-template-rows: repeat(4, minmax(0, 1fr));
+    gap: 0.3rem;
+    align-content: stretch;
 }
 
 .calc-keypad-grid .key-span-2 {
     grid-column: span 2 / span 2;
+}
+
+.calc-keypad-grid .key-span-3 {
+    grid-column: span 3 / span 3;
 }
 
 .calc-keypad-grid .key-span-4 {
@@ -4876,6 +4882,18 @@ body.dark-theme .unit-swap-btn:active {
     font-family: "Cambria Math", "Times New Roman", serif;
     font-size: 1.15rem;
     font-style: italic;
+    padding: 0;
+    min-width: 0;
+}
+
+.calc-keypad-grid.is-abc .key-var {
+    font-size: 1.05rem;
+}
+
+.calc-keypad-grid .key-var.key-greek {
+    color: var(--accent, #a5b4fc);
+    font-style: normal;
+    font-family: var(--font-ui);
 }
 
 /* Interactive 2D plot inside the Smart Output Card */
