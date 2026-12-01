@@ -1,10 +1,10 @@
 /* ============================================================
-   ELMI KALKULYATOR — APP.JS (Mobile v1.7.7 — Capacitor Android Edition)
+   ELMI KALKULYATOR — APP.JS (Mobile v1.7.8 — Capacitor Android Edition)
    Bütün riyazi hesablamalar lokal olaraq MathCore mühərriki ilə icra olunur.
    Heç bir eval() və ya new Function() istifadə olunmur.
    ============================================================ */
 
-const APP_MOBILE_VERSION = '1.7.7';
+const APP_MOBILE_VERSION = '1.7.8';
 const GITHUB_RELEASES_API = 'https://api.github.com/repos/SabirliUgur/Math-Engine-AZ-Mobile/releases/latest';
 const GITHUB_RELEASES_URL = 'https://github.com/SabirliUgur/Math-Engine-AZ-Mobile/releases';
 
@@ -503,14 +503,58 @@ function initSubTabs() {
     });
 }
 
+function tryEvaluateCalcPreview(expr) {
+    if (!expr || !String(expr).trim()) return '';
+    const lang = getActiveLang();
+    const kind = (window.MathCore && typeof MathCore.detectExpressionKind === 'function')
+        ? MathCore.detectExpressionKind(expr)
+        : 'numeric';
+
+    if (kind === 'symbolic' && window.MathCore && typeof MathCore.simplifySymbolic === 'function') {
+        try {
+            const sim = MathCore.simplifySymbolic(expr, { angleMode: calcState.angleMode, lang });
+            if (sim && sim.ok) {
+                if (sim.isConstant && sim.finalResult !== undefined) {
+                    return String(sim.finalResult);
+                }
+                if (!sim.hasVariables && sim.constValue !== undefined && isFinite(sim.constValue)) {
+                    return formatNumber(sim.constValue);
+                }
+                if (Array.isArray(sim.appliedRules) && sim.appliedRules.length > 0 && sim.finalResult) {
+                    return String(sim.finalResult);
+                }
+            }
+        } catch {}
+        return '';
+    }
+    if (kind === 'equation') return '';
+
+    const preview = evalMathExpr(expr);
+    if (preview !== null && isFinite(preview)) {
+        return formatNumber(preview);
+    }
+    return '';
+}
+
 function refreshLocalizedUI() {
     // 1. Refresh calculator preview & solver
     if (calcState && calcState.expression) {
         try {
-            const preview = evalMathExpr(calcState.expression);
-            if (preview !== null && isFinite(preview)) {
-                calcState.result = formatNumber(preview);
-                updateCalcDisplay(false);
+            const kind = (window.MathCore && typeof MathCore.detectExpressionKind === 'function')
+                ? MathCore.detectExpressionKind(calcState.expression)
+                : 'numeric';
+            if ((kind === 'equation' || kind === 'symbolic') && window.StepSolver && typeof StepSolver.solve === 'function') {
+                const solved = StepSolver.solve(calcState.expression, calcState.angleMode);
+                if (solved && !solved.error) {
+                    calcState.result = solved.finalResult || calcState.result;
+                    updateCalcDisplay(false);
+                }
+            } else {
+                const preview = evalMathExpr(calcState.expression);
+                if (preview !== null && isFinite(preview)) {
+                    calcState.result = formatNumber(preview);
+                    updateCalcDisplay(false);
+                }
             }
         } catch (err) {
             calcState.result = err.message || (window.I18n ? I18n.t('errorGeneric', 'Error') : 'Error');
@@ -938,12 +982,10 @@ function renderSolutionSteps(data) {
     const stepWord = isEn ? 'Step' : 'Addım';
 
     if (data.error) {
-        const guideEnabled = window.GuideBot && typeof GuideBot.isEnabled === 'function' && GuideBot.isEnabled();
         html += `
             <div class="step-card">
                 <div class="step-header">
                     <span class="step-badge" style="background: rgba(239, 68, 68, 0.15); color: #ef4444; border-color: rgba(239, 68, 68, 0.3);">${errorBadgeText}</span>
-                    ${guideEnabled ? `<button type="button" class="socratic-explain-btn" onclick="explainActiveError()">${isEn ? 'Explain in Guide' : 'Bələdçidə izah et'}</button>` : ''}
                 </div>
                 <div class="step-explanation" style="color: #ef4444;">${escHtml(data.error)}</div>
             </div>
@@ -953,8 +995,6 @@ function renderSolutionSteps(data) {
     }
 
     const deckCards = [];
-    const guideEnabled = !window.GuideBot || (typeof GuideBot.isEnabled === 'function' ? GuideBot.isEnabled() : true);
-    const explainLabel = isEn ? 'Explain in Guide' : 'Bələdçidə izah et';
 
     // Render Steps with Expandable Sub-steps Accordion into Stacked Card Deck
     if (Array.isArray(data.steps)) {
@@ -1432,7 +1472,7 @@ window.checkAndroidReleaseUpdate = async function() {
 
         if (res.status === 404) {
             statusEl.classList.add('is-success');
-            statusEl.textContent = tr('updateNoRelease', isEn ? 'No GitHub .apk releases published yet — running Mobile v1.7.7' : 'Hələ GitHub .apk buraxılışı dərc olunmayıb — Mobile v1.7.7 aktivdir.');
+            statusEl.textContent = tr('updateNoRelease', isEn ? 'No GitHub .apk releases published yet — running Mobile v1.7.8' : 'Hələ GitHub .apk buraxılışı dərc olunmayıb — Mobile v1.7.8 aktivdir.');
             return;
         }
         if (!res.ok) {
@@ -1471,7 +1511,7 @@ window.checkAndroidReleaseUpdate = async function() {
             }
         } else {
             statusEl.classList.add('is-success');
-            statusEl.textContent = tr('updateLatest', isEn ? 'You are using the latest version (Mobile v1.7.7).' : 'Ən son versiyadan istifadə edirsiniz (Mobile v1.7.7).');
+            statusEl.textContent = tr('updateLatest', isEn ? 'You are using the latest version (Mobile v1.7.8).' : 'Ən son versiyadan istifadə edirsiniz (Mobile v1.7.8).');
         }
     } catch (err) {
         statusEl.classList.add('is-error');
@@ -2483,9 +2523,9 @@ function initCalculator() {
             }
             let hasPreview = false;
             try {
-                const preview = evalMathExpr(serializedExpr);
-                if (preview !== null && isFinite(preview)) {
-                    calcState.result = formatNumber(preview);
+                const previewText = tryEvaluateCalcPreview(serializedExpr);
+                if (previewText) {
+                    calcState.result = previewText;
                     hasPreview = true;
                 }
             } catch {
@@ -2554,9 +2594,9 @@ function initCalculator() {
         }
         if (calcState.expression.trim()) {
             try {
-                const preview = evalMathExpr(calcState.expression);
-                if (preview !== null && isFinite(preview)) {
-                    calcState.result = formatNumber(preview);
+                const previewText = tryEvaluateCalcPreview(calcState.expression);
+                if (previewText) {
+                    calcState.result = previewText;
                 }
             } catch {}
         }
@@ -2952,6 +2992,14 @@ function handleCalcButton(action, value) {
                 if (calcState.justCalculated) { VisualMathEditor.clear(); calcState.justCalculated = false; }
                 VisualMathEditor.insertToken(String(value || ''));
                 break;
+            case 'eqChar':
+                if (calcState.justCalculated) { VisualMathEditor.clear(); calcState.justCalculated = false; }
+                if (typeof VisualMathEditor.insertEquals === 'function') {
+                    VisualMathEditor.insertEquals();
+                } else {
+                    VisualMathEditor.insertToken(' = ');
+                }
+                break;
             case 'angleToggle':
                 setAngleMode(calcState.angleMode === 'DEG' ? 'RAD' : 'DEG');
                 break;
@@ -3088,6 +3136,16 @@ function handleCalcButton(action, value) {
         case 'percent':
             calcState.expression += '%';
             break;
+        case 'var':
+            if (calcState.justCalculated) { calcState.expression = ''; calcState.justCalculated = false; }
+            calcState.expression += String(value || '');
+            break;
+        case 'eqChar':
+            if (calcState.justCalculated) { calcState.expression = ''; calcState.justCalculated = false; }
+            if (!calcState.expression.includes('=')) {
+                calcState.expression += ' = ';
+            }
+            break;
         case 'negate':
             toggleSign();
             break;
@@ -3122,9 +3180,9 @@ function handleCalcButton(action, value) {
         // Live preview
         try {
             if (calcState.expression.trim()) {
-                const preview = evalMathExpr(calcState.expression);
-                if (preview !== null && isFinite(preview)) {
-                    calcState.result = formatNumber(preview);
+                const previewText = tryEvaluateCalcPreview(calcState.expression);
+                if (previewText) {
+                    calcState.result = previewText;
                     updateCalcDisplay(false);
                     updateSolverOrGraph(calcState.expression);
                     return;
@@ -3250,7 +3308,7 @@ function wrapNegativeBaseIfNeeded() {
     if (/\(-[0-9.]+\)$/.test(expr)) return;
 
     // Check if expression ends with unary negative number or variable
-    const match = expr.match(/(^|[+*/(,]\s*)-\s*([0-9.]+(?:e[+-]?[0-9]+)?|[a-zA-Z_]+)$/);
+    const match = expr.match(/(^|[+*/(,]\s*)-\s*([0-9.]+(?:e[+-]?[0-9]+)?|[a-zA-Z_\u0370-\u03FF]+)$/);
     if (match) {
         const prefix = match[1] || '';
         const base = match[2];
@@ -3285,8 +3343,8 @@ function toggleSign() {
     }
 
     // If ends with (-number) -> unwrap to number
-    if (/\(-([0-9.]+(?:e[+-]?[0-9]+)?|[a-zA-Z_]+)\)$/.test(expr)) {
-        calcState.expression = expr.replace(/\(-([0-9.]+(?:e[+-]?[0-9]+)?|[a-zA-Z_]+)\)$/, '$1');
+    if (/\(-([0-9.]+(?:e[+-]?[0-9]+)?|[a-zA-Z_\u0370-\u03FF]+)\)$/.test(expr)) {
+        calcState.expression = expr.replace(/\(-([0-9.]+(?:e[+-]?[0-9]+)?|[a-zA-Z_\u0370-\u03FF]+)\)$/, '$1');
         return;
     }
 
@@ -3297,7 +3355,7 @@ function toggleSign() {
     }
 
     // If expression ends with unary negative: -number -> toggle to number
-    const negMatch = expr.match(/(^|[+*/(,]\s*)-\s*([0-9.]+(?:e[+-]?[0-9]+)?|[a-zA-Z_]+)$/);
+    const negMatch = expr.match(/(^|[+*/(,]\s*)-\s*([0-9.]+(?:e[+-]?[0-9]+)?|[a-zA-Z_\u0370-\u03FF]+)$/);
     if (negMatch) {
         const prefix = negMatch[1] || '';
         const base = negMatch[2];
@@ -3307,7 +3365,7 @@ function toggleSign() {
     }
 
     // If expression ends with a positive number/identifier:
-    const posMatch = expr.match(/(^|[+*/(,]\s*)([0-9.]+(?:e[+-]?[0-9]+)?|[a-zA-Z_]+)$/);
+    const posMatch = expr.match(/(^|[+*/(,]\s*)([0-9.]+(?:e[+-]?[0-9]+)?|[a-zA-Z_\u0370-\u03FF]+)$/);
     if (posMatch) {
         const prefix = posMatch[1] || '';
         const base = posMatch[2];
@@ -3322,25 +3380,6 @@ function toggleSign() {
 
 let lastCalcIsError = false;
 
-window.explainSolutionStep = function(stepIndex) {
-    if (!window.GuideBot || typeof GuideBot.explainStep !== 'function') return;
-    const step = lastSolvedSolutionData && Array.isArray(lastSolvedSolutionData.steps)
-        ? lastSolvedSolutionData.steps[stepIndex]
-        : null;
-    if (!step) return;
-    const exprCtx = (lastSolvedSolutionData && lastSolvedSolutionData.expression)
-        ? lastSolvedSolutionData.expression
-        : calcState.expression;
-    GuideBot.explainStep(step, exprCtx, getActiveLang());
-};
-
-window.explainActiveError = function(explicitMsg = '', explicitExpr = '') {
-    if (!window.GuideBot || typeof GuideBot.explainError !== 'function') return;
-    const msg = explicitMsg || calcState.result || '';
-    const expr = explicitExpr || calcState.expression || '';
-    GuideBot.explainError(msg, expr, getActiveLang());
-};
-
 /**
  * Update Calculator screen with dynamic font size, angle diagnostics, and error styling
  */
@@ -3348,7 +3387,6 @@ function updateCalcDisplay(isError = false) {
     lastCalcIsError = Boolean(isError);
     const resEl = document.getElementById('calcResult');
     const exprEl = document.getElementById('calcExpression');
-    const errExplainBtn = document.getElementById('calcErrorExplainBtn');
     const angleWarnEl = document.getElementById('calcAngleWarning');
     if (!resEl || !exprEl) return;
 
@@ -3356,7 +3394,6 @@ function updateCalcDisplay(isError = false) {
         exprEl.textContent = formatExprDisplay(calcState.expression) || '\u00A0';
     }
 
-    const guideEnabled = window.GuideBot && typeof GuideBot.isEnabled === 'function' && GuideBot.isEnabled();
     const lang = getActiveLang();
 
     if (angleWarnEl) {
@@ -3373,10 +3410,6 @@ function updateCalcDisplay(isError = false) {
             angleWarnEl.classList.add('hidden');
             angleWarnEl.innerHTML = '';
         }
-    }
-
-    if (errExplainBtn) {
-        errExplainBtn.classList.toggle('hidden', !(isError && guideEnabled));
     }
 
     const isEmpty = (window.VisualMathEditor && typeof VisualMathEditor.isEmpty === 'function')
@@ -4007,9 +4040,7 @@ function solveQuadratic() {
     } else {
         const real = clean(-b / (2 * a));
         const imag = clean(Math.sqrt(-D) / (2 * a));
-        const guideEnabled = window.GuideBot && typeof GuideBot.isEnabled === 'function' && GuideBot.isEnabled();
-        const quadExpr = `${a}x^2 + ${b}x + ${c} = 0`;
-        html += `<div class="flex items-center justify-between gap-2">${isEn ? 'D &lt; 0 → complex roots:' : 'D &lt; 0 → kompleks köklər:'}${guideEnabled ? ` <button type="button" class="socratic-explain-btn" onclick="explainActiveError('Negative discriminant', '${escHtml(quadExpr)}')">${isEn ? 'Explain (?)' : 'İzah et (?)'}</button>` : ''}</div>`;
+        html += `<div>${isEn ? 'D &lt; 0 → complex roots:' : 'D &lt; 0 → kompleks köklər:'}</div>`;
         html += `<span class="formula">x₁ = ${formatNumber(real)} + ${formatNumber(imag)}i</span>`;
         html += `<span class="formula">x₂ = ${formatNumber(real)} − ${formatNumber(imag)}i</span>`;
         addToHistory(histBadge, `${a}x²+${b}x+${c}=0`, `${formatNumber(real)}±${formatNumber(imag)}i`);

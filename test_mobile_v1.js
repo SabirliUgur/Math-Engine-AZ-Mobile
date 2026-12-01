@@ -77,7 +77,7 @@ it('Basic (Bəsit) keypad uses exact 6-row layout without Ans, with C, SVG backs
 });
 
 it('Scientific (f(x)) layer is a single grid with the same keypad height', () => {
-    const elmiMatch = html.match(/<div id="keypad-elmi"[\s\S]*?<\/div>\s*<\/div>\s*<\/div>\s*<\/section>/);
+    const elmiMatch = html.match(/<div id="keypad-elmi"[\s\S]*?<\/div>\s*<!-- 3\. abc/);
     assert.ok(elmiMatch, 'Scientific layer block should exist');
     const elmiHtml = elmiMatch[0];
 
@@ -250,30 +250,30 @@ it('Smooth page transitions and mobile safe-area rules exist in CSS & HTML', () 
 // -------------------------------------------------------------
 console.log('\n[5] Capacitor Config & Mobile v1.0.0 Metadata');
 
-it('package.json & capacitor.config.json match Mobile v1.7.7 Android specs', () => {
+it('package.json & capacitor.config.json match Mobile v1.7.8 Android specs', () => {
     const pkg = JSON.parse(fs.readFileSync(path.join(ROOT, 'package.json'), 'utf8'));
     const cap = JSON.parse(fs.readFileSync(path.join(ROOT, 'capacitor.config.json'), 'utf8'));
-    assert.strictEqual(pkg.version, '1.7.7');
+    assert.strictEqual(pkg.version, '1.7.8');
     assert.strictEqual(cap.appId, 'com.sabirliugur.mathengineaz');
     assert.strictEqual(cap.appName, 'Math EA');
     assert.strictEqual(cap.webDir, 'www');
     assert.ok(fs.existsSync(path.join(ROOT, 'scripts/build-www.js')), 'scripts/build-www.js must exist');
 });
 
-it('Version metadata across index.html, i18n.js, README.md, CHANGELOG.md reflects Mobile v1.7.7 & Update Checker targets Math-Engine-AZ-Mobile', () => {
+it('Version metadata across index.html, i18n.js, README.md, CHANGELOG.md reflects Mobile v1.7.8 & Update Checker targets Math-Engine-AZ-Mobile', () => {
     const readme = fs.readFileSync(path.join(ROOT, 'README.md'), 'utf8');
     const changelog = fs.readFileSync(path.join(ROOT, 'CHANGELOG.md'), 'utf8');
     const pkg = JSON.parse(fs.readFileSync(path.join(ROOT, 'package.json'), 'utf8'));
-    assert.ok(html.includes('Mobile v1.7.7'), 'index.html should show Mobile v1.7.1');
+    assert.ok(html.includes('Mobile v1.7.8'), 'index.html should show Mobile v1.7.1');
     assert.ok(html.includes('id="checkUpdateBtn"') && appJs.includes('checkAndroidReleaseUpdate'), 'GitHub Release checker must be present');
-    assert.ok(appJs.includes("const APP_MOBILE_VERSION = '1.7.7'"), 'APP_MOBILE_VERSION must be 1.7.7');
+    assert.ok(appJs.includes("const APP_MOBILE_VERSION = '1.7.8'"), 'APP_MOBILE_VERSION must be 1.7.8');
     assert.ok(appJs.includes('https://api.github.com/repos/SabirliUgur/Math-Engine-AZ-Mobile/releases/latest'), 'Update API must point to Math-Engine-AZ-Mobile');
     assert.ok(appJs.includes('https://github.com/SabirliUgur/Math-Engine-AZ-Mobile/releases'), 'Releases URL must point to Math-Engine-AZ-Mobile');
     assert.ok(!appJs.includes('repos/SabirliUgur/Math-Engine-AZ/releases'), 'Old web repo release endpoint must not be referenced');
     assert.strictEqual(pkg.repository.url, 'git+https://github.com/SabirliUgur/Math-Engine-AZ-Mobile.git');
     assert.ok(!html.includes('class="settings-info-title"') && !html.includes('class="settings-info-desc"'), 'Duplicate inner Sistem Məlumatı heading/subtitle must be removed');
-    assert.ok(I18n.TRANSLATIONS.az.appVersionVal.includes('Mobile v1.7.7'));
-    assert.ok(I18n.TRANSLATIONS.en.appVersionVal.includes('Mobile v1.7.7'));
+    assert.ok(I18n.TRANSLATIONS.az.appVersionVal.includes('Mobile v1.7.8'));
+    assert.ok(I18n.TRANSLATIONS.en.appVersionVal.includes('Mobile v1.7.8'));
     assert.ok(readme.includes('Mobile v1.7.1') && readme.includes('SabirliUgur/Math-Engine-AZ-Mobile'));
     assert.ok(changelog.includes('Mobile v1.7.1'));
 });
@@ -283,8 +283,8 @@ it('Capacitor android/ project is initialized with com.sabirliugur.mathengineaz 
     const strings = fs.readFileSync(path.join(ROOT, 'android/app/src/main/res/values/strings.xml'), 'utf8');
     const manifest = fs.readFileSync(path.join(ROOT, 'android/app/src/main/AndroidManifest.xml'), 'utf8');
     assert.ok(gradle.includes('applicationId "com.sabirliugur.mathengineaz"'));
-    assert.ok(gradle.includes('versionCode 15'));
-    assert.ok(gradle.includes('versionName "1.7.7"'));
+    assert.ok(gradle.includes('versionCode 16'));
+    assert.ok(gradle.includes('versionName "1.7.8"'));
     assert.ok(strings.includes('<string name="app_name">Math EA</string>'));
     assert.ok(manifest.includes('android:windowSoftInputMode="adjustResize"'));
     assert.ok(fs.existsSync(path.join(ROOT, 'android/app/src/main/assets/public/index.html')), 'Synced public/index.html must exist in Android assets');
@@ -1134,7 +1134,7 @@ it('GuideBot 2.0 detects angle mode mismatch (RAD vs DEG) and provides bilingual
     const errAz = GuideBot.buildSocraticErrorDiagnosis('Sıfıra bölmə yolverilməzdir', '5 / 0', 'az');
     const errEn = GuideBot.buildSocraticErrorDiagnosis('Division by zero is undefined', '5 / 0', 'en');
     assert.ok(errAz.body.includes('0') && errEn.body.includes('0'));
-    assert.ok(html.includes('id="calcErrorExplainBtn"') && html.includes('id="calcAngleWarning"') && appJs.includes('explainSolutionStep'), 'Socratic & Angle warning UI hooks must be wired');
+    assert.ok(!html.includes('id="calcErrorExplainBtn"') && html.includes('id="calcAngleWarning"') && !appJs.includes('explainSolutionStep') && !appJs.includes('explainActiveError'), 'Explain in Guide buttons must be removed while Angle warning UI hook remains');
 });
 
 // -----------------------------------------------------------------------------
@@ -1331,9 +1331,9 @@ it('Formula Hub contains b² superscript and Pythagorean Identity query isolates
     assert.ok(!pythMatches.formulas.some(f => f.id === 'alg_diff_squares'), 'Must not match Difference of Squares');
 });
 
-it('English up-to-date banner is localized as "You are using the latest version (Mobile v1.7.7)."', () => {
-    assert.strictEqual(I18n.TRANSLATIONS.en.updateLatest, 'You are using the latest version (Mobile v1.7.7).');
-    assert.ok(appJs.includes('You are using the latest version (Mobile v1.7.7).'), 'app.js must include v1.7.1 latest version string');
+it('English up-to-date banner is localized as "You are using the latest version (Mobile v1.7.8)."', () => {
+    assert.strictEqual(I18n.TRANSLATIONS.en.updateLatest, 'You are using the latest version (Mobile v1.7.8).');
+    assert.ok(appJs.includes('You are using the latest version (Mobile v1.7.8).'), 'app.js must include v1.7.1 latest version string');
 });
 
 // -------------------------------------------------------------
@@ -1495,6 +1495,185 @@ it('GuideBot evaluates 25×4 / 25x4 directly and displays expression in Explain 
 
     const stepCard = GuideBot.buildSocraticStepExplanation({ title: '1. Expression structure' }, '2*(3+4)', 'en');
     assert.ok(stepCard.title.includes('2 × (3+4)'), 'Explain step card title must include the expression');
+});
+
+// -------------------------------------------------------------
+// 19. Mobile v1.7.8: Symbolic Trig Identities, Explain Removal, abc 1-0 Strip & Adaptive Icons
+// -------------------------------------------------------------
+console.log('\n[19] Mobile v1.7.8: Symbolic Trig Identities, Explain Removal, abc 1-0 Strip & Adaptive Icons');
+
+it('MathCore & StepSolver simplify symbolic trig identities and variable expressions without UNKNOWN_IDENTIFIER error', () => {
+    const StepSolver = require(path.join(ROOT, 'js/step-solver.js'));
+    MathCore.setLanguage('az');
+
+    const pythA = StepSolver.solve('sin(a)^2 + cos(a)^2', 'DEG');
+    assert.strictEqual(pythA.error, undefined);
+    assert.strictEqual(pythA.finalResult, '1');
+    assert.ok(pythA.steps.some(s => s.rule && s.rule.includes('Əsas triqonometrik eynilik: sin²(a) + cos²(a) = 1')));
+
+    const pythAlpha = StepSolver.solve('cos(α)^2 + sin(α)^2', 'RAD');
+    assert.strictEqual(pythAlpha.error, undefined);
+    assert.strictEqual(pythAlpha.finalResult, '1');
+
+    const oneMinusSin = StepSolver.solve('1 - sin(θ)^2', 'DEG');
+    assert.strictEqual(oneMinusSin.error, undefined);
+    assert.strictEqual(oneMinusSin.finalResult, 'cos²(θ)');
+
+    const oneMinusCos = StepSolver.solve('1 - cos(β)^2', 'DEG');
+    assert.strictEqual(oneMinusCos.error, undefined);
+    assert.strictEqual(oneMinusCos.finalResult, 'sin²(β)');
+
+    const tanCot = StepSolver.solve('tan(a) * cot(a)', 'DEG');
+    assert.strictEqual(tanCot.error, undefined);
+    assert.strictEqual(tanCot.finalResult, '1');
+
+    // Multi-point constant identity probe
+    const probeTrig = StepSolver.solve('(sin(a) + cos(a))^2 + (sin(a) - cos(a))^2', 'DEG');
+    assert.strictEqual(probeTrig.error, undefined);
+    assert.strictEqual(probeTrig.finalResult, '2');
+
+    const probeAlg = StepSolver.solve('(a + b)^2 - a^2 - 2*a*b - b^2', 'DEG');
+    assert.strictEqual(probeAlg.error, undefined);
+    assert.strictEqual(probeAlg.finalResult, '0');
+
+    // Algebraic factoring & general symbolic expressions without errors
+    const polySum = StepSolver.solve('a + a', 'DEG');
+    assert.strictEqual(polySum.error, undefined);
+    assert.strictEqual(polySum.finalResult, '2a');
+
+    const diffSq = StepSolver.solve('a^2 - b^2', 'DEG');
+    assert.strictEqual(diffSq.error, undefined);
+    assert.strictEqual(diffSq.finalResult, '(a − b)(a + b)');
+
+    const generalSym = StepSolver.solve('sin(a) + cos(b)', 'DEG');
+    assert.strictEqual(generalSym.error, undefined);
+    assert.ok(generalSym.finalResult.includes('sin(a)') && generalSym.finalResult.includes('cos(b)'));
+});
+
+it('Removes Explain in Guide buttons and listeners from index.html, app.js, and step-solver.js', () => {
+    const stepSolverSrc = fs.readFileSync(path.join(ROOT, 'js/step-solver.js'), 'utf8');
+    assert.ok(!html.includes('calcErrorExplainBtn') && !html.includes('explainActiveError'));
+    assert.ok(!appJs.includes('Bələdçidə izah et') && !appJs.includes('Explain in Guide'));
+    assert.ok(!appJs.includes('explainActiveError') && !appJs.includes('explainSolutionStep'));
+    assert.ok(!stepSolverSrc.includes('explainActiveError') && !stepSolverSrc.includes('Bələdçidə izah et'));
+});
+
+it('Adds slim 1-0 digit row to abc·αβγ keypad inside fixed grid height', () => {
+    const abcMatch = html.match(/<div id="layer-abc"[\s\S]*?<\/div>/);
+    assert.ok(abcMatch, '#layer-abc must exist in index.html');
+    const abcBlock = abcMatch[0];
+    for (const d of ['1', '2', '3', '4', '5', '6', '7', '8', '9', '0']) {
+        assert.ok(abcBlock.includes(`data-action="num" data-value="${d}"`), `abc layer must include digit ${d}`);
+    }
+    assert.ok(css.includes('.calc-keypad-grid.is-abc') && css.includes('grid-template-rows: 31px repeat(4, minmax(0, 1fr))'));
+    assert.ok(css.includes('.calc-keypad-grid.is-abc .key-abc-num'));
+});
+
+it('Updates PWA and Android adaptive launcher icons and XML resources with #3B38D0 theme', () => {
+    const bgXml = fs.readFileSync(path.join(ROOT, 'android/app/src/main/res/values/ic_launcher_background.xml'), 'utf8');
+    const anydpi = fs.readFileSync(path.join(ROOT, 'android/app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml'), 'utf8');
+    const anydpiRound = fs.readFileSync(path.join(ROOT, 'android/app/src/main/res/mipmap-anydpi-v26/ic_launcher_round.xml'), 'utf8');
+    assert.ok(bgXml.includes('#3B38D0'), 'ic_launcher_background.xml must use #3B38D0');
+    assert.ok(anydpi.includes('@color/ic_launcher_background') && anydpi.includes('@mipmap/ic_launcher_foreground'));
+    assert.ok(anydpiRound.includes('@color/ic_launcher_background') && anydpiRound.includes('@mipmap/ic_launcher_foreground'));
+
+    const icon512 = fs.readFileSync(path.join(ROOT, 'icon-512.png'));
+    const icon192 = fs.readFileSync(path.join(ROOT, 'icon-192.png'));
+    assert.strictEqual(icon512.readUInt32BE(16), 512);
+    assert.strictEqual(icon192.readUInt32BE(16), 192);
+
+    const xxxFg = fs.readFileSync(path.join(ROOT, 'android/app/src/main/res/mipmap-xxxhdpi/ic_launcher_foreground.png'));
+    assert.strictEqual(xxxFg.readUInt32BE(16), 432);
+    assert.strictEqual(xxxFg.readUInt32BE(20), 432);
+});
+
+// -------------------------------------------------------------
+// 20. Mobile v1.7.9: Enter SVG Action Key, Inline abc '=', Equation & Function Solving
+// -------------------------------------------------------------
+console.log('\n[20] Mobile v1.7.9: Enter SVG Action Key, Inline abc "=", Equation & Function Solving');
+
+it('Replaces main execute "=" with Enter SVG icon across 123, f(x), and abc layers and adds inline "=" key to abc', () => {
+    const enterBtns = html.match(/<button[^>]*data-action="equals"[^>]*>[\s\S]*?<\/button>/g) || [];
+    assert.strictEqual(enterBtns.length, 3, 'All 3 keypad layers must have a data-action="equals" execute button');
+    enterBtns.forEach((btnHtml, idx) => {
+        assert.ok(btnHtml.includes('class="enter-svg"'), `Layer ${idx + 1} execute button must render Enter SVG icon`);
+        assert.ok(!btnHtml.includes('>=</button>'), `Layer ${idx + 1} execute button must not contain "=" text`);
+    });
+
+    const abcMatch = html.match(/<div id="layer-abc"[\s\S]*?<\/div>\s*<\/div>/);
+    assert.ok(abcMatch && abcMatch[0].includes('data-action="eqChar" data-value="="'), 'abc layer must include inline "=" button');
+    assert.ok(I18n.TRANSLATIONS.az.btnEnterKey && I18n.TRANSLATIONS.en.btnEnterKey, 'btnEnterKey must exist in AZ and EN');
+    assert.ok(I18n.TRANSLATIONS.az.btnEqCharKey && I18n.TRANSLATIONS.en.btnEqCharKey, 'btnEqCharKey must exist in AZ and EN');
+});
+
+it('VisualMathEditor supports inline "=", ←/→ navigation across "=", and atomic deletion', () => {
+    const ed = VisualMathEditor.create();
+    ed.insertToken('x + 7');
+    ed.insertEquals();
+    ed.insertToken('10');
+    assert.strictEqual(ed.serialize(), 'x + 7 = 10');
+
+    // Navigate left across '=' to LHS and append ' + 1'
+    assert.strictEqual(ed.navigateLeft(), true);
+    ed.insertToken(' + 1');
+    assert.strictEqual(ed.serialize(), 'x + 7 + 1 = 10');
+
+    // Navigate right across '=' back to RHS and delete RHS + '=' atomically
+    assert.strictEqual(ed.navigateRight(), true);
+    ed.deleteAtomic(); // deletes '0'
+    ed.deleteAtomic(); // deletes '1'
+    assert.strictEqual(ed.serialize(), 'x + 7 + 1 =');
+    ed.deleteAtomic(); // deletes '=' cleanly leaving LHS intact
+    assert.strictEqual(ed.serialize(), 'x + 7 + 1');
+});
+
+it('StepSolver solves 1-var equations, functions, 2-var linear equations with integer examples, and numeric equalities', () => {
+    const StepSolver = require(path.join(ROOT, 'js/step-solver.js'));
+    MathCore.setLanguage('az');
+
+    // 1. Single-variable equations
+    const eq1 = StepSolver.solve('x + 7 = 10', 'DEG');
+    assert.strictEqual(eq1.error, undefined);
+    assert.strictEqual(eq1.finalResult, 'x = 3');
+
+    const eq2 = StepSolver.solve('2x - 4 = 0', 'DEG');
+    assert.strictEqual(eq2.finalResult, 'x = 2');
+
+    const eqQuad = StepSolver.solve('x^2 - 5x + 6 = 0', 'DEG');
+    assert.strictEqual(eqQuad.finalResult, 'x₁ = 3, x₂ = 2');
+
+    // 2. Function definitions -> 2D graph mode + steps
+    const fn1 = StepSolver.solve('y = 2x', 'DEG');
+    assert.strictEqual(fn1.isFunction, true);
+    assert.strictEqual(fn1.hasVariable, true);
+    assert.strictEqual(fn1.plotExpression, '2x');
+
+    const fn2 = StepSolver.solve('y = x^2 - 4', 'DEG');
+    assert.strictEqual(fn2.isFunction, true);
+    assert.strictEqual(fn2.hasVariable, true);
+    assert.strictEqual(fn2.plotExpression, 'x^2 - 4');
+
+    const fn3 = StepSolver.solve('f(x) = sin(x)', 'RAD');
+    assert.strictEqual(fn3.isFunction, true);
+    assert.strictEqual(fn3.hasVariable, true);
+    assert.strictEqual(fn3.plotExpression, 'sin(x)');
+    assert.ok(fn3.steps.some(s => s.formula.includes('cos(x)')));
+
+    // 3. Multi-variable linear equation -> isolation + integer solution examples
+    const twoVar = StepSolver.solve('a + b = 7', 'DEG');
+    assert.strictEqual(twoVar.finalResult, 'a = 7 − b');
+    assert.ok(twoVar.steps.some(s => s.formula.includes('(7, 0)') && s.formula.includes('(6, 1)')), 'Must include integer solution pairs');
+
+    // 4. Numeric equality check
+    const numTrue = StepSolver.solve('5 + 2 = 7', 'DEG');
+    assert.strictEqual(numTrue.isNumericEquality, true);
+    assert.strictEqual(numTrue.isTrue, true);
+    assert.ok(numTrue.finalResult.includes('Doğrudur'));
+
+    const numFalse = StepSolver.solve('5 + 2 = 8', 'DEG');
+    assert.strictEqual(numFalse.isNumericEquality, true);
+    assert.strictEqual(numFalse.isTrue, false);
+    assert.ok(numFalse.finalResult.includes('Yanlışdır'));
 });
 
 console.log(`\n========================================`);

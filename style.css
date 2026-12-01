@@ -1141,6 +1141,20 @@ body.dark-theme .calc-key:active {
     font-size: 1.35rem;
 }
 
+.key-eq .enter-svg {
+    display: block;
+    pointer-events: none;
+    color: #FFFFFF;
+}
+
+.calc-keypad-grid.is-abc .key-eq-char {
+    font-family: var(--font-mono);
+    font-size: 1.1rem;
+    font-weight: 700;
+    padding: 0;
+    min-width: 0;
+}
+
 .calc-key.key-del {
     background: var(--btn-del-bg);
     color: var(--btn-del-text);
@@ -3145,6 +3159,42 @@ body.dark-theme .step-deck-nav-btn:active:not(:disabled) {
     vertical-align: middle;
 }
 
+.vmath-eq-node {
+    display: inline-flex;
+    align-items: center;
+    flex-wrap: wrap;
+    vertical-align: middle;
+}
+
+.vmath-eq-op {
+    font-family: 'JetBrains Mono', monospace;
+    color: var(--accent);
+    font-weight: 700;
+    padding: 0 0.15rem;
+}
+
+.vmath-slot.vmath-lhs,
+.vmath-slot.vmath-rhs {
+    border: none;
+    background: transparent;
+    padding: 0;
+    margin: 0;
+    min-width: 0.2rem;
+    font-size: 1em;
+}
+
+.vmath-slot.vmath-lhs.is-active-slot,
+.vmath-slot.vmath-rhs.is-active-slot {
+    border: none !important;
+    box-shadow: none !important;
+    background: transparent !important;
+}
+
+.vmath-slot.vmath-lhs:empty::before,
+.vmath-slot.vmath-rhs:empty::before {
+    content: '';
+}
+
 .vmath-frac {
     display: inline-flex;
     flex-direction: column;
@@ -4857,9 +4907,23 @@ body.dark-theme .unit-swap-btn:active {
 /* Layer stage: every layer replaces the previous one inside the same box */
 .calc-keypad-grid.is-abc {
     grid-template-columns: repeat(10, minmax(0, 1fr));
-    grid-template-rows: repeat(4, minmax(0, 1fr));
+    grid-template-rows: 31px repeat(4, minmax(0, 1fr));
     gap: 0.3rem;
     align-content: stretch;
+}
+
+.calc-keypad-grid.is-abc .calc-key {
+    touch-action: manipulation;
+}
+
+.calc-keypad-grid.is-abc .key-abc-num {
+    height: 31px;
+    min-height: 30px;
+    max-height: 32px;
+    font-size: 0.88rem;
+    padding: 0;
+    min-width: 0;
+    border-radius: 0.42rem;
 }
 
 .calc-keypad-grid .key-span-2 {

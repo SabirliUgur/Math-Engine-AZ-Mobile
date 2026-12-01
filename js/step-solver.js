@@ -185,17 +185,44 @@
 
         const raw = expr.trim();
 
-        // 0. Equation input (x² - 5x + 6 = 0, 2x + 5 = 13, a + b = 7) -> step-by-step equation solver
-        const eqParts = raw.match(/^([^=]+)=([^=]+)$/);
-        if (eqParts) {
-            const lhs = eqParts[1].trim();
-            const isFunctionDefinition = /^[a-zA-Z]\s*\(/.test(lhs) || /^[yY]$/.test(lhs);
-            if (!isFunctionDefinition) {
-                return solveEquation(raw, lang, angleMode);
+        // 0. Equation or Function input containing '='
+        if (raw.includes('=')) {
+            const eqSplit = raw.split('=');
+            if (eqSplit.length !== 2 || !eqSplit[0].trim() || !eqSplit[1].trim()) {
+                return {
+                    hasVariable: false,
+                    error: isEn
+                        ? 'Equation must have both left and right sides.'
+                        : 'Bərabərliyin həm sol, həm də sağ tərəfi daxil edilməlidir.'
+                };
+            }
+            const lhs = eqSplit[0].trim();
+            const rhs = eqSplit[1].trim();
+            const isFunctionCallLhs = /^[a-zA-Z_][a-zA-Z0-9_]*\s*\(\s*x\s*\)$/i.test(lhs);
+            const isYLhs = /^[yY]$/.test(lhs) && !/\by\b/i.test(rhs);
+            if (isFunctionCallLhs || isYLhs) {
+                return solveFunctionDefinition(raw, lhs, rhs, lang, angleMode);
+            }
+            return solveEquation(raw, lang, angleMode);
+        }
+
+        // 1. Symbolic trigonometric & algebraic expressions (a, b, c, x, y, z, α, β, θ, etc.)
+        if (MathCore && typeof MathCore.simplifySymbolic === 'function' && !raw.includes('=')) {
+            let sym;
+            try {
+                sym = MathCore.simplifySymbolic(raw, { angleMode, lang });
+            } catch (e) {
+                return {
+                    hasVariable: false,
+                    error: e.message
+                };
+            }
+            if (sym && sym.ok && sym.hasVariables) {
+                return buildSymbolicSolution(raw, sym, lang);
             }
         }
 
-        // 1. Check if expression has variable 'x' -> Plotter mode + symbolic polynomial steps
+        // 2. Check if expression has variable 'x' -> Plotter mode + symbolic polynomial steps
         if (hasVariableX(raw)) {
             return {
                 hasVariable: true,
@@ -1587,6 +1614,52 @@
     }
 
     /**
+     * Step-by-step handler for function definitions: y = 2x, y = x² - 4, f(x) = sin(x)
+     */
+    function solveFunctionDefinition(raw, lhs, rhs, lang, angleMode) {
+        const isEn = lang === 'en';
+        try {
+            if (MathCore && typeof MathCore.tokenize === 'function' && typeof MathCore.toRPN === 'function') {
+                MathCore.toRPN(MathCore.tokenize(rhs));
+            }
+        } catch (e) {
+            return { hasVariable: false, error: e.message };
+        }
+
+        const formattedDef = `${formatHumanMath(lhs)} = ${formatHumanMath(rhs)}`;
+        const steps = [
+            {
+                title: isEn ? '1. Function definition & 2D graph' : '1. Funksiya təyini və 2D qrafik',
+                formula: formattedDef,
+                explanation: isEn
+                    ? `${formatHumanMath(lhs)} defines y as a function of x; its curve is plotted on the 2D graph.`
+                    : `${formatHumanMath(lhs)} yazılışı x arqumentindən asılı funksiyanı ifadə edir və 2D qrafik müstəvisində çəkilir.`,
+                rule: isEn
+                    ? 'Rule: each input x maps to y = f(x) on the coordinate plane.'
+                    : 'Qayda: koordinat müstəvisində hər x arqumentinə uyğun y = f(x) nöqtəsi qurulur.'
+            }
+        ];
+
+        const extraSteps = solveSymbolicSteps(rhs, lang);
+        extraSteps.forEach((st, idx) => {
+            steps.push({
+                ...st,
+                title: st.title.replace(/^\d+\./, `${idx + 2}.`)
+            });
+        });
+
+        return {
+            empty: false,
+            isFunction: true,
+            hasVariable: true,
+            expression: raw,
+            plotExpression: rhs,
+            finalResult: formattedDef,
+            steps
+        };
+    }
+
+    /**
      * Step-by-step equation solver for "LHS = RHS" inputs.
      */
     function solveEquation(raw, lang, angleMode) {
@@ -1594,6 +1667,51 @@
         const parts = String(raw).split('=');
         const lhs = parts[0].trim();
         const rhs = parts.slice(1).join('=').trim();
+
+        // Check pure numeric equality first (e.g. "5 + 2 = 7", "5 + 2 = 8", "sin(30) = 0.5")
+        if (MathCore && typeof MathCore.evaluate === 'function') {
+            try {
+                const lhsVal = MathCore.evaluate(lhs, { angleMode, lang });
+                const rhsVal = MathCore.evaluate(rhs, { angleMode, lang });
+                if (typeof lhsVal === 'number' && Number.isFinite(lhsVal) && typeof rhsVal === 'number' && Number.isFinite(rhsVal)) {
+                    const isTrue = Math.abs(lhsVal - rhsVal) <= 1e-9 * Math.max(1, Math.abs(lhsVal), Math.abs(rhsVal));
+                    const steps = [
+                        {
+                            title: isEn ? '1. Evaluate the left-hand side' : '1. Sol tərəfi hesablayın',
+                            formula: `${formatHumanMath(lhs)} = ${lhsVal}`,
+                            explanation: isEn ? `Compute the numerical value of the left expression.` : `Sol tərəfdəki ifadənin ədədi qiymətini hesablayırıq.`
+                        },
+                        {
+                            title: isEn ? '2. Evaluate the right-hand side' : '2. Sağ tərəfi hesablayın',
+                            formula: `${formatHumanMath(rhs)} = ${rhsVal}`,
+                            explanation: isEn ? `Compute the numerical value of the right expression.` : `Sağ tərəfdəki ifadənin ədədi qiymətini hesablayırıq.`
+                        },
+                        {
+                            title: isEn ? '3. Verify the equality' : '3. Bərabərliyi yoxlayın',
+                            formula: `${lhsVal} ${isTrue ? '=' : '≠'} ${rhsVal}`,
+                            explanation: isTrue
+                                ? (isEn ? 'Both sides are equal, so the equality is true.' : 'Sol və sağ tərəf bərabər olduğu üçün bərabərlik doğrudur.')
+                                : (isEn ? 'The two sides are unequal, so the equality is false.' : 'Sol və sağ tərəf fərqli olduğu üçün bərabərlik yanlışdır.'),
+                            rule: isEn
+                                ? 'Rule: a numeric equality is true when both sides evaluate to the same number.'
+                                : 'Qayda: ədədi bərabərlik sol və sağ tərəfin qiymətləri eyni olduqda doğrudur.'
+                        }
+                    ];
+                    return {
+                        empty: false,
+                        isNumericEquality: true,
+                        isTrue,
+                        lhsVal,
+                        rhsVal,
+                        expression: raw,
+                        finalResult: isTrue
+                            ? (isEn ? `True (${lhsVal} = ${rhsVal})` : `Doğrudur (${lhsVal} = ${rhsVal})`)
+                            : (isEn ? `False (${lhsVal} ≠ ${rhsVal})` : `Yanlışdır (${lhsVal} ≠ ${rhsVal})`),
+                        steps
+                    };
+                }
+            } catch (e) {}
+        }
 
         let parsed;
         try {
@@ -1629,11 +1747,11 @@
                 title: isEn ? '2. Check the constant equality' : '2. Sabit bərabərliyi yoxlayın',
                 formula: `${formatHumanMath(normalized)} = 0`,
                 explanation: truth
-                    ? (isEn ? 'Both sides are identical, so the equation holds for every value.' : 'Hər iki tərəf eynidir, bərabərlik istənilən qiymətdə ödənilir.')
-                    : (isEn ? 'The two sides are not equal, so the equation has no solution.' : 'Tərəflər bərabər deyil, tənliyin həlli yoxdur.'),
-                rule: isEn ? 'Rule: a constant equation is either always true or always false.' : 'Qayda: sabit tənlik ya həmişə doğrudur, ya da həmişə yanlışdır.'
+                    ? (isEn ? 'Both sides are equal, so the equality is true.' : 'Hər iki tərəf eynidir, bərabərlik doğrudur.')
+                    : (isEn ? 'The two sides are not equal, so the equality is false.' : 'Tərəflər bərabər deyil, bərabərlik yanlışdır.'),
+                rule: isEn ? 'Rule: a constant equality is either always true or always false.' : 'Qayda: sabit bərabərlik ya həmişə doğrudur, ya da həmişə yanlışdır.'
             });
-            return { empty: false, expression: raw, finalResult: truth ? (isEn ? 'Identity' : 'Eynilik') : (isEn ? 'No solution' : 'Həlli yoxdur'), steps };
+            return { empty: false, expression: raw, finalResult: truth ? (isEn ? 'True' : 'Doğrudur') : (isEn ? 'False' : 'Yanlışdır'), steps };
         }
 
         if (vars.length >= 2) {
@@ -1658,9 +1776,52 @@
                     ? `Keep ${target} alone on the left and move the remaining terms (${restStr}) to the right.`
                     : `${target} dəyişənini solda tək saxlayırıq, qalan hədləri (${restStr}) sağ tərəfə keçiririk.`,
                 rule: isEn
-                    ? 'Rule: a two-variable equation has infinitely many solutions; one variable is expressed through the other.'
-                    : 'Qayda: iki dəyişənli tənliyin sonsuz sayda həlli var; bir dəyişən digəri ilə ifadə olunur.'
+                    ? 'Rule: a two-variable linear equation has infinitely many solutions; one variable is expressed through the other.'
+                    : 'Qayda: iki dəyişənli xətti tənliyin sonsuz sayda həlli var; bir dəyişən digəri ilə ifadə olunur.'
             });
+
+            // Integer solution examples for two-variable linear equations
+            if (vars.length === 2) {
+                const maxDeg = Math.max(...poly.map(t => Object.values(t.vars || {}).reduce((s, d) => s + d, 0)));
+                if (maxDeg === 1) {
+                    const v1 = vars[0];
+                    const v2 = vars[1];
+                    let c1 = 0, c2 = 0, c0 = 0;
+                    poly.forEach(t => {
+                        const val = t.coeff.d ? t.coeff.n / t.coeff.d : t.coeff.n;
+                        const keys = Object.keys(t.vars || {});
+                        if (keys.length === 0) c0 += val;
+                        else if (keys[0] === v1) c1 += val;
+                        else if (keys[0] === v2) c2 += val;
+                    });
+                    if (Math.abs(c1) > 1e-12) {
+                        const candidates = [0, 1, 2, 3, -1, 4, 5, -2, 6, 7, -3, 8, 9, 10, -4, -5];
+                        const pairs = [];
+                        for (const v2Val of candidates) {
+                            const v1Val = (-c0 - c2 * v2Val) / c1;
+                            if (Math.abs(v1Val - Math.round(v1Val)) < 1e-9) {
+                                pairs.push([Math.round(v1Val), v2Val]);
+                                if (pairs.length >= 4) break;
+                            }
+                        }
+                        if (pairs.length > 0) {
+                            steps.push({
+                                title: isEn ? '3. Integer solution examples' : '3. Tam ədədli həll nümunələri',
+                                formula: `(${v1}, ${v2}) = ${pairs.map(p => `(${p[0]}, ${p[1]})`).join(', ')}`,
+                                explanation: isEn
+                                    ? `Substitute sample integers for ${v2} to obtain integer pairs (${v1}, ${v2}).`
+                                    : `${v2} üçün tam qiymətlər verərək uyğun (${v1}, ${v2}) tam ədədli həll cütlərini alırıq.`,
+                                substeps: pairs.map(p => ({
+                                    formula: `${v2} = ${p[1]} → ${v1} = ${p[0]}`,
+                                    explanation: isEn
+                                        ? `Check: (${v1}, ${v2}) = (${p[0]}, ${p[1]}) satisfies the equation.`
+                                        : `Yoxlama: (${v1}, ${v2}) = (${p[0]}, ${p[1]}) cütü tənliyi ödəyir.`
+                                }))
+                            });
+                        }
+                    }
+                }
+            }
 
             return {
                 empty: false,
@@ -1784,6 +1945,108 @@
             empty: false,
             expression: raw,
             finalResult: isEn ? 'See factored form' : 'Vuruqlara ayrılmış formaya baxın',
+            steps
+        };
+    }
+
+    /**
+     * Build step-by-step solution object for symbolic trigonometric & algebraic expressions.
+     */
+    function buildSymbolicSolution(raw, sym, lang) {
+        const isEn = lang === 'en';
+        const steps = [];
+        let stepNum = 1;
+
+        if (Array.isArray(sym.appliedRules) && sym.appliedRules.length > 0) {
+            sym.appliedRules.forEach((ruleItem) => {
+                steps.push({
+                    title: isEn ? `${stepNum++}. Apply trigonometric identity` : `${stepNum++}. Triqonometrik eyniliyi tətbiq edin`,
+                    formula: ruleItem.formula,
+                    explanation: isEn
+                        ? `Simplify using the standard trigonometric identity for ${ruleItem.arg}.`
+                        : `${ruleItem.arg} dəyişəni üçün əsas triqonometrik eyniliyi tətbiq edirik.`,
+                    rule: isEn ? ruleItem.ruleEn : ruleItem.ruleAz
+                });
+            });
+        }
+
+        if (sym.isConstant) {
+            if (steps.length === 0 || sym.probedConstant) {
+                steps.push({
+                    title: isEn ? `${stepNum++}. Evaluate constant identity` : `${stepNum++}. Eynilik sabitinin təyini`,
+                    formula: `${formatHumanMath(raw)} = ${sym.finalResult}`,
+                    explanation: isEn
+                        ? 'The expression evaluates identically to the same constant across multiple distinct variable values.'
+                        : 'İfadə dəyişənlərin müxtəlif sınaq nöqtələrində eyni sabit ədədə bərabər çıxır.',
+                    rule: isEn
+                        ? 'Rule: an identity holds identically for every valid value of its variables.'
+                        : 'Qayda: eynilik dəyişənlərin bütün mümkün qiymətlərində eyni sabit nəticəni verir.'
+                });
+            }
+            steps.push({
+                title: isEn ? `${stepNum++}. Final Result` : `${stepNum++}. Yekun nəticə`,
+                formula: `= ${sym.finalResult}`,
+                explanation: isEn ? 'Identity simplified to a constant.' : 'Eynilik sabit ədədə sadələşdirildi.'
+            });
+            return {
+                empty: false,
+                hasVariable: false,
+                expression: raw,
+                finalResult: sym.finalResult,
+                steps
+            };
+        }
+
+        // Non-constant symbolic expression
+        const isPurePlotX = hasVariableX(raw) && Array.isArray(sym.variables) && sym.variables.length === 1 && sym.variables[0] === 'x';
+
+        if (sym.factorResult && sym.factorResult.ok) {
+            const factSteps = solveFactorization(raw, lang);
+            if (factSteps && Array.isArray(factSteps.steps) && factSteps.steps.length > 0) {
+                factSteps.steps.forEach((st, idx) => {
+                    steps.push({
+                        ...st,
+                        title: st.title.replace(/^\d+\./, `${stepNum + idx}.`)
+                    });
+                });
+                stepNum += factSteps.steps.length;
+            }
+        } else if (steps.length > 0) {
+            steps.push({
+                title: isEn ? `${stepNum++}. Simplified form` : `${stepNum++}. Sadələşdirilmiş ifadə`,
+                formula: `${formatHumanMath(raw)} = ${sym.finalResult}`,
+                explanation: isEn ? 'Expression simplified using symbolic identities.' : 'İfadə simvolik eyniliklərlə sadələşdirildi.'
+            });
+        } else {
+            steps.push({
+                title: isEn ? `${stepNum++}. Symbolic expression` : `${stepNum++}. Simvolik ifadə`,
+                formula: sym.finalResult,
+                explanation: isEn
+                    ? `Contains free variable(s): ${sym.variables.join(', ')}.`
+                    : `Dəyişən(lər) daxildir: ${sym.variables.join(', ')}.`,
+                rule: isEn
+                    ? 'Rule: unlike terms with different variables cannot be combined further.'
+                    : 'Qayda: müxtəlif dəyişənli və ya oxşar olmayan hədlər daha artıq islah olunmur.'
+            });
+        }
+
+        if (isPurePlotX) {
+            const extraSteps = solveSymbolicSteps(raw, lang);
+            extraSteps.forEach((st) => {
+                if (!steps.some(existing => existing.formula === st.formula)) {
+                    steps.push({
+                        ...st,
+                        title: st.title.replace(/^\d+\./, `${stepNum++}.`)
+                    });
+                }
+            });
+        }
+
+        return {
+            empty: false,
+            hasVariable: isPurePlotX,
+            expression: raw,
+            finalResult: sym.finalResult,
             steps
         };
     }

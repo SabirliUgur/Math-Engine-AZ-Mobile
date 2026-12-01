@@ -68,6 +68,12 @@
          * Rebuild linear order of slots for arrow navigation
          */
         function getLinearSlots(slot = rootSlot, list = []) {
+            if (slot.id === 'root' && slot.items.length === 1 && slot.items[0] && slot.items[0].type === 'eq') {
+                const eqNode = slot.items[0];
+                if (eqNode.lhs) getLinearSlots(eqNode.lhs, list);
+                if (eqNode.rhs) getLinearSlots(eqNode.rhs, list);
+                return list;
+            }
             list.push(slot.id);
             for (const item of slot.items) {
                 if (typeof item === 'object' && item !== null) {
@@ -87,6 +93,9 @@
                         if (item.radicand) getLinearSlots(item.radicand, list);
                     } else if (item.type === 'box') {
                         if (item.inner) getLinearSlots(item.inner, list);
+                    } else if (item.type === 'eq') {
+                        if (item.lhs) getLinearSlots(item.lhs, list);
+                        if (item.rhs) getLinearSlots(item.rhs, list);
                     }
                 }
             }
@@ -252,7 +261,7 @@
             // If slot ends with a simple integer or variable, migrate it to numerator
             const last = slot.items[slot.items.length - 1];
             if (typeof last === 'string') {
-                const match = last.match(/([0-9.]+|[a-zA-Z_]+)$/);
+                const match = last.match(/([0-9.]+|[a-zA-Z_\u0370-\u03FF]+)$/);
                 if (match) {
                     const extracted = match[1];
                     slot.items[slot.items.length - 1] = last.slice(0, -extracted.length);
@@ -333,7 +342,7 @@
             // Auto-wrap negative base in parentheses if needed: e.g. -3 -> (-3)
             const last = slot.items[slot.items.length - 1];
             if (typeof last === 'string') {
-                const negMatch = last.match(/(^|[+*/(,]\s*)-\s*([0-9.]+(?:e[+-]?[0-9]+)?|[a-zA-Z_]+)$/);
+                const negMatch = last.match(/(^|[+*/(,]\s*)-\s*([0-9.]+(?:e[+-]?[0-9]+)?|[a-zA-Z_\u0370-\u03FF]+)$/);
                 if (negMatch && !/\(-[0-9.]+\)$/.test(last)) {
                     const prefix = negMatch[1] || '';
                     const base = negMatch[2];
@@ -445,6 +454,47 @@
 
             slot.items.push(node);
             activeSlotId = innerSlot.id;
+            render();
+            notifyChange();
+            return node;
+        }
+
+        /**
+         * Insert inline equation '=' separator splitting root expression into editable LHS and RHS slots.
+         */
+        function insertEquals() {
+            const existingEq = rootSlot.items.find(
+                item => typeof item === 'object' && item !== null && item.type === 'eq'
+            );
+            if (existingEq) {
+                activeSlotId = existingEq.rhs.id;
+                render();
+                return existingEq;
+            }
+
+            const eqId = nextId('eq');
+            const lhsSlot = createSlot(`${eqId}_lhs`, eqId, 'lhs');
+            const rhsSlot = createSlot(`${eqId}_rhs`, eqId, 'rhs');
+            slotsMap[lhsSlot.id] = lhsSlot;
+            slotsMap[rhsSlot.id] = rhsSlot;
+
+            lhsSlot.items = rootSlot.items.slice();
+            lhsSlot.items.forEach(item => {
+                if (typeof item === 'object' && item !== null) {
+                    item.parentSlotId = lhsSlot.id;
+                }
+            });
+
+            const node = {
+                type: 'eq',
+                id: eqId,
+                parentSlotId: 'root',
+                lhs: lhsSlot,
+                rhs: rhsSlot
+            };
+
+            rootSlot.items = [node];
+            activeSlotId = rhsSlot.id;
             render();
             notifyChange();
             return node;
@@ -592,8 +642,8 @@
                         return true;
                     }
 
-                    // Check for space-padded binary operator e.g. " + "
-                    if (/\s[+\-*/]\s$/.test(last)) {
+                    // Check for space-padded binary operator e.g. " + " or " = "
+                    if (/\s[+\-*/=]\s$/.test(last)) {
                         const newStr = last.slice(0, -3);
                         if (newStr.length === 0) {
                             slot.items.pop();
@@ -650,6 +700,22 @@
                     const node = parentContainer.items[nodeIdx];
                     const childSlots = getChildSlotsOfNode(node);
 
+                    if (node.type === 'eq') {
+                        const keptSlot = (slot.id === node.rhs.id) ? node.lhs : node.rhs;
+                        const restoredItems = (keptSlot && Array.isArray(keptSlot.items)) ? keptSlot.items.slice() : [];
+                        restoredItems.forEach(it => {
+                            if (typeof it === 'object' && it !== null) {
+                                it.parentSlotId = parentContainer.id;
+                            }
+                        });
+                        parentContainer.items.splice(nodeIdx, 1, ...restoredItems);
+                        removeSlotsFromMap(childSlots);
+                        activeSlotId = parentContainer.id;
+                        render();
+                        notifyChange();
+                        return true;
+                    }
+
                     // Remove node from parent container items
                     parentContainer.items.splice(nodeIdx, 1);
                     removeSlotsFromMap(childSlots);
@@ -675,6 +741,8 @@
             if (node.deg) res.push(node.deg);
             if (node.radicand) res.push(node.radicand);
             if (node.inner) res.push(node.inner);
+            if (node.lhs) res.push(node.lhs);
+            if (node.rhs) res.push(node.rhs);
             return res;
         }
 
@@ -723,12 +791,12 @@
             const lastIdx = slot.items.length - 1;
             const last = slot.items[lastIdx];
             if (typeof last === 'string') {
-                if (/\(-([0-9.]+(?:e[+-]?[0-9]+)?|[a-zA-Z_]+)\)$/.test(last)) {
-                    slot.items[lastIdx] = last.replace(/\(-([0-9.]+(?:e[+-]?[0-9]+)?|[a-zA-Z_]+)\)$/, '$1');
-                } else if (/(^|[+*/(,]\s*)-\s*([0-9.]+(?:e[+-]?[0-9]+)?|[a-zA-Z_]+)$/.test(last)) {
-                    slot.items[lastIdx] = last.replace(/(^|[+*/(,]\s*)-\s*([0-9.]+(?:e[+-]?[0-9]+)?|[a-zA-Z_]+)$/, '$1$2');
-                } else if (/(^|[+*/(,]\s*)([0-9.]+(?:e[+-]?[0-9]+)?|[a-zA-Z_]+)$/.test(last)) {
-                    slot.items[lastIdx] = last.replace(/(^|[+*/(,]\s*)([0-9.]+(?:e[+-]?[0-9]+)?|[a-zA-Z_]+)$/, '$1(-$2)');
+                if (/\(-([0-9.]+(?:e[+-]?[0-9]+)?|[a-zA-Z_\u0370-\u03FF]+)\)$/.test(last)) {
+                    slot.items[lastIdx] = last.replace(/\(-([0-9.]+(?:e[+-]?[0-9]+)?|[a-zA-Z_\u0370-\u03FF]+)\)$/, '$1');
+                } else if (/(^|[+*/(,]\s*)-\s*([0-9.]+(?:e[+-]?[0-9]+)?|[a-zA-Z_\u0370-\u03FF]+)$/.test(last)) {
+                    slot.items[lastIdx] = last.replace(/(^|[+*/(,]\s*)-\s*([0-9.]+(?:e[+-]?[0-9]+)?|[a-zA-Z_\u0370-\u03FF]+)$/, '$1$2');
+                } else if (/(^|[+*/(,]\s*)([0-9.]+(?:e[+-]?[0-9]+)?|[a-zA-Z_\u0370-\u03FF]+)$/.test(last)) {
+                    slot.items[lastIdx] = last.replace(/(^|[+*/(,]\s*)([0-9.]+(?:e[+-]?[0-9]+)?|[a-zA-Z_\u0370-\u03FF]+)$/, '$1(-$2)');
                 } else if (last.endsWith('(-')) {
                     slot.items[lastIdx] = last.slice(0, -2);
                     if (!slot.items[lastIdx]) slot.items.pop();
@@ -748,6 +816,20 @@
         function insertParsed(str) {
             if (!str) return;
             const text = String(str).trim();
+            if (text.includes('=') && rootSlot.items.length === 0) {
+                const eqIdx = text.indexOf('=');
+                const lhsText = text.slice(0, eqIdx).trim();
+                const rhsText = text.slice(eqIdx + 1).trim();
+                if (lhsText) rootSlot.items.push(lhsText);
+                const eqNode = insertEquals();
+                if (rhsText) {
+                    eqNode.rhs.items.push(rhsText);
+                }
+                activeSlotId = eqNode.rhs.id;
+                render();
+                notifyChange();
+                return;
+            }
             // Check mixed fraction format: "5 1/2"
             const mixedMatch = text.match(/^(\d+)\s+(\d+)\s*\/\s*(\d+)$/);
             if (mixedMatch) {
@@ -828,6 +910,10 @@
                     } else if (item.type === 'box') {
                         const boxStr = serializeSlot(item.inner).trim();
                         if (boxStr) out += `(${boxStr})`;
+                    } else if (item.type === 'eq') {
+                        const lStr = serializeSlot(item.lhs).trim();
+                        const rStr = serializeSlot(item.rhs).trim();
+                        out += `${lStr} = ${rStr}`;
                     }
                 }
             }
@@ -906,6 +992,12 @@
                                 ${renderSlotHtml(item.inner)}
                             </span>
                         `;
+                    } else if (item.type === 'eq') {
+                        innerHtml += `
+                            <span class="vmath-eq-node" data-node-id="${item.id}">
+                                ${renderSlotHtml(item.lhs)}<span class="vmath-eq-op"> = </span>${renderSlotHtml(item.rhs)}
+                            </span>
+                        `;
                     }
                 }
             }
@@ -954,6 +1046,7 @@
             insertRadical,
             insertNthRoot,
             insertParamBox,
+            insertEquals,
             loadTemplate,
             deleteAtomic,
             navigateLeft,

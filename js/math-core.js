@@ -175,12 +175,14 @@
         };
     }
 
-    // Supported Constants and Functions
+    // Supported Constants, Greek Variables, and Functions
     const CONSTANTS = {
         'pi': Math.PI,
         'π': Math.PI,
         'e': Math.E
     };
+
+    const GREEK_VARIABLES = ['α', 'β', 'γ', 'θ', 'Δ', 'λ', 'φ', 'ω'];
 
     const FUNCTIONS = [
         'sin', 'cos', 'tan', 'cot',
@@ -236,6 +238,43 @@
         '!': { prec: 6, assoc: 'L', arity: 1 }  // Factorial postfix
     };
 
+    function normalizeTrigPowersInStr(str) {
+        if (!str || !/\^\s*\d+\s*\(/.test(str)) return str;
+        const fnRe = /\b(sin|cos|tan|cot)\s*\^\s*(\d+)\s*\(/gi;
+        let out = '';
+        let idx = 0;
+        let match;
+        while ((match = fnRe.exec(str)) !== null) {
+            out += str.slice(idx, match.index);
+            const fnName = match[1];
+            const exp = match[2];
+            const openPos = fnRe.lastIndex - 1;
+            let depth = 0;
+            let endPos = -1;
+            for (let k = openPos; k < str.length; k++) {
+                if (str[k] === '(') depth++;
+                else if (str[k] === ')') {
+                    depth--;
+                    if (depth === 0) {
+                        endPos = k;
+                        break;
+                    }
+                }
+            }
+            if (endPos === -1) {
+                out += str.slice(match.index);
+                idx = str.length;
+                break;
+            }
+            const inner = str.slice(openPos + 1, endPos);
+            out += `(${fnName}(${normalizeTrigPowersInStr(inner)}))^${exp}`;
+            idx = endPos + 1;
+            fnRe.lastIndex = idx;
+        }
+        out += str.slice(idx);
+        return out;
+    }
+
     /**
      * Tokenize raw mathematical expression with normalization and implicit multiplication
      */
@@ -244,13 +283,20 @@
             throw new Error(ERRORS.EMPTY_EXPRESSION);
         }
 
-        // Normalize special characters
+        // Normalize special characters & Unicode superscripts
         let str = rawExpr
             .replace(/[×·⋅]/g, '*')
             .replace(/÷/g, '/')
             .replace(/[−–]/g, '-')
             .replace(/π/g, 'pi')
+            .replace(/\u2070|\u00b9|\u00b2|\u00b3|\u2074|\u2075|\u2076|\u2077|\u2078|\u2079/g, ch => {
+                const map = { '⁰': '0', '¹': '1', '²': '2', '³': '3', '⁴': '4', '⁵': '5', '⁶': '6', '⁷': '7', '⁸': '8', '⁹': '9' };
+                return `^${map[ch]}`;
+            })
+            .replace(/\^([0-9]+)(?:\^([0-9]+))+/g, (m) => '^' + m.replace(/\^/g, ''))
             .trim();
+
+        str = normalizeTrigPowersInStr(str);
 
         // Normalize 'x' / 'X' used as multiplication operator between numeric operands (e.g. 25x4, 25 x 4, 2(3+4)x5)
         // while preserving algebraic variable 'x' (e.g. 2x + 3, 2x(x+1), x^2)
@@ -281,7 +327,7 @@
         let prevRadicalStr;
         do {
             prevRadicalStr = str;
-            str = str.replace(/√\s*([0-9.]+(?:e[+-]?[0-9]+)?|[a-zA-Z_]+)/g, 'sqrt($1)');
+            str = str.replace(/√\s*([0-9.]+(?:e[+-]?[0-9]+)?|[a-zA-Z_]+|[αβγθΔλφω])/g, 'sqrt($1)');
         } while (str !== prevRadicalStr);
 
         if (!str) throw new Error(ERRORS.EMPTY_EXPRESSION);
@@ -390,6 +436,13 @@
             // Comma
             if (ch === ',') {
                 rawTokens.push({ type: TOKEN_TYPES.COMMA, value: ',' });
+                i++;
+                continue;
+            }
+
+            // Greek variables (α, β, γ, θ, Δ, λ, φ, ω)
+            if (GREEK_VARIABLES.includes(ch)) {
+                rawTokens.push({ type: TOKEN_TYPES.IDENTIFIER, value: ch });
                 i++;
                 continue;
             }
@@ -594,6 +647,14 @@
                     const val = Number(context[id]);
                     if (isNaN(val)) throw new Error(ERRORS.INVALID_SYNTAX);
                     stack.push(val);
+                } else if (id.length > 1 && /^[a-z]+$/.test(id) && id.split('').every(ch => context[ch] !== undefined)) {
+                    let prod = 1;
+                    for (const ch of id) {
+                        const val = Number(context[ch]);
+                        if (isNaN(val)) throw new Error(ERRORS.INVALID_SYNTAX);
+                        prod *= val;
+                    }
+                    stack.push(prod);
                 } else {
                     throw new Error(ERRORS.UNKNOWN_IDENTIFIER + id);
                 }
@@ -813,20 +874,34 @@
                     stack.push({ type: 'var', name: tok.value });
                 }
             } else if (tok.type === TOKEN_TYPES.UNARY_OP) {
+                if (stack.length < 1) throw new Error(ERRORS.MISSING_OPERAND);
                 const arg = stack.pop();
-                stack.push({ type: 'neg', arg });
+                stack.push(tok.value === 'pos' ? arg : { type: 'neg', arg });
             } else if (tok.type === TOKEN_TYPES.POSTFIX_OP) {
+                if (stack.length < 1) throw new Error(ERRORS.MISSING_OPERAND);
                 const arg = stack.pop();
                 stack.push({ type: 'postfix', op: tok.value, arg });
             } else if (tok.type === TOKEN_TYPES.OPERATOR) {
+                if (stack.length < 2) throw new Error(ERRORS.MISSING_OPERAND);
                 const b = stack.pop();
                 const a = stack.pop();
                 stack.push({ type: 'bin', op: tok.value, left: a, right: b });
             } else if (tok.type === TOKEN_TYPES.FUNCTION) {
-                const arg = stack.pop();
-                stack.push({ type: 'func', name: tok.value, arg });
+                if (tok.value === 'nthroot') {
+                    if (stack.length < 2) throw new Error(ERRORS.MISSING_OPERAND);
+                    const deg = stack.pop();
+                    const arg = stack.pop();
+                    stack.push({ type: 'func', name: tok.value, arg, deg });
+                } else {
+                    if (stack.length < 1) throw new Error(ERRORS.MISSING_OPERAND);
+                    const arg = stack.pop();
+                    stack.push({ type: 'func', name: tok.value, arg });
+                }
+            } else {
+                throw new Error(ERRORS.INVALID_SYNTAX);
             }
         }
+        if (stack.length !== 1) throw new Error(ERRORS.INVALID_SYNTAX);
         return stack[0];
     }
 
@@ -2372,7 +2447,7 @@
             const lhs = parts[0].trim();
             const rhs = parts[1].trim();
             if (!lhs || !rhs) throw new Error(ERRORS.INVALID_SYNTAX);
-            if (/^[a-zA-Z]\s*\(\s*[a-zA-Z]\s*\)$/.test(lhs)) {
+            if (/^[a-zA-Z]\s*\(\s*[a-zA-ZαβγθΔλφω]\s*\)$/.test(lhs)) {
                 s = rhs;
             } else if (/^(?:0|0\.0+)$/.test(rhs)) {
                 s = lhs;
@@ -2415,6 +2490,17 @@
                     i += 4;
                     continue;
                 }
+                // Reject non-polynomial math functions so "sin(x)" is never split into variables s*i*n*x
+                const fnMatch = s.slice(i).match(/^(asin|acos|atan|sin|cos|tan|cot|log10|log|ln|exp|abs|cbrt|nthroot)\s*\(/i);
+                if (fnMatch) {
+                    throw new Error(ERRORS.INVALID_SYNTAX);
+                }
+                tokens.push({ type: 'VAR', name: ch });
+                i++;
+                continue;
+            }
+
+            if (GREEK_VARIABLES.includes(ch)) {
                 tokens.push({ type: 'VAR', name: ch });
                 i++;
                 continue;
@@ -2863,7 +2949,7 @@
 
         // Check binomial identities first when signs allow clean presentation (e.g. 9 - x² vs -x² + 9)
         if (poly.length === 2) {
-            const wrapPowBase = s => (/^[a-zA-Z0-9]+$/.test(s) ? s : `(${s})`);
+            const wrapPowBase = s => (/^[a-zA-Z0-9αβγθΔλφω]+$/.test(s) ? s : `(${s})`);
             const sq = checkRationalDiffSquares(poly[0], poly[1]);
             if (sq) {
                 const beforeStr = `${monoFormat(sq.pos)} − ${monoFormat({ coeff: ratAbs(sq.neg.coeff), vars: sq.neg.vars })}`;
@@ -3955,13 +4041,493 @@
         return out;
     }
 
-    const GREEK_VARIABLES = ['α', 'β', 'γ', 'θ', 'Δ', 'λ', 'φ', 'ω'];
-
     function escapeHtmlText(value) {
         return String(value)
             .replace(/&/g, '&amp;')
             .replace(/</g, '&lt;')
             .replace(/>/g, '&gt;');
+    }
+
+    function astEquals(a, b) {
+        if (!a || !b || a.type !== b.type) return false;
+        switch (a.type) {
+            case 'num':
+                return Math.abs(a.value - b.value) < 1e-12;
+            case 'const':
+            case 'var':
+                return a.name === b.name;
+            case 'neg':
+                return astEquals(a.arg, b.arg);
+            case 'postfix':
+                return a.op === b.op && astEquals(a.arg, b.arg);
+            case 'func':
+                return a.name === b.name && astEquals(a.arg, b.arg) && (!a.deg || astEquals(a.deg, b.deg));
+            case 'bin':
+                if (a.op !== b.op) return false;
+                if (astEquals(a.left, b.left) && astEquals(a.right, b.right)) return true;
+                if (a.op === '+' || a.op === '*') {
+                    return astEquals(a.left, b.right) && astEquals(a.right, b.left);
+                }
+                return false;
+            default:
+                return false;
+        }
+    }
+
+    function formatAstSymbolic(node, parentPrec = 0) {
+        if (!node) return '';
+        if (node.type === 'num') {
+            const v = cleanPrecision(node.value);
+            return v < 0 ? `−${Math.abs(v)}` : String(v);
+        }
+        if (node.type === 'const') {
+            return node.name === 'pi' ? 'π' : node.name;
+        }
+        if (node.type === 'var') {
+            return node.name;
+        }
+        if (node.type === 'neg') {
+            const inner = formatAstSymbolic(node.arg, 4);
+            const wrapped = node.arg && node.arg.type === 'bin' ? `(${inner})` : inner;
+            return `−${wrapped}`;
+        }
+        if (node.type === 'postfix') {
+            return `${formatAstSymbolic(node.arg, 6)}${node.op}`;
+        }
+        if (node.type === 'func') {
+            if (node.name === 'nthroot' && node.deg) {
+                const d = formatAstSymbolic(node.deg, 0);
+                const r = formatAstSymbolic(node.arg, 0);
+                const rDisp = (node.arg.type === 'num' || node.arg.type === 'var' || node.arg.type === 'const') ? r : `(${r})`;
+                return `${toSuperscriptNum(d)}√${rDisp}`;
+            }
+            if (node.name === 'sqrt') {
+                const r = formatAstSymbolic(node.arg, 0);
+                const rDisp = (node.arg.type === 'num' || node.arg.type === 'var' || node.arg.type === 'const') ? r : `(${r})`;
+                return `√${rDisp}`;
+            }
+            if (node.name === 'abs') {
+                return `|${formatAstSymbolic(node.arg, 0)}|`;
+            }
+            return `${node.name}(${formatAstSymbolic(node.arg, 0)})`;
+        }
+        if (node.type === 'bin') {
+            if (node.op === '^' && node.right && node.right.type === 'num' && Number.isInteger(node.right.value) && node.right.value >= 2 && node.right.value <= 9) {
+                const sup = toSuperscriptNum(node.right.value);
+                if (node.left && node.left.type === 'func' && ['sin', 'cos', 'tan', 'cot'].includes(node.left.name)) {
+                    return `${node.left.name}${sup}(${formatAstSymbolic(node.left.arg, 0)})`;
+                }
+                if (node.left && (node.left.type === 'var' || node.left.type === 'const' || node.left.type === 'num')) {
+                    return `${formatAstSymbolic(node.left, 5)}${sup}`;
+                }
+            }
+            const def = OPERATORS[node.op] || { prec: 1, assoc: 'L' };
+            const myPrec = def.prec;
+            const leftStr = formatAstSymbolic(node.left, myPrec);
+            const rightStr = formatAstSymbolic(node.right, myPrec + (def.assoc === 'L' ? 1 : 0));
+            let res;
+            if (node.op === '*') {
+                if (node.left.type === 'num' && (node.right.type === 'var' || node.right.type === 'const')) {
+                    res = `${leftStr}${rightStr}`;
+                } else {
+                    res = `${leftStr} · ${rightStr}`;
+                }
+            } else if (node.op === '-') {
+                res = `${leftStr} − ${rightStr}`;
+            } else if (node.op === '^') {
+                res = `${leftStr}^${rightStr}`;
+            } else {
+                res = `${leftStr} ${node.op} ${rightStr}`;
+            }
+            return myPrec < parentPrec ? `(${res})` : res;
+        }
+        return '';
+    }
+
+    function extractTrigSquare(node) {
+        if (!node) return null;
+        if (node.type === 'bin' && node.op === '^' && node.right && node.right.type === 'num' && Math.abs(node.right.value - 2) < 1e-12) {
+            if (node.left && node.left.type === 'func' && (node.left.name === 'sin' || node.left.name === 'cos')) {
+                return { fn: node.left.name, arg: node.left.arg };
+            }
+        }
+        if (node.type === 'bin' && node.op === '*' && node.left && node.right && node.left.type === 'func' && node.right.type === 'func') {
+            if ((node.left.name === 'sin' || node.left.name === 'cos') && node.left.name === node.right.name && astEquals(node.left.arg, node.right.arg)) {
+                return { fn: node.left.name, arg: node.left.arg };
+            }
+        }
+        return null;
+    }
+
+    function flattenAddTerms(node, sign = 1, out = []) {
+        if (!node) return out;
+        if (node.type === 'neg') {
+            return flattenAddTerms(node.arg, -sign, out);
+        }
+        if (node.type === 'bin' && node.op === '+') {
+            flattenAddTerms(node.left, sign, out);
+            flattenAddTerms(node.right, sign, out);
+            return out;
+        }
+        if (node.type === 'bin' && node.op === '-') {
+            flattenAddTerms(node.left, sign, out);
+            flattenAddTerms(node.right, -sign, out);
+            return out;
+        }
+        if (node.type === 'num' && node.value < 0) {
+            out.push({ sign: -sign, node: { type: 'num', value: -node.value } });
+            return out;
+        }
+        out.push({ sign, node });
+        return out;
+    }
+
+    function rebuildAddTerms(terms) {
+        if (!terms || terms.length === 0) return { type: 'num', value: 0 };
+        let acc = terms[0].sign < 0 ? { type: 'neg', arg: terms[0].node } : terms[0].node;
+        for (let i = 1; i < terms.length; i++) {
+            const t = terms[i];
+            if (t.sign < 0) {
+                acc = { type: 'bin', op: '-', left: acc, right: t.node };
+            } else {
+                acc = { type: 'bin', op: '+', left: acc, right: t.node };
+            }
+        }
+        return simplifyAST(acc);
+    }
+
+    function flattenMulFactors(node, out = []) {
+        if (!node) return out;
+        if (node.type === 'bin' && node.op === '*') {
+            flattenMulFactors(node.left, out);
+            flattenMulFactors(node.right, out);
+            return out;
+        }
+        out.push(node);
+        return out;
+    }
+
+    function rebuildMulFactors(factors) {
+        if (!factors || factors.length === 0) return { type: 'num', value: 1 };
+        let acc = factors[0];
+        for (let i = 1; i < factors.length; i++) {
+            acc = { type: 'bin', op: '*', left: acc, right: factors[i] };
+        }
+        return simplifyAST(acc);
+    }
+
+    function applySymbolicIdentities(ast, appliedRules = []) {
+        if (!ast) return ast;
+
+        // First simplify children recursively
+        let cur = ast;
+        if (cur.type === 'neg') {
+            cur = { type: 'neg', arg: applySymbolicIdentities(cur.arg, appliedRules) };
+        } else if (cur.type === 'func') {
+            cur = { type: 'func', name: cur.name, arg: applySymbolicIdentities(cur.arg, appliedRules), deg: cur.deg ? applySymbolicIdentities(cur.deg, appliedRules) : undefined };
+        } else if (cur.type === 'bin') {
+            cur = {
+                type: 'bin',
+                op: cur.op,
+                left: applySymbolicIdentities(cur.left, appliedRules),
+                right: applySymbolicIdentities(cur.right, appliedRules)
+            };
+        }
+        cur = simplifyAST(cur);
+
+        // Multiplicative identity rules: tan(u) * cot(u) = 1
+        if (cur.type === 'bin' && cur.op === '*') {
+            const factors = flattenMulFactors(cur);
+            let changed = true;
+            while (changed) {
+                changed = false;
+                for (let i = 0; i < factors.length && !changed; i++) {
+                    for (let j = i + 1; j < factors.length && !changed; j++) {
+                        const fi = factors[i];
+                        const fj = factors[j];
+                        if (fi.type === 'func' && fj.type === 'func' &&
+                            ((fi.name === 'tan' && fj.name === 'cot') || (fi.name === 'cot' && fj.name === 'tan')) &&
+                            astEquals(fi.arg, fj.arg)) {
+                            const uDisp = formatAstSymbolic(fi.arg, 0);
+                            appliedRules.push({
+                                type: 'tan_cot',
+                                arg: uDisp,
+                                formula: `tan(${uDisp}) · cot(${uDisp}) = 1`,
+                                ruleAz: `Triqonometrik eynilik: tan(${uDisp}) · cot(${uDisp}) = 1`,
+                                ruleEn: `Trigonometric identity: tan(${uDisp}) · cot(${uDisp}) = 1`
+                            });
+                            factors.splice(j, 1);
+                            factors.splice(i, 1, { type: 'num', value: 1 });
+                            changed = true;
+                        }
+                    }
+                }
+            }
+            cur = rebuildMulFactors(factors);
+        }
+
+        // Additive identity rules: sin²(u) + cos²(u) = 1, 1 - sin²(u) = cos²(u), 1 - cos²(u) = sin²(u), cancellation
+        if (cur.type === 'bin' && (cur.op === '+' || cur.op === '-')) {
+            const terms = flattenAddTerms(cur);
+            let changed = true;
+            while (changed) {
+                changed = false;
+                for (let i = 0; i < terms.length && !changed; i++) {
+                    for (let j = i + 1; j < terms.length && !changed; j++) {
+                        const ti = terms[i];
+                        const tj = terms[j];
+
+                        // Combine/cancel identical terms: +A - A = 0, +A + A = 2*A
+                        if (astEquals(ti.node, tj.node)) {
+                            if (ti.sign !== tj.sign) {
+                                terms.splice(j, 1);
+                                terms.splice(i, 1);
+                                changed = true;
+                                break;
+                            }
+                            if (ti.node.type === 'num') {
+                                const sumVal = cleanPrecision(ti.sign * ti.node.value + tj.sign * tj.node.value);
+                                terms.splice(j, 1);
+                                if (Math.abs(sumVal) < 1e-12) {
+                                    terms.splice(i, 1);
+                                } else {
+                                    terms.splice(i, 1, { sign: sumVal < 0 ? -1 : 1, node: { type: 'num', value: Math.abs(sumVal) } });
+                                }
+                                changed = true;
+                                break;
+                            }
+                        }
+
+                        // Combine two numbers
+                        if (ti.node.type === 'num' && tj.node.type === 'num') {
+                            const sumVal = cleanPrecision(ti.sign * ti.node.value + tj.sign * tj.node.value);
+                            terms.splice(j, 1);
+                            if (Math.abs(sumVal) < 1e-12) {
+                                terms.splice(i, 1);
+                            } else {
+                                terms.splice(i, 1, { sign: sumVal < 0 ? -1 : 1, node: { type: 'num', value: Math.abs(sumVal) } });
+                            }
+                            changed = true;
+                            break;
+                        }
+
+                        const sqi = extractTrigSquare(ti.node);
+                        const sqj = extractTrigSquare(tj.node);
+
+                        // sin²(u) + cos²(u) = 1 or -sin²(u) - cos²(u) = -1
+                        if (sqi && sqj && sqi.fn !== sqj.fn && ti.sign === tj.sign && astEquals(sqi.arg, sqj.arg)) {
+                            const uDisp = formatAstSymbolic(sqi.arg, 0);
+                            appliedRules.push({
+                                type: 'pythagorean_sum',
+                                arg: uDisp,
+                                formula: `sin²(${uDisp}) + cos²(${uDisp}) = 1`,
+                                ruleAz: `Əsas triqonometrik eynilik: sin²(${uDisp}) + cos²(${uDisp}) = 1`,
+                                ruleEn: `Fundamental trigonometric identity: sin²(${uDisp}) + cos²(${uDisp}) = 1`
+                            });
+                            terms.splice(j, 1);
+                            terms.splice(i, 1, { sign: ti.sign, node: { type: 'num', value: 1 } });
+                            changed = true;
+                            break;
+                        }
+
+                        // 1 - sin²(u) = cos²(u) or 1 - cos²(u) = sin²(u)
+                        const oneSide = (ti.node.type === 'num' && Math.abs(ti.node.value - 1) < 1e-12 && ti.sign === 1 && sqj && tj.sign === -1)
+                            ? { oneIdx: i, sqIdx: j, sq: sqj }
+                            : (tj.node.type === 'num' && Math.abs(tj.node.value - 1) < 1e-12 && tj.sign === 1 && sqi && ti.sign === -1)
+                                ? { oneIdx: j, sqIdx: i, sq: sqi }
+                                : null;
+                        if (oneSide) {
+                            const targetFn = oneSide.sq.fn === 'sin' ? 'cos' : 'sin';
+                            const uDisp = formatAstSymbolic(oneSide.sq.arg, 0);
+                            appliedRules.push({
+                                type: oneSide.sq.fn === 'sin' ? 'one_minus_sin2' : 'one_minus_cos2',
+                                arg: uDisp,
+                                formula: `1 − ${oneSide.sq.fn}²(${uDisp}) = ${targetFn}²(${uDisp})`,
+                                ruleAz: `Əsas triqonometrik eynilik: 1 − ${oneSide.sq.fn}²(${uDisp}) = ${targetFn}²(${uDisp})`,
+                                ruleEn: `Fundamental trigonometric identity: 1 − ${oneSide.sq.fn}²(${uDisp}) = ${targetFn}²(${uDisp})`
+                            });
+                            const replacement = {
+                                sign: 1,
+                                node: {
+                                    type: 'bin',
+                                    op: '^',
+                                    left: { type: 'func', name: targetFn, arg: oneSide.sq.arg },
+                                    right: { type: 'num', value: 2 }
+                                }
+                            };
+                            const firstIdx = Math.min(oneSide.oneIdx, oneSide.sqIdx);
+                            const secondIdx = Math.max(oneSide.oneIdx, oneSide.sqIdx);
+                            terms.splice(secondIdx, 1);
+                            terms.splice(firstIdx, 1, replacement);
+                            changed = true;
+                            break;
+                        }
+                    }
+                }
+            }
+            cur = rebuildAddTerms(terms);
+        }
+
+        return cur;
+    }
+
+    function probeConstantIdentity(rpn, vars, angleMode = 'DEG') {
+        if (!Array.isArray(rpn) || !Array.isArray(vars) || vars.length === 0) return null;
+        const baseSeeds = [1.37, 2.83, -2.47, 5.19, -7.63, 13.71];
+        const validValues = [];
+
+        for (let t = 0; t < baseSeeds.length; t++) {
+            const ctx = { angleMode };
+            for (let vIdx = 0; vIdx < vars.length; vIdx++) {
+                const shift = vIdx * 1.913 + ((vIdx % 3) * 0.41);
+                ctx[vars[vIdx]] = baseSeeds[t] >= 0 ? baseSeeds[t] + shift : baseSeeds[t] - shift;
+            }
+            try {
+                const val = evaluateRPN(rpn, ctx);
+                if (typeof val === 'number' && Number.isFinite(val)) {
+                    validValues.push(val);
+                }
+            } catch (e) {
+                // Skip domain/asymptote point and rely on remaining valid test points
+            }
+        }
+
+        if (validValues.length < 4) return null;
+        const first = validValues[0];
+        const tol = 1e-8 * Math.max(1, Math.abs(first));
+        for (let i = 1; i < validValues.length; i++) {
+            if (Math.abs(validValues[i] - first) > tol) {
+                return null;
+            }
+        }
+        return cleanPrecision(first);
+    }
+
+    /**
+     * Simplify symbolic trigonometric and algebraic expressions without throwing UNKNOWN_IDENTIFIER on variables.
+     */
+    function simplifySymbolic(rawExpr, options = {}) {
+        const expr = String(rawExpr == null ? '' : rawExpr).trim();
+        if (!expr) throw new Error(ERRORS.EMPTY_EXPRESSION);
+        if (expr.includes('=')) return { ok: false, isEquation: true };
+
+        const angleMode = (options.angleMode || 'DEG').toUpperCase();
+        const lang = (options.lang === 'en' || options.lang === 'az') ? options.lang : getActiveLang();
+
+        const tokens = tokenize(expr);
+        const rpn = toRPN(tokens);
+        const ast = buildAST(rpn);
+
+        const vars = [];
+        for (const tok of tokens) {
+            if (tok.type === TOKEN_TYPES.IDENTIFIER) {
+                const id = tok.value;
+                if (CONSTANTS[id] === undefined && id !== 'ans') {
+                    if (/^[a-z]{2,}$/.test(id)) {
+                        for (const ch of id) {
+                            if (!vars.includes(ch)) vars.push(ch);
+                        }
+                    } else if (!vars.includes(id)) {
+                        vars.push(id);
+                    }
+                }
+            }
+        }
+
+        if (vars.length === 0) {
+            const val = evaluateRPN(rpn, { angleMode });
+            return {
+                ok: true,
+                hasVariables: false,
+                isConstant: true,
+                constValue: val,
+                finalResult: String(val),
+                variables: [],
+                appliedRules: [],
+                factorResult: null
+            };
+        }
+
+        const appliedRules = [];
+        const rewrittenAst = applySymbolicIdentities(ast, appliedRules);
+
+        if (rewrittenAst.type === 'num') {
+            const cVal = cleanPrecision(rewrittenAst.value);
+            return {
+                ok: true,
+                hasVariables: true,
+                isConstant: true,
+                constValue: cVal,
+                finalResult: String(cVal),
+                simplifiedExpr: String(cVal),
+                variables: vars,
+                appliedRules,
+                factorResult: null
+            };
+        }
+
+        // Probe multiple distinct sample points to detect constant trig/algebraic identities
+        const probedConst = probeConstantIdentity(rpn, vars, angleMode);
+        if (probedConst !== null) {
+            return {
+                ok: true,
+                hasVariables: true,
+                isConstant: true,
+                constValue: probedConst,
+                finalResult: String(probedConst),
+                simplifiedExpr: String(probedConst),
+                variables: vars,
+                appliedRules,
+                probedConstant: true,
+                factorResult: null
+            };
+        }
+
+        const simplifiedDisp = formatAstSymbolic(rewrittenAst, 0);
+        if (appliedRules.length > 0) {
+            return {
+                ok: true,
+                hasVariables: true,
+                isConstant: false,
+                finalResult: simplifiedDisp,
+                simplifiedExpr: simplifiedDisp,
+                variables: vars,
+                appliedRules,
+                factorResult: null
+            };
+        }
+
+        // Try algebraic polynomial simplification & factorization (only when no non-polynomial functions exist)
+        const hasMathFunc = tokens.some(t => t.type === TOKEN_TYPES.FUNCTION);
+        if (!hasMathFunc) {
+            try {
+                const fact = factorPolynomial(expr, { lang });
+                if (fact && fact.ok) {
+                    const chosen = fact.factored || fact.normalized || simplifiedDisp;
+                    return {
+                        ok: true,
+                        hasVariables: true,
+                        isConstant: false,
+                        finalResult: chosen,
+                        simplifiedExpr: fact.normalized || chosen,
+                        variables: vars,
+                        appliedRules,
+                        factorResult: fact
+                    };
+                }
+            } catch (e) {}
+        }
+
+        return {
+            ok: true,
+            hasVariables: true,
+            isConstant: false,
+            finalResult: simplifiedDisp || expr,
+            simplifiedExpr: simplifiedDisp || expr,
+            variables: vars,
+            appliedRules,
+            factorResult: null
+        };
     }
 
     /**
@@ -3975,10 +4541,10 @@
 
         const stripped = expr
             .replace(/\d+(?:[.,]\d+)?[eE][+-]?\d+/g, '0')
-            .replace(/\b(?:sqrt|nthRoot|sin|cos|tan|cot|asin|acos|atan|ln|log|abs|pi|ans)\b/gi, '');
+            .replace(/\b(?:sqrt|cbrt|nthRoot|sin|cos|tan|cot|asin|acos|atan|ln|log10|log|abs|exp|pi|ans)\b/gi, '');
         if (GREEK_VARIABLES.some(g => stripped.includes(g))) return 'symbolic';
         if (/[a-zA-Z]/.test(stripped)) return 'symbolic';
-        if (/sqrt|nthRoot|√/.test(expr)) return 'radical';
+        if (/sqrt|cbrt|nthRoot|√/.test(expr)) return 'radical';
         if (/[/÷]/.test(expr)) return 'fraction';
         return 'numeric';
     }
@@ -4069,6 +4635,7 @@
         dmsToDeg,
         convertUnit,
         detectExpressionKind,
+        simplifySymbolic,
         formatGroupedNumber,
         toVisualHtml,
         HistoryStore,
