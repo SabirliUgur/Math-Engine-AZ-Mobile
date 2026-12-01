@@ -1890,6 +1890,339 @@
         }
     }
 
+    /**
+     * Mount an interactive 2D plot inside the Smart Output Card.
+     * Single finger tracks (x, f(x)); two fingers pan/zoom; POIs snap; parameter sliders
+     * for a, b, c, k, m; fullscreen toggle button.
+     */
+    function mountInteractivePlot(container, options = {}) {
+        if (!container) return null;
+        const doc = container.ownerDocument || (typeof document !== 'undefined' ? document : null);
+        if (!doc || typeof doc.createElement !== 'function') return null;
+
+        const state = {
+            expression: String(options.expression || 'x').trim(),
+            angleMode: options.angleMode || 'RAD',
+            params: Object.assign({ a: 1, b: 1, c: 1, k: 1, m: 1 }, options.params || {}),
+            xMin: typeof options.xMin === 'number' ? options.xMin : -10,
+            xMax: typeof options.xMax === 'number' ? options.xMax : 10,
+            yMin: -10,
+            yMax: 10,
+            autoY: true,
+            crosshair: null,
+            pointers: new Map(),
+            pinch: null,
+            destroyed: false
+        };
+
+        const root = doc.createElement('div');
+        root.className = 'smart-plot';
+        const canvas = doc.createElement('canvas');
+        canvas.className = 'smart-plot-canvas';
+        const badge = doc.createElement('div');
+        badge.className = 'smart-plot-badge';
+        badge.textContent = '';
+        const fsBtn = doc.createElement('button');
+        fsBtn.type = 'button';
+        fsBtn.className = 'smart-plot-fs';
+        fsBtn.setAttribute('aria-label', 'Fullscreen');
+        fsBtn.textContent = '↗↙';
+        const paramPanel = doc.createElement('div');
+        paramPanel.className = 'smart-plot-params';
+
+        root.appendChild(canvas);
+        root.appendChild(badge);
+        root.appendChild(fsBtn);
+        root.appendChild(paramPanel);
+        container.appendChild(root);
+
+        const evalAt = (x) => {
+            if (!MathCore || typeof MathCore.evaluate !== 'function') return NaN;
+            try {
+                const context = Object.assign({ x, angleMode: state.angleMode }, state.params);
+                const value = MathCore.evaluate(state.expression, context);
+                return typeof value === 'number' ? value : NaN;
+            } catch (e) {
+                return NaN;
+            }
+        };
+
+        const size = () => {
+            const w = (root.clientWidth > 40) ? root.clientWidth : 360;
+            const h = (root.clientHeight > 40) ? root.clientHeight : 260;
+            return { w, h };
+        };
+
+        const recomputeY = () => {
+            if (!state.autoY) return;
+            const { w } = size();
+            const samples = [];
+            for (let px = 0; px <= w; px += 2) {
+                const x = state.xMin + (px / w) * (state.xMax - state.xMin);
+                const y = evalAt(x);
+                if (isFinite(y) && Math.abs(y) < 1e6) samples.push(y);
+            }
+            if (!samples.length) { state.yMin = -10; state.yMax = 10; return; }
+            let lo = Math.min(...samples);
+            let hi = Math.max(...samples);
+            const pad = (hi - lo) * 0.15 || 2;
+            state.yMin = lo - pad;
+            state.yMax = hi + pad;
+        };
+
+        const draw = () => {
+            if (state.destroyed) return;
+            const { w, h } = size();
+            const dpr = (typeof window !== 'undefined' && window.devicePixelRatio) || 1;
+            canvas.width = Math.round(w * dpr);
+            canvas.height = Math.round(h * dpr);
+            canvas.style.width = w + 'px';
+            canvas.style.height = h + 'px';
+            const ctx = canvas.getContext && canvas.getContext('2d');
+            if (!ctx) return;
+            if (typeof ctx.setTransform === 'function') ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+            else if (typeof ctx.scale === 'function') ctx.scale(dpr, dpr);
+
+            ctx.fillStyle = '#0f172a';
+            ctx.fillRect(0, 0, w, h);
+
+            const toPx = x => ((x - state.xMin) / (state.xMax - state.xMin)) * w;
+            const toPy = y => h - ((y - state.yMin) / (state.yMax - state.yMin)) * h;
+
+            ctx.strokeStyle = 'rgba(148,163,184,0.18)';
+            ctx.lineWidth = 1;
+            const xStep = Math.max(1, Math.round((state.xMax - state.xMin) / 8));
+            for (let x = Math.ceil(state.xMin / xStep) * xStep; x <= state.xMax; x += xStep) {
+                ctx.beginPath();
+                ctx.moveTo(toPx(x), 0);
+                ctx.lineTo(toPx(x), h);
+                ctx.stroke();
+            }
+            for (let y = Math.ceil(state.yMin / xStep) * xStep; y <= state.yMax; y += xStep) {
+                ctx.beginPath();
+                ctx.moveTo(0, toPy(y));
+                ctx.lineTo(w, toPy(y));
+                ctx.stroke();
+            }
+
+            ctx.strokeStyle = 'rgba(148,163,184,0.65)';
+            ctx.beginPath();
+            ctx.moveTo(0, toPy(0));
+            ctx.lineTo(w, toPy(0));
+            ctx.moveTo(toPx(0), 0);
+            ctx.lineTo(toPx(0), h);
+            ctx.stroke();
+
+            ctx.strokeStyle = '#6366f1';
+            ctx.lineWidth = 2.2;
+            ctx.beginPath();
+            let started = false;
+            for (let px = 0; px <= w; px++) {
+                const x = state.xMin + (px / w) * (state.xMax - state.xMin);
+                const y = evalAt(x);
+                if (!isFinite(y) || Math.abs(y) > 1e6) { started = false; continue; }
+                const py = toPy(y);
+                if (!started) { ctx.moveTo(px, py); started = true; }
+                else ctx.lineTo(px, py);
+            }
+            ctx.stroke();
+
+            let pois = [];
+            try {
+                if (typeof detectGraphPOIs === 'function') {
+                    const poiData = detectGraphPOIs(
+                        [{ id: 'smart', expr: state.expression, rawExpr: state.expression }],
+                        state.xMin, state.xMax, state.params, state.angleMode, MathCore
+                    );
+                    pois = (poiData && poiData.all) || [];
+                }
+            } catch (e) { pois = []; }
+
+            pois.forEach(poi => {
+                if (!isFinite(poi.x) || !isFinite(poi.y)) return;
+                const px = toPx(poi.x);
+                const py = toPy(poi.y);
+                if (px < -20 || px > w + 20 || py < -20 || py > h + 20) return;
+                ctx.fillStyle = poi.type === 'root' ? '#f59e0b' : (poi.type === 'intersection' ? '#06b6d4' : '#f43f5e');
+                ctx.beginPath();
+                ctx.arc(px, py, 3.5, 0, Math.PI * 2);
+                ctx.fill();
+            });
+
+            if (state.crosshair) {
+                const px = toPx(state.crosshair.x);
+                const py = toPy(state.crosshair.y);
+                ctx.strokeStyle = 'rgba(99,102,241,0.55)';
+                ctx.lineWidth = 1;
+                ctx.setLineDash && ctx.setLineDash([4, 4]);
+                ctx.beginPath();
+                ctx.moveTo(px, 0);
+                ctx.lineTo(px, h);
+                ctx.moveTo(0, py);
+                ctx.lineTo(w, py);
+                ctx.stroke();
+                ctx.setLineDash && ctx.setLineDash([]);
+                ctx.fillStyle = '#6366f1';
+                ctx.beginPath();
+                ctx.arc(px, py, 4.5, 0, Math.PI * 2);
+                ctx.fill();
+            }
+        };
+
+        const updateBadge = () => {
+            if (!state.crosshair) { badge.textContent = ''; return; }
+            const x = Math.round(state.crosshair.x * 1000) / 1000;
+            const y = Math.round(state.crosshair.y * 1000) / 1000;
+            badge.textContent = `(${x}, ${y})`;
+        };
+
+        const redraw = () => { recomputeY(); draw(); updateBadge(); };
+
+        const pointerPos = (event) => {
+            const rect = root.getBoundingClientRect ? root.getBoundingClientRect() : { left: 0, top: 0, width: 360, height: 260 };
+            return {
+                x: event.clientX - rect.left,
+                y: event.clientY - rect.top,
+                w: rect.width || 360,
+                h: rect.height || 260
+            };
+        };
+
+        const onPointerDown = (event) => {
+            state.pointers.set(event.pointerId, pointerPos(event));
+            if (state.pointers.size === 2) {
+                const pts = Array.from(state.pointers.values());
+                state.pinch = {
+                    dist: Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y) || 1,
+                    xMin: state.xMin, xMax: state.xMax, yMin: state.yMin, yMax: state.yMax
+                };
+            }
+        };
+
+        const onPointerMove = (event) => {
+            if (!state.pointers.has(event.pointerId)) return;
+            const prev = state.pointers.get(event.pointerId);
+            const pos = pointerPos(event);
+            state.pointers.set(event.pointerId, pos);
+
+            if (state.pointers.size >= 2 && state.pinch) {
+                const pts = Array.from(state.pointers.values());
+                const dist = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y) || 1;
+                const scale = state.pinch.dist / dist;
+                const cx = (state.pinch.xMin + state.pinch.xMax) / 2;
+                const cy = (state.pinch.yMin + state.pinch.yMax) / 2;
+                const halfX = ((state.pinch.xMax - state.pinch.xMin) / 2) * scale;
+                const halfY = ((state.pinch.yMax - state.pinch.yMin) / 2) * scale;
+                state.xMin = cx - halfX;
+                state.xMax = cx + halfX;
+                state.yMin = cy - halfY;
+                state.yMax = cy + halfY;
+                state.autoY = false;
+                draw();
+                return;
+            }
+
+            const dx = pos.x - prev.x;
+            const dy = pos.y - prev.y;
+            if (Math.abs(dx) + Math.abs(dy) > 6) {
+                const spanX = (state.xMax - state.xMin) / pos.w;
+                const spanY = (state.yMax - state.yMin) / pos.h;
+                state.xMin -= dx * spanX;
+                state.xMax -= dx * spanX;
+                state.yMin += dy * spanY;
+                state.yMax += dy * spanY;
+                state.autoY = false;
+            }
+
+            const x = state.xMin + (pos.x / pos.w) * (state.xMax - state.xMin);
+            const y = evalAt(x);
+            state.crosshair = isFinite(y) ? { x, y } : null;
+            draw();
+            updateBadge();
+        };
+
+        const onPointerUp = (event) => {
+            state.pointers.delete(event.pointerId);
+            if (state.pointers.size < 2) state.pinch = null;
+        };
+
+        const onWheel = (event) => {
+            if (event.preventDefault) event.preventDefault();
+            const factor = event.deltaY > 0 ? 1.12 : 0.89;
+            const cx = (state.xMin + state.xMax) / 2;
+            const cy = (state.yMin + state.yMax) / 2;
+            const halfX = ((state.xMax - state.xMin) / 2) * factor;
+            const halfY = ((state.yMax - state.yMin) / 2) * factor;
+            state.xMin = cx - halfX;
+            state.xMax = cx + halfX;
+            state.yMin = cy - halfY;
+            state.yMax = cy + halfY;
+            state.autoY = false;
+            draw();
+        };
+
+        const toggleFullscreen = () => {
+            const isFull = root.classList.contains('is-smart-plot-full');
+            if (isFull) root.classList.remove('is-smart-plot-full');
+            else root.classList.add('is-smart-plot-full');
+            if (doc.fullscreenElement && doc.exitFullscreen) doc.exitFullscreen();
+            else if (!isFull && root.requestFullscreen) root.requestFullscreen();
+            setTimeout(redraw, 30);
+        };
+
+        const buildParams = () => {
+            const keys = ['a', 'b', 'c', 'k', 'm'];
+            paramPanel.innerHTML = '';
+            keys.forEach(key => {
+                const row = doc.createElement('label');
+                row.className = 'smart-plot-param';
+                const name = doc.createElement('span');
+                name.textContent = key;
+                const input = doc.createElement('input');
+                input.type = 'range';
+                input.min = '-5';
+                input.max = '5';
+                input.step = '0.1';
+                input.value = String(state.params[key]);
+                input.setAttribute('data-param', key);
+                input.addEventListener('input', () => {
+                    state.params[key] = parseFloat(input.value);
+                    redraw();
+                });
+                row.appendChild(name);
+                row.appendChild(input);
+                paramPanel.appendChild(row);
+            });
+        };
+
+        canvas.addEventListener('pointerdown', onPointerDown);
+        canvas.addEventListener('pointermove', onPointerMove);
+        canvas.addEventListener('pointerup', onPointerUp);
+        canvas.addEventListener('pointercancel', onPointerUp);
+        canvas.addEventListener('pointerleave', onPointerUp);
+        canvas.addEventListener('wheel', onWheel, { passive: false });
+        fsBtn.addEventListener('click', (event) => {
+            if (event && typeof event.stopPropagation === 'function') event.stopPropagation();
+            toggleFullscreen();
+        });
+
+        buildParams();
+        redraw();
+
+        return {
+            setExpression(nextExpr) {
+                state.expression = String(nextExpr || '').trim();
+                state.crosshair = null;
+                redraw();
+            },
+            redraw,
+            destroy() {
+                state.destroyed = true;
+                if (root.parentNode && root.parentNode.removeChild) root.parentNode.removeChild(root);
+            }
+        };
+    }
+
     return {
         renderGeometry,
         renderStatistics,
@@ -1905,6 +2238,7 @@
         computeLimitMarker,
         drawLimitMarker,
         syncLimitGraph,
-        attachLimitSync
+        attachLimitSync,
+        mountInteractivePlot
     };
 }));

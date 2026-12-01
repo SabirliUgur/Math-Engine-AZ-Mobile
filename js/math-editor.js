@@ -153,13 +153,19 @@
 
         /**
          * Block binary × (*) and ÷ (/) operators when the active slot is empty
-         * or immediately after an opening parenthesis '('.
+         * or immediately after an opening parenthesis '('. Also block '%' at the
+         * very start of an expression and directly after '('.
          */
         function shouldBlockTokenInSlot(slot, token) {
             if (typeof token !== 'string') return false;
             const trimmed = token.trim();
-            if (!trimmed || !/^[×*÷/]/.test(trimmed)) return false;
+            if (!trimmed) return false;
             const lastNonEmpty = getLastNonEmptyInSlot(slot);
+            if (/^%$/.test(trimmed)) {
+                if (lastNonEmpty === null) return true;
+                return typeof lastNonEmpty === 'string' && lastNonEmpty.endsWith('(');
+            }
+            if (!/^[×*÷/]/.test(trimmed)) return false;
             if (lastNonEmpty === null) return true;
             return typeof lastNonEmpty === 'string' && lastNonEmpty.endsWith('(');
         }
@@ -904,9 +910,11 @@
                 }
             }
 
+            const caretHtml = isActive ? '<span class="vmath-caret" aria-hidden="true"></span>' : '';
+
             if (isRoot) {
                 const activeClass = isActive ? ' is-active-slot' : '';
-                return `<div class="vmath-root-slot${activeClass}" data-slot-id="${slot.id}" onclick="VisualMathEditor.setActiveSlot('${slot.id}', event)">${innerHtml || '<span class="vmath-placeholder">&nbsp;</span>'}</div>`;
+                return `<div class="vmath-root-slot${activeClass}" data-slot-id="${slot.id}" onclick="VisualMathEditor.setActiveSlot('${slot.id}', event)">${innerHtml || '<span class="vmath-placeholder">&nbsp;</span>'}${caretHtml}</div>`;
             }
 
             const slotTypeClass = ` vmath-${slot.slotType || 'box'}`;
@@ -914,7 +922,7 @@
             const hintAttr = (slot.hint && isSlotEmpty(slot))
                 ? ` data-hint="${String(slot.hint).replace(/"/g, '&quot;')}"`
                 : '';
-            return `<span class="vmath-slot${slotTypeClass}${activeClass}" data-slot-id="${slot.id}"${hintAttr} onclick="VisualMathEditor.setActiveSlot('${slot.id}', event)">${innerHtml}</span>`;
+            return `<span class="vmath-slot${slotTypeClass}${activeClass}" data-slot-id="${slot.id}"${hintAttr} onclick="VisualMathEditor.setActiveSlot('${slot.id}', event)">${innerHtml}${caretHtml}</span>`;
         }
 
         function renderHtml() {
@@ -991,6 +999,7 @@
         isEmpty: defaultInstance.isEmpty,
         serialize: defaultInstance.serialize,
         renderHtml: defaultInstance.renderHtml,
-        render: defaultInstance.render
+        render: defaultInstance.render,
+        getActiveSlotId: defaultInstance.getActiveSlotId
     };
 }));

@@ -185,11 +185,22 @@
 
         const raw = expr.trim();
 
-        // 1. Check if expression has variable 'x' -> Plotter mode
+        // 0. Equation input (x² - 5x + 6 = 0, 2x + 5 = 13, a + b = 7) -> step-by-step equation solver
+        const eqParts = raw.match(/^([^=]+)=([^=]+)$/);
+        if (eqParts) {
+            const lhs = eqParts[1].trim();
+            const isFunctionDefinition = /^[a-zA-Z]\s*\(/.test(lhs) || /^[yY]$/.test(lhs);
+            if (!isFunctionDefinition) {
+                return solveEquation(raw, lang, angleMode);
+            }
+        }
+
+        // 1. Check if expression has variable 'x' -> Plotter mode + symbolic polynomial steps
         if (hasVariableX(raw)) {
             return {
                 hasVariable: true,
-                expression: raw
+                expression: raw,
+                steps: solveSymbolicSteps(raw, lang)
             };
         }
 
@@ -1535,11 +1546,334 @@
         };
     }
 
+    function polyCoeffMap(poly, varName) {
+        const map = {};
+        (poly || []).forEach(term => {
+            const vars = term.vars || {};
+            const keys = Object.keys(vars);
+            let deg = null;
+            if (keys.length === 0) deg = 0;
+            else if (keys.length === 1 && keys[0] === varName) deg = vars[varName];
+            if (deg === null || !Number.isFinite(deg)) return;
+            const value = term.coeff && term.coeff.d ? term.coeff.n / term.coeff.d : Number(term.coeff && term.coeff.n);
+            map[deg] = (map[deg] || 0) + value;
+        });
+        return map;
+    }
+
+    function formatPolyTerms(terms) {
+        if (!terms || terms.length === 0) return '0';
+        return terms.map((term, index) => {
+            const coeff = term.coeff && term.coeff.d ? term.coeff.n / term.coeff.d : Number(term.coeff && term.coeff.n);
+            const vars = term.vars || {};
+            const varStr = Object.keys(vars).map(v => (vars[v] === 1 ? v : `${v}^${vars[v]}`)).join('*');
+            const abs = Math.abs(coeff);
+            const coeffStr = (varStr && abs === 1) ? '' : String(MathCore.cleanPrecision(abs));
+            const body = `${coeffStr}${varStr}`;
+            if (index === 0) return coeff < 0 ? `−${body}` : body;
+            return coeff < 0 ? ` − ${body}` : ` + ${body}`;
+        }).join('');
+    }
+
+    function negatePolyTerms(terms) {
+        return (terms || []).map(term => ({
+            coeff: { n: -term.coeff.n, d: term.coeff.d },
+            vars: term.vars || {}
+        })).sort((a, b) => {
+            const da = Object.values(a.vars).reduce((s, v) => s + v, 0);
+            const db = Object.values(b.vars).reduce((s, v) => s + v, 0);
+            return da - db;
+        });
+    }
+
+    /**
+     * Step-by-step equation solver for "LHS = RHS" inputs.
+     */
+    function solveEquation(raw, lang, angleMode) {
+        const isEn = lang === 'en';
+        const parts = String(raw).split('=');
+        const lhs = parts[0].trim();
+        const rhs = parts.slice(1).join('=').trim();
+
+        let parsed;
+        try {
+            parsed = MathCore.parsePolynomial(`(${lhs}) - (${rhs})`);
+        } catch (e) {
+            return { hasVariable: false, error: e.message };
+        }
+
+        const poly = parsed.poly || [];
+        const vars = [];
+        poly.forEach(term => Object.keys(term.vars || {}).forEach(v => {
+            if (!vars.includes(v)) vars.push(v);
+        }));
+
+        const steps = [];
+        const normalized = formatPolyTerms(poly) || '0';
+
+        steps.push({
+            title: isEn ? '1. Move every term to one side' : '1. Bütün hədləri bir tərəfə keçirin',
+            formula: `${formatHumanMath(lhs)} = ${formatHumanMath(rhs)} → ${formatHumanMath(normalized)} = 0`,
+            explanation: isEn
+                ? `Subtract the right-hand side from both sides: (${lhs}) − (${rhs}) = 0.`
+                : `Sağ tərəfi hər iki tərəfdən çıxırıq: (${lhs}) − (${rhs}) = 0.`,
+            rule: isEn
+                ? 'Rule: adding or subtracting the same expression on both sides keeps the equality.'
+                : 'Qayda: bərabərliyin hər iki tərəfinə eyni ifadə əlavə etdikdə və ya çıxdıqda bərabərlik pozulmur.'
+        });
+
+        if (vars.length === 0) {
+            const constant = polyCoeffMap(poly, 'x')[0] || 0;
+            const truth = Math.abs(constant) < 1e-12;
+            steps.push({
+                title: isEn ? '2. Check the constant equality' : '2. Sabit bərabərliyi yoxlayın',
+                formula: `${formatHumanMath(normalized)} = 0`,
+                explanation: truth
+                    ? (isEn ? 'Both sides are identical, so the equation holds for every value.' : 'Hər iki tərəf eynidir, bərabərlik istənilən qiymətdə ödənilir.')
+                    : (isEn ? 'The two sides are not equal, so the equation has no solution.' : 'Tərəflər bərabər deyil, tənliyin həlli yoxdur.'),
+                rule: isEn ? 'Rule: a constant equation is either always true or always false.' : 'Qayda: sabit tənlik ya həmişə doğrudur, ya da həmişə yanlışdır.'
+            });
+            return { empty: false, expression: raw, finalResult: truth ? (isEn ? 'Identity' : 'Eynilik') : (isEn ? 'No solution' : 'Həlli yoxdur'), steps };
+        }
+
+        if (vars.length >= 2) {
+            const target = vars[0];
+            const targetTerms = poly.filter(term => {
+                const keys = Object.keys(term.vars || {});
+                return keys.length === 1 && keys[0] === target;
+            });
+            const restTerms = poly.filter(term => {
+                const keys = Object.keys(term.vars || {});
+                return !(keys.length === 1 && keys[0] === target);
+            });
+            const coeff = targetTerms.reduce((sum, term) => sum + (term.coeff.d ? term.coeff.n / term.coeff.d : term.coeff.n), 0) || 1;
+            const restStr = formatPolyTerms(restTerms);
+            const negated = formatPolyTerms(negatePolyTerms(restTerms));
+            const solved = coeff === 1 ? negated : `(${negated}) / ${MathCore.cleanPrecision(coeff)}`;
+
+            steps.push({
+                title: isEn ? `2. Isolate ${target}` : `2. ${target} dəyişənini təcrid edin`,
+                formula: `${formatHumanMath(normalized)} = 0 → ${target} = ${formatHumanMath(solved)}`,
+                explanation: isEn
+                    ? `Keep ${target} alone on the left and move the remaining terms (${restStr}) to the right.`
+                    : `${target} dəyişənini solda tək saxlayırıq, qalan hədləri (${restStr}) sağ tərəfə keçiririk.`,
+                rule: isEn
+                    ? 'Rule: a two-variable equation has infinitely many solutions; one variable is expressed through the other.'
+                    : 'Qayda: iki dəyişənli tənliyin sonsuz sayda həlli var; bir dəyişən digəri ilə ifadə olunur.'
+            });
+
+            return {
+                empty: false,
+                expression: raw,
+                finalResult: `${target} = ${formatHumanMath(solved)}`,
+                steps
+            };
+        }
+
+        const varName = vars[0];
+        const coeffs = polyCoeffMap(poly, varName);
+        const degrees = Object.keys(coeffs).map(Number).filter(d => Math.abs(coeffs[d]) > 1e-12);
+        const degree = degrees.length ? Math.max(...degrees) : 0;
+
+        if (degree === 1) {
+            const a = coeffs[1];
+            const b = coeffs[0] || 0;
+            const root = -b / a;
+            steps.push({
+                title: isEn ? `2. Isolate the ${varName} term` : `2. ${varName} həddini təcrid edin`,
+                formula: `${MathCore.cleanPrecision(a)}${varName} = ${MathCore.cleanPrecision(-b)}`,
+                explanation: isEn
+                    ? `Move the constant ${MathCore.cleanPrecision(b)} to the right side.`
+                    : `Sabit həddi (${MathCore.cleanPrecision(b)}) sağ tərəfə keçiririk.`,
+                rule: isEn ? 'Rule: the same number added to both sides keeps the balance.' : 'Qayda: hər iki tərəfə eyni ədədi əlavə etdikdə tarazlıq qorunur.'
+            });
+            steps.push({
+                title: isEn ? '3. Divide both sides by the coefficient' : '3. Hər iki tərəfi əmsala bölün',
+                formula: `${varName} = ${MathCore.cleanPrecision(-b)} / ${MathCore.cleanPrecision(a)} = ${MathCore.cleanPrecision(root)}`,
+                explanation: isEn
+                    ? `Divide by ${MathCore.cleanPrecision(a)} to leave ${varName} alone.`
+                    : `${varName} tək qalsın deyə ${MathCore.cleanPrecision(a)} əmsalına bölürük.`,
+                rule: isEn ? 'Rule: dividing both sides by the same non-zero number keeps the equality.' : 'Qayda: hər iki tərəfi sıfırdan fərqli eyni ədədə böldükdə bərabərlik pozulmur.'
+            });
+            return { empty: false, expression: raw, finalResult: `${varName} = ${MathCore.cleanPrecision(root)}`, steps };
+        }
+
+        if (degree === 2) {
+            const a = coeffs[2];
+            const b = coeffs[1] || 0;
+            const c = coeffs[0] || 0;
+            const disc = b * b - 4 * a * c;
+            steps.push({
+                title: isEn ? '2. Identify the coefficients' : '2. Əmsalları müəyyən edin',
+                formula: `a = ${MathCore.cleanPrecision(a)}, b = ${MathCore.cleanPrecision(b)}, c = ${MathCore.cleanPrecision(c)}`,
+                explanation: isEn
+                    ? `Compare with the standard form a${varName}² + b${varName} + c = 0.`
+                    : `a${varName}² + b${varName} + c = 0 standart forması ilə müqayisə edirik.`,
+                rule: isEn ? 'Rule: every quadratic can be written as a·x² + b·x + c = 0.' : 'Qayda: hər kvadrat tənlik a·x² + b·x + c = 0 şəklində yazıla bilər.'
+            });
+            steps.push({
+                title: isEn ? '3. Compute the discriminant' : '3. Diskriminantı hesablayın',
+                formula: `D = b² − 4ac = (${MathCore.cleanPrecision(b)})² − 4·${MathCore.cleanPrecision(a)}·${MathCore.cleanPrecision(c)} = ${MathCore.cleanPrecision(disc)}`,
+                explanation: isEn
+                    ? 'The sign of D decides how many real roots the equation has.'
+                    : 'D-nin işarəsi tənliyin neçə həqiqi kökü olduğunu müəyyən edir.',
+                rule: isEn ? 'Rule: D > 0 gives two roots, D = 0 gives one, D < 0 gives no real roots.' : 'Qayda: D > 0 iki kök, D = 0 bir kök, D < 0 həqiqi kök yoxdur.'
+            });
+
+            if (disc < 0) {
+                steps.push({
+                    title: isEn ? '4. No real roots' : '4. Həqiqi kök yoxdur',
+                    formula: `D = ${MathCore.cleanPrecision(disc)} < 0`,
+                    explanation: isEn ? 'The parabola does not cross the x-axis.' : 'Parabola x oxunu kəsmir.',
+                    rule: isEn ? 'Rule: a negative discriminant means the roots are complex.' : 'Qayda: mənfi diskriminant köklərin kompleks olduğunu bildirir.'
+                });
+                return { empty: false, expression: raw, finalResult: isEn ? 'No real roots' : 'Həqiqi kök yoxdur', steps };
+            }
+
+            const sqrtD = Math.sqrt(disc);
+            const r1 = (-b + sqrtD) / (2 * a);
+            const r2 = (-b - sqrtD) / (2 * a);
+            steps.push({
+                title: isEn ? '4. Apply the quadratic formula' : '4. Kvadrat köklər düsturunu tətbiq edin',
+                formula: `${varName}₁,₂ = (−b ± √D) / 2a = (${MathCore.cleanPrecision(-b)} ± ${MathCore.cleanPrecision(sqrtD)}) / ${MathCore.cleanPrecision(2 * a)}`,
+                explanation: isEn
+                    ? `Substitute a, b and D into x = (−b ± √D) / 2a.`
+                    : `a, b və D-ni x = (−b ± √D) / 2a düsturunda yerinə qoyuruq.`,
+                rule: isEn ? 'Rule: the quadratic formula always produces both roots.' : 'Qayda: kvadrat köklər düsturu hər iki kökü verir.'
+            });
+            steps.push({
+                title: isEn ? '5. Write both roots' : '5. Hər iki kökü yazın',
+                formula: `${varName}₁ = ${MathCore.cleanPrecision(r1)}, ${varName}₂ = ${MathCore.cleanPrecision(r2)}`,
+                explanation: isEn ? 'One root uses +√D, the other uses −√D.' : 'Bir kök +√D, digəri −√D ilə hesablanır.',
+                rule: isEn ? 'Rule: a quadratic has at most two real roots.' : 'Qayda: kvadrat tənliyin ən çoxu iki həqiqi kökü olur.'
+            });
+
+            try {
+                const factored = MathCore.factorPolynomial(normalized, { lang });
+                if (factored && factored.ok && factored.factored) {
+                    steps.push({
+                        title: isEn ? '6. Factored form' : '6. Vuruqlara ayrılmış forma',
+                        formula: `${formatHumanMath(factored.factored)} = 0`,
+                        explanation: isEn ? 'Each factor set to zero gives one of the roots.' : 'Hər vuruğu sıfıra bərabər tutsaq, köklərdən birini alırıq.',
+                        rule: isEn ? 'Rule: if a·b = 0 then a = 0 or b = 0.' : 'Qayda: a·b = 0 olarsa, a = 0 və ya b = 0 olur.'
+                    });
+                }
+            } catch (e) {}
+
+            return {
+                empty: false,
+                expression: raw,
+                finalResult: `${varName}₁ = ${MathCore.cleanPrecision(r1)}, ${varName}₂ = ${MathCore.cleanPrecision(r2)}`,
+                steps
+            };
+        }
+
+        try {
+            const factored = MathCore.factorPolynomial(normalized, { lang });
+            if (factored && factored.ok && factored.factored) {
+                steps.push({
+                    title: isEn ? '2. Factor the polynomial' : '2. Çoxhədini vuruqlara ayırın',
+                    formula: `${formatHumanMath(normalized)} = ${formatHumanMath(factored.factored)}`,
+                    explanation: isEn ? 'Set every factor to zero to read the roots.' : 'Kökləri oxumaq üçün hər vuruğu sıfıra bərabər tuturuq.',
+                    rule: isEn ? 'Rule: a product is zero only when one of its factors is zero.' : 'Qayda: hasil yalnız vuruqlardan biri sıfır olduqda sıfırdır.'
+                });
+            }
+        } catch (e) {}
+
+        return {
+            empty: false,
+            expression: raw,
+            finalResult: isEn ? 'See factored form' : 'Vuruqlara ayrılmış formaya baxın',
+            steps
+        };
+    }
+
+    /**
+     * Symbolic polynomial steps: factorization, derivative and integral.
+     */
+    function solveSymbolicSteps(expr, lang) {
+        const isEn = lang === 'en';
+        const steps = [];
+        const varName = /[a-zA-Z]/.test(expr.replace(/sqrt|nthRoot|sin|cos|tan|cot|ln|log|pi|ans/gi, '')) ? 'x' : 'x';
+
+        try {
+            const factored = MathCore.factorPolynomial(expr, { lang });
+            if (factored && factored.ok && factored.factored) {
+                steps.push({
+                    title: isEn ? '1. Factor the polynomial' : '1. Çoxhədini vuruqlara ayırın',
+                    formula: `${formatHumanMath(expr)} = ${formatHumanMath(factored.factored)}`,
+                    explanation: isEn
+                        ? `Method used: ${factored.method || 'common factor'}.`
+                        : `İstifadə olunan üsul: ${factored.method || 'ortaq vuruq'}.`,
+                    rule: isEn
+                        ? 'Rule: common factors, difference of squares and the quadratic trinomial cover most school polynomials.'
+                        : 'Qayda: ortaq vuruq, kvadratlar fərqi və kvadrat üçhədli məktəb çoxhədlilərinin əksəriyyətini əhatə edir.'
+                });
+            }
+        } catch (e) {}
+
+        try {
+            const deriv = MathCore.derivative(expr, varName);
+            if (deriv) {
+                steps.push({
+                    title: isEn ? '2. Derivative' : '2. Törəmə',
+                    formula: `d/d${varName} (${formatHumanMath(expr)}) = ${formatHumanMath(String(deriv))}`,
+                    explanation: isEn
+                        ? 'Apply the power rule term by term.'
+                        : 'Qüvvət qaydasını hər həd üzrə tətbiq edirik.',
+                    rule: isEn
+                        ? 'Rule: d/dx (xⁿ) = n·xⁿ⁻¹ and the derivative of a constant is zero.'
+                        : 'Qayda: d/dx (xⁿ) = n·xⁿ⁻¹, sabitin törəməsi isə sıfırdır.'
+                });
+            }
+        } catch (e) {}
+
+        try {
+            const parsed = MathCore.parsePolynomial(expr);
+            const poly = parsed.poly || [];
+            const integralTerms = poly.map(term => {
+                const vars = term.vars || {};
+                const keys = Object.keys(vars);
+                const deg = keys.length === 0 ? 0 : (keys.length === 1 ? vars[keys[0]] : NaN);
+                if (!Number.isFinite(deg)) return null;
+                const coeff = term.coeff.d ? term.coeff.n / term.coeff.d : term.coeff.n;
+                return { coeff: coeff / (deg + 1), deg: deg + 1 };
+            }).filter(Boolean).sort((a, b) => b.deg - a.deg);
+
+            if (integralTerms.length) {
+                const integralStr = integralTerms.map((term, index) => {
+                    const body = term.deg === 1 ? `${varName}` : `${varName}^${term.deg}`;
+                    const abs = Math.abs(term.coeff);
+                    const isWhole = Math.abs(abs - Math.round(abs)) < 1e-10;
+                    const coeffStr = isWhole
+                        ? (abs === 1 ? '' : String(Math.round(abs)))
+                        : renderFracHtml(1, Math.round(1 / abs));
+                    if (index === 0) return term.coeff < 0 ? `−${coeffStr}${body}` : `${coeffStr}${body}`;
+                    return term.coeff < 0 ? ` − ${coeffStr}${body}` : ` + ${coeffStr}${body}`;
+                }).join('');
+                steps.push({
+                    title: isEn ? '3. Indefinite integral' : '3. Qeyri-müəyyən inteqral',
+                    formula: `∫ ${formatHumanMath(expr)} d${varName} = ${formatHumanMath(integralStr)} + C`,
+                    explanation: isEn
+                        ? 'Raise each power by one and divide by the new power.'
+                        : 'Hər qüvvəti bir vahid artırıb yeni qüvvətə bölürük.',
+                    rule: isEn
+                        ? 'Rule: ∫ xⁿ dx = xⁿ⁺¹ / (n + 1) + C for n ≠ −1.'
+                        : 'Qayda: n ≠ −1 olduqda ∫ xⁿ dx = xⁿ⁺¹ / (n + 1) + C.'
+                });
+            }
+        } catch (e) {}
+
+        return steps;
+    }
+
     return {
         hasVariableX,
         toFraction: MathCore ? MathCore.toFraction : null,
         formatHumanMath,
         solve,
+        solveEquation,
+        solveSymbolicSteps,
         solveFactorization,
         solveUnitConversion
     };

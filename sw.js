@@ -1,33 +1,33 @@
 /**
- * Service Worker for Math-Engine-AZ Mobile v1.7.6
+ * Service Worker for Math-Engine-AZ Mobile v1.7.7
  * Network-First with Cache Fallback strategy for web fallback compatibility.
  */
 
-const CACHE_NAME = 'math-engine-az-mobile-v1.7.6';
+const CACHE_NAME = 'math-engine-az-mobile-v1.7.7';
 
 const PRECACHE_ASSETS = [
     './',
     './index.html',
-    './index.html?v=1.7.6',
+    './index.html?v=1.7.7',
     './manifest.json',
     './style.css',
-    './style.css?v=1.7.6',
+    './style.css?v=1.7.7',
     './app.js',
-    './app.js?v=1.7.6',
+    './app.js?v=1.7.7',
     './js/math-core.js',
-    './js/math-core.js?v=1.7.6',
+    './js/math-core.js?v=1.7.7',
     './js/math-editor.js',
-    './js/math-editor.js?v=1.7.6',
+    './js/math-editor.js?v=1.7.7',
     './js/visual-charts.js',
-    './js/visual-charts.js?v=1.7.6',
+    './js/visual-charts.js?v=1.7.7',
     './js/i18n.js',
-    './js/i18n.js?v=1.7.6',
+    './js/i18n.js?v=1.7.7',
     './js/step-solver.js',
-    './js/step-solver.js?v=1.7.6',
+    './js/step-solver.js?v=1.7.7',
     './js/guide-bot.js',
-    './js/guide-bot.js?v=1.7.6',
+    './js/guide-bot.js?v=1.7.7',
     './js/formula-hub.js',
-    './js/formula-hub.js?v=1.7.6',
+    './js/formula-hub.js?v=1.7.7',
     './icon-192.png',
     './icon-512.png'
 ];

@@ -3955,6 +3955,69 @@
         return out;
     }
 
+    const GREEK_VARIABLES = ['α', 'β', 'γ', 'θ', 'Δ', 'λ', 'φ', 'ω'];
+
+    function escapeHtmlText(value) {
+        return String(value)
+            .replace(/&/g, '&amp;')
+            .replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;');
+    }
+
+    /**
+     * Detect the kind of user input so the UI can pick the right solver pipeline.
+     * Returns: 'empty' | 'equation' | 'symbolic' | 'radical' | 'fraction' | 'numeric'
+     */
+    function detectExpressionKind(raw) {
+        const expr = String(raw == null ? '' : raw).trim();
+        if (!expr) return 'empty';
+        if (expr.includes('=')) return 'equation';
+
+        const stripped = expr
+            .replace(/\d+(?:[.,]\d+)?[eE][+-]?\d+/g, '0')
+            .replace(/\b(?:sqrt|nthRoot|sin|cos|tan|cot|asin|acos|atan|ln|log|abs|pi|ans)\b/gi, '');
+        if (GREEK_VARIABLES.some(g => stripped.includes(g))) return 'symbolic';
+        if (/[a-zA-Z]/.test(stripped)) return 'symbolic';
+        if (/sqrt|nthRoot|√/.test(expr)) return 'radical';
+        if (/[/÷]/.test(expr)) return 'fraction';
+        return 'numeric';
+    }
+
+    /**
+     * Group the integer part of a number with thin spaces (1 000 000).
+     */
+    function formatGroupedNumber(value) {
+        const n = typeof value === 'number' ? value : parseFloat(value);
+        if (!isFinite(n)) return String(value);
+        const negative = n < 0;
+        const abs = Math.abs(n);
+        const rounded = Math.abs(abs - Math.round(abs)) < 1e-10
+            ? String(Math.round(abs))
+            : String(cleanPrecision(abs));
+        const parts = rounded.split('.');
+        parts[0] = parts[0].replace(/\B(?=(\d{3})+(?!\d))/g, '\u202F');
+        return (negative ? '−' : '') + parts.join('.');
+    }
+
+    /**
+     * Render a numeric result as clean visual HTML: stacked fraction, radical or grouped number.
+     */
+    function toVisualHtml(value) {
+        const n = typeof value === 'number' ? value : parseFloat(value);
+        if (!isFinite(n)) return escapeHtmlText(value);
+        const frac = toFraction(n);
+        if (frac && frac.d > 1 && frac.d <= 100 && Math.abs(frac.n) <= 100000) {
+            return `<span class="vmath-frac"><span class="vmath-slot">${frac.n}</span><span class="vmath-frac-bar"></span><span class="vmath-slot">${frac.d}</span></span>`;
+        }
+        if (n > 0 && !Number.isInteger(n)) {
+            const root = Math.sqrt(n);
+            if (Math.abs(root - Math.round(root)) < 1e-10) {
+                return `√${formatGroupedNumber(n)}`;
+            }
+        }
+        return formatGroupedNumber(n);
+    }
+
     // Auto-init ans from existing storage if available
     HistoryStore.initAns();
 
@@ -4005,6 +4068,9 @@
         degToDms,
         dmsToDeg,
         convertUnit,
+        detectExpressionKind,
+        formatGroupedNumber,
+        toVisualHtml,
         HistoryStore,
         ERRORS,
         CONSTANTS,

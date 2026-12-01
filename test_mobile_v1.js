@@ -163,17 +163,17 @@ it('Smart parentheses opens "(" for implicit multiplication when parens are bala
 // -------------------------------------------------------------
 console.log('\n[3] Dedicated Graphing Hub & Parameter Sliders');
 
-it('Navigation consolidates main sidebar into 5 compact sections (Kalkulyator, Həndəsə, Cəbr, Analiz, Statistika) plus isolated Parametrlər', () => {
+it('Navigation consolidates the sidebar into Kalkulyator, Düsturlar and isolated Parametrlər', () => {
     const navMatch = html.match(/<nav class="sidebar-nav"[\s\S]*?<\/nav>/);
     assert.ok(navMatch, 'Sidebar nav should exist');
     const nav = navMatch[0];
-    const mainTabs = ['calculator', 'geometry', 'algebra', 'analysis', 'statistics'];
+    const mainTabs = ['calculator', 'formulas'];
     for (const tab of mainTabs) {
         assert.ok(nav.includes(`data-tab="${tab}"`), `Sidebar must include ${tab}`);
     }
-    assert.ok(!nav.includes('data-tab="graphing"'), 'Graphing must be merged into Analiz');
-    assert.ok(!nav.includes('data-tab="formulas"'), 'Formulas must be merged into Cəbr');
-    assert.ok(!nav.includes('data-tab="converter"'), 'Converter must be integrated into Kalkulyator');
+    for (const removed of ['geometry', 'algebra', 'analysis', 'statistics', 'graphing', 'converter']) {
+        assert.ok(!nav.includes(`data-tab="${removed}"`), `${removed} must be removed from the unified calculator sidebar`);
+    }
     assert.ok(nav.includes('data-tab="settings"') && nav.includes('sidebar-nav-divider'), 'Parametrlər must stay isolated below divider');
 });
 
@@ -226,11 +226,13 @@ it('MathCore.findRoots & findIntersections work with parameter context & DEG/RAD
 // -------------------------------------------------------------
 console.log('\n[4] Labs Toggle, Page Transitions & Safe Area');
 
-it('GuideBot is always enabled across the app while Advanced Features displays localized empty-state', () => {
-    assert.ok(html.includes('id="guideBotContainer" class="guide-bot-container"'), 'GuideBot container must be enabled without hidden class');
+it('GuideBot rule helpers stay available while the floating trigger and drawer are removed', () => {
+    assert.ok(html.includes('id="guideBotContainer" class="guide-bot-container hidden"'), 'GuideBot container must stay hidden after the drawer removal');
+    assert.ok(!html.includes('id="guideBotTrigger"'), 'Floating GuideBot trigger must be removed');
+    assert.ok(!html.includes('id="guideBotPopover"'), 'GuideBot drawer panel must be removed');
     assert.ok(html.includes('id="labsSettingsCard"') && html.includes('data-i18n="labsEmptyState"'), 'Labs section with localized empty-state must exist in Settings');
     assert.ok(!html.includes('id="labsGuideToggle"'), 'Labs GuideBot toggle must be removed');
-    assert.strictEqual(GuideBot.isEnabled(), true, 'GuideBot must default to always enabled');
+    assert.strictEqual(GuideBot.isEnabled(), true, 'GuideBot helpers must default to enabled');
     assert.strictEqual(GuideBot.setEnabled(false), false);
     assert.strictEqual(GuideBot.isEnabled(), false);
     assert.strictEqual(GuideBot.setEnabled(true), true);
@@ -252,30 +254,30 @@ it('Smooth page transitions and mobile safe-area rules exist in CSS & HTML', () 
 // -------------------------------------------------------------
 console.log('\n[5] Capacitor Config & Mobile v1.0.0 Metadata');
 
-it('package.json & capacitor.config.json match Mobile v1.7.6 Android specs', () => {
+it('package.json & capacitor.config.json match Mobile v1.7.7 Android specs', () => {
     const pkg = JSON.parse(fs.readFileSync(path.join(ROOT, 'package.json'), 'utf8'));
     const cap = JSON.parse(fs.readFileSync(path.join(ROOT, 'capacitor.config.json'), 'utf8'));
-    assert.strictEqual(pkg.version, '1.7.6');
+    assert.strictEqual(pkg.version, '1.7.7');
     assert.strictEqual(cap.appId, 'com.sabirliugur.mathengineaz');
     assert.strictEqual(cap.appName, 'Math EA');
     assert.strictEqual(cap.webDir, 'www');
     assert.ok(fs.existsSync(path.join(ROOT, 'scripts/build-www.js')), 'scripts/build-www.js must exist');
 });
 
-it('Version metadata across index.html, i18n.js, README.md, CHANGELOG.md reflects Mobile v1.7.6 & Update Checker targets Math-Engine-AZ-Mobile', () => {
+it('Version metadata across index.html, i18n.js, README.md, CHANGELOG.md reflects Mobile v1.7.7 & Update Checker targets Math-Engine-AZ-Mobile', () => {
     const readme = fs.readFileSync(path.join(ROOT, 'README.md'), 'utf8');
     const changelog = fs.readFileSync(path.join(ROOT, 'CHANGELOG.md'), 'utf8');
     const pkg = JSON.parse(fs.readFileSync(path.join(ROOT, 'package.json'), 'utf8'));
-    assert.ok(html.includes('Mobile v1.7.6'), 'index.html should show Mobile v1.7.1');
+    assert.ok(html.includes('Mobile v1.7.7'), 'index.html should show Mobile v1.7.1');
     assert.ok(html.includes('id="checkUpdateBtn"') && appJs.includes('checkAndroidReleaseUpdate'), 'GitHub Release checker must be present');
-    assert.ok(appJs.includes("const APP_MOBILE_VERSION = '1.7.6'"), 'APP_MOBILE_VERSION must be 1.7.6');
+    assert.ok(appJs.includes("const APP_MOBILE_VERSION = '1.7.7'"), 'APP_MOBILE_VERSION must be 1.7.7');
     assert.ok(appJs.includes('https://api.github.com/repos/SabirliUgur/Math-Engine-AZ-Mobile/releases/latest'), 'Update API must point to Math-Engine-AZ-Mobile');
     assert.ok(appJs.includes('https://github.com/SabirliUgur/Math-Engine-AZ-Mobile/releases'), 'Releases URL must point to Math-Engine-AZ-Mobile');
     assert.ok(!appJs.includes('repos/SabirliUgur/Math-Engine-AZ/releases'), 'Old web repo release endpoint must not be referenced');
     assert.strictEqual(pkg.repository.url, 'git+https://github.com/SabirliUgur/Math-Engine-AZ-Mobile.git');
     assert.ok(!html.includes('class="settings-info-title"') && !html.includes('class="settings-info-desc"'), 'Duplicate inner Sistem Məlumatı heading/subtitle must be removed');
-    assert.ok(I18n.TRANSLATIONS.az.appVersionVal.includes('Mobile v1.7.6'));
-    assert.ok(I18n.TRANSLATIONS.en.appVersionVal.includes('Mobile v1.7.6'));
+    assert.ok(I18n.TRANSLATIONS.az.appVersionVal.includes('Mobile v1.7.7'));
+    assert.ok(I18n.TRANSLATIONS.en.appVersionVal.includes('Mobile v1.7.7'));
     assert.ok(readme.includes('Mobile v1.7.1') && readme.includes('SabirliUgur/Math-Engine-AZ-Mobile'));
     assert.ok(changelog.includes('Mobile v1.7.1'));
 });
@@ -285,8 +287,8 @@ it('Capacitor android/ project is initialized with com.sabirliugur.mathengineaz 
     const strings = fs.readFileSync(path.join(ROOT, 'android/app/src/main/res/values/strings.xml'), 'utf8');
     const manifest = fs.readFileSync(path.join(ROOT, 'android/app/src/main/AndroidManifest.xml'), 'utf8');
     assert.ok(gradle.includes('applicationId "com.sabirliugur.mathengineaz"'));
-    assert.ok(gradle.includes('versionCode 14'));
-    assert.ok(gradle.includes('versionName "1.7.6"'));
+    assert.ok(gradle.includes('versionCode 15'));
+    assert.ok(gradle.includes('versionName "1.7.7"'));
     assert.ok(strings.includes('<string name="app_name">Math EA</string>'));
     assert.ok(manifest.includes('android:windowSoftInputMode="adjustResize"'));
     assert.ok(fs.existsSync(path.join(ROOT, 'android/app/src/main/assets/public/index.html')), 'Synced public/index.html must exist in Android assets');
@@ -443,7 +445,7 @@ it('app.js loads cleanly in VM and verifies Smart Parens, GraphingHub parameter 
     (docListeners.DOMContentLoaded || []).forEach(fn => fn());
 
     // Verify GuideBot graduated and stays enabled by default after init
-    assert.strictEqual(elementsById.guideBotContainer.classList.contains('hidden'), false, 'GuideBot must stay enabled by default in v1.7.0');
+    assert.strictEqual(GuideBot.isEnabled(), true, 'GuideBot rule helpers must stay enabled after the drawer removal');
 
     // Test Smart Parentheses via handleCalcButton + evaluate
     VisualMathEditor.clear();
@@ -821,7 +823,7 @@ it('Conditional Həll Addımları, bilingual placeholder, Capacitor/navigator ha
     sb.triggerHaptic();
     assert.strictEqual(vibrateCount, 0, 'Non-keypad triggerHaptic() must not vibrate');
     sb.triggerKeypadHaptic();
-    assert.ok(vibrateCount >= 1 && lastVibrateMs >= 6 && lastVibrateMs <= 8, 'Fallback navigator.vibrate(~6-8ms) must fire on keypad');
+    assert.ok(vibrateCount >= 1 && lastVibrateMs >= 3 && lastVibrateMs <= 4, 'Fallback navigator.vibrate(~3-4ms) must fire on keypad');
     sb.Capacitor = { Plugins: { Haptics: { impact: () => { capImpactCalls++; return Promise.resolve(); } } } };
     sb.triggerKeypadHaptic();
     assert.strictEqual(capImpactCalls, 1, 'Capacitor Haptics.impact must be invoked when available');
@@ -1062,7 +1064,7 @@ it('GitHub Actions Android APK & AAB Release Workflow is configured', () => {
 console.log('\n[12] Mobile v1.5.0: GuideBot 2.0 Offline Assistant & Socratic Diagnostics');
 
 it('GuideBot 2.0 evaluates decimal-comma expressions ("7,2/5?" -> 1.44) & quadratic equations ("x^2 - 5x + 6 = 0")', () => {
-    assert.ok(html.includes('id="guideBotInputForm"') && html.includes('id="guideBotInput"'), 'Conversational bottom input bar must exist in GuideBot popover');
+    assert.ok(!html.includes('id="guideBotInputForm"'), 'Conversational drawer input bar must be removed with the drawer');
     const res1 = GuideBot.processQuery('7,2/5?', { lang: 'az', angleMode: 'DEG' });
     assert.strictEqual(res1.intent, 'arithmetic');
     assert.strictEqual(res1.result, 1.44);
@@ -1144,12 +1146,11 @@ it('GuideBot 2.0 detects angle mode mismatch (RAD vs DEG) and provides bilingual
 // -----------------------------------------------------------------------------
 console.log('\n[13] Mobile v1.6.0: GuideBot 2.1 Draggable FAB, Bottom-Sheet UI & Smart Trig/Degree Parser');
 
-it('Elevated Bottom-Sheet UI, dimming backdrop, draggable FAB styles & short placeholders are configured', () => {
-    assert.ok(html.includes('id="guideBotBackdrop"'), 'Dimming backdrop #guideBotBackdrop must exist in index.html');
-    assert.ok(html.includes('class="guide-sheet-handle-bar"') && html.includes('class="guide-sheet-handle"'), 'Bottom-sheet drag handle pill must exist');
-    assert.ok(css.includes('.guide-bot-backdrop') && css.includes('z-index: 990') && css.includes('backdrop-filter: blur(4px)'), 'Backdrop must dim at z-index 990 with blur');
-    assert.ok(css.includes('.guide-bot-popover') && css.includes('z-index: 1000') && css.includes('rgba(99, 102, 241, 0.55)'), 'Elevated bottom sheet must use z-index 1000 and crisp indigo border');
-    assert.ok(css.includes('.guide-bot-trigger') && css.includes('touch-action: none') && css.includes('.guide-bot-trigger.is-dragging'), 'Draggable FAB styles must support pointer dragging');
+it('Floating GuideBot FAB, backdrop and bottom sheet are removed while placeholders stay bilingual', () => {
+    assert.ok(!html.includes('id="guideBotBackdrop"'), 'Dimming backdrop must be removed from index.html');
+    assert.ok(!html.includes('class="guide-sheet-handle-bar"'), 'Bottom-sheet drag handle must be removed');
+    assert.ok(!html.includes('id="guideBotTrigger"'), 'Draggable FAB must be removed');
+    assert.ok(!html.includes('guide-bot-trigger'), 'Draggable FAB markup must be removed');
     assert.ok(I18n.TRANSLATIONS.az.guideBotSearchPlaceholder.includes('sin30°') && I18n.TRANSLATIONS.en.guideBotSearchPlaceholder.includes('sin30°'), 'Short input placeholder must include sin30° example in both languages');
 });
 
@@ -1206,8 +1207,8 @@ it('Settings Cleanup removes Shortcuts & legacy haptic notes, uses #hapticToggle
     assert.ok(!html.includes('id="labsGuideToggle"'), 'Interactive Guide toggle must be graduated out of Advanced Features');
     assert.strictEqual(I18n.TRANSLATIONS.az.labsEmptyState, 'Hələlik yeni bir şey yoxdur');
     assert.strictEqual(I18n.TRANSLATIONS.en.labsEmptyState, 'Nothing new here yet');
-    assert.ok(html.includes('id="guideBotSettingsBtn"') && html.includes('id="guideBotMiniSettings"'), 'Three-dot mini-settings menu must exist in GuideBot header');
-    assert.ok(html.includes('data-style-val="edge_handle"') && html.includes('data-style-val="floating_circle"'), 'Trigger style segmented switcher must exist');
+    assert.ok(!html.includes('id="guideBotSettingsBtn"') && !html.includes('id="guideBotMiniSettings"'), 'Three-dot mini-settings menu must be removed with the drawer');
+    assert.ok(!html.includes('data-style-val="edge_handle"') && !html.includes('data-style-val="floating_circle"'), 'Trigger style segmented switcher must be removed');
     assert.strictEqual(GuideBot.getTriggerStyle(), 'edge_handle', 'Default GuideBot trigger style must be edge_handle');
     const guideSrc = fs.readFileSync(path.join(ROOT, 'js/guide-bot.js'), 'utf8');
     assert.ok(guideSrc.includes('math_engine_az_guide_history') && guideSrc.includes('MAX_CHAT_HISTORY = 50'), 'Persistent 50-message chat history must be wired');
@@ -1334,9 +1335,9 @@ it('Formula Hub contains b² superscript and Pythagorean Identity query isolates
     assert.ok(!pythMatches.formulas.some(f => f.id === 'alg_diff_squares'), 'Must not match Difference of Squares');
 });
 
-it('English up-to-date banner is localized as "You are using the latest version (Mobile v1.7.6)."', () => {
-    assert.strictEqual(I18n.TRANSLATIONS.en.updateLatest, 'You are using the latest version (Mobile v1.7.6).');
-    assert.ok(appJs.includes('You are using the latest version (Mobile v1.7.6).'), 'app.js must include v1.7.1 latest version string');
+it('English up-to-date banner is localized as "You are using the latest version (Mobile v1.7.7)."', () => {
+    assert.strictEqual(I18n.TRANSLATIONS.en.updateLatest, 'You are using the latest version (Mobile v1.7.7).');
+    assert.ok(appJs.includes('You are using the latest version (Mobile v1.7.7).'), 'app.js must include v1.7.1 latest version string');
 });
 
 // -------------------------------------------------------------

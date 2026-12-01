@@ -3320,7 +3320,7 @@
             const backdrop = document.getElementById('guideBotBackdrop');
             const popover = document.getElementById('guideBotPopover');
             const trigger = document.getElementById('guideBotTrigger');
-            if (container) container.classList.toggle('hidden', !isEnabled);
+            if (container) container.classList.add('hidden');
             if (!isEnabled) {
                 isOpen = false;
                 if (backdrop) backdrop.classList.add('hidden');
@@ -3429,26 +3429,28 @@
 
         isEnabled = true;
         chatMessages = loadChatHistory();
-        if (container) {
-            container.classList.remove('hidden');
-        }
+        if (container) container.classList.add('hidden');
+        if (backdrop) backdrop.classList.add('hidden');
+        if (popover) popover.classList.add('hidden');
+        if (trigger) trigger.classList.add('hidden');
 
-        if (!trigger || !popover) return;
+        // v1.7.7: the floating trigger and the side drawer are removed from the UI.
+        // Only the rule-explanation helpers stay available for StepSolver step cards.
+        if (!popover) return;
 
         const toggle = (force) => {
             openPopover(typeof force === 'boolean' ? force : !isOpen);
         };
 
-        initDraggableFab(trigger, () => toggle(), () => openPopover(true));
-        initDrawerSwipe(popover);
-
-        trigger.addEventListener('click', () => {
-            if (suppressNextTriggerClick) {
-                suppressNextTriggerClick = false;
-                return;
-            }
-            toggle();
-        });
+        if (trigger) {
+            trigger.addEventListener('click', () => {
+                if (suppressNextTriggerClick) {
+                    suppressNextTriggerClick = false;
+                    return;
+                }
+                toggle();
+            });
+        }
 
         if (backdrop) backdrop.addEventListener('click', () => toggle(false));
         if (closeBtn) closeBtn.addEventListener('click', () => toggle(false));
