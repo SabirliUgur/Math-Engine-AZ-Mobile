@@ -578,7 +578,9 @@
         }
 
         const catMap = Object.fromEntries(CATEGORIES.map(c => [c.id, isEn ? c.en : c.az]));
-        const editorLabel = isEn ? 'Insert to Editor' : 'Redaktora Ötür';
+        const editorLabel = (typeof window !== 'undefined' && window.I18n && typeof window.I18n.t === 'function')
+            ? window.I18n.t('formulaInsertToCalculator', isEn ? 'Insert to Calculator' : 'Kalkulyatora Ötür')
+            : (isEn ? 'Insert to Calculator' : 'Kalkulyatora Ötür');
         const moduleLabel = isEn ? 'Open Module' : 'Modula Keç';
 
         gridEl.innerHTML = items.map(item => {
@@ -600,11 +602,6 @@
                         <span class="material-symbols-outlined text-[16px]">${btnIcon}</span>
                         <span>${btnText}</span>
                     </button>
-                    ${item.actionType === 'editor' ? `
-                    <button type="button" class="formula-send-btn" data-send-formula="${item.id}" title="${isEn ? 'Send AST template to calculator' : 'AST şablonunu kalkulyatora ötür'}" aria-label="${isEn ? 'Send AST template to calculator' : 'AST şablonunu kalkulyatora ötür'}">
-                        <span class="material-symbols-outlined text-[16px]">calculate</span>
-                        <span>${isEn ? 'Send to Calculator' : 'Kalkulyatora Göndər'}</span>
-                    </button>` : ''}
                 </article>
             `;
         }).join('');
@@ -656,11 +653,6 @@
         if (gridEl && !gridEl.dataset.fhBound) {
             gridEl.dataset.fhBound = '1';
             gridEl.addEventListener('click', (e) => {
-                const sendBtn = e.target.closest('[data-send-formula]');
-                if (sendBtn) {
-                    applyFormula(sendBtn.dataset.sendFormula);
-                    return;
-                }
                 const btn = e.target.closest('[data-apply-formula]');
                 if (!btn) return;
                 applyFormula(btn.dataset.applyFormula);

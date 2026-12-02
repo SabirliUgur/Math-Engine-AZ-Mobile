@@ -159,15 +159,21 @@ it('Smart parentheses opens "(" for implicit multiplication when parens are bala
 // -------------------------------------------------------------
 console.log('\n[3] Dedicated Graphing Hub & Parameter Sliders');
 
-it('Navigation consolidates the sidebar into Kalkulyator, Düsturlar and isolated Parametrlər', () => {
+it('Navigation consolidates the sidebar into Kalkulyator, Həndəsə, Düsturlar and isolated Parametrlər', () => {
     const navMatch = html.match(/<nav class="sidebar-nav"[\s\S]*?<\/nav>/);
     assert.ok(navMatch, 'Sidebar nav should exist');
     const nav = navMatch[0];
-    const mainTabs = ['calculator', 'formulas'];
+    const mainTabs = ['calculator', 'geometry', 'formulas'];
     for (const tab of mainTabs) {
         assert.ok(nav.includes(`data-tab="${tab}"`), `Sidebar must include ${tab}`);
     }
-    for (const removed of ['geometry', 'algebra', 'analysis', 'statistics', 'graphing', 'converter']) {
+    assert.ok(
+        nav.indexOf('data-tab="calculator"') < nav.indexOf('data-tab="geometry"') &&
+        nav.indexOf('data-tab="geometry"') < nav.indexOf('data-tab="formulas"') &&
+        nav.indexOf('data-tab="formulas"') < nav.indexOf('data-tab="settings"'),
+        'Sidebar tabs must be ordered: Kalkulyator, Həndəsə, Düsturlar, Parametrlər'
+    );
+    for (const removed of ['algebra', 'analysis', 'statistics', 'graphing', 'converter']) {
         assert.ok(!nav.includes(`data-tab="${removed}"`), `${removed} must be removed from the unified calculator sidebar`);
     }
     assert.ok(nav.includes('data-tab="settings"') && nav.includes('sidebar-nav-divider'), 'Parametrlər must stay isolated below divider');
@@ -250,30 +256,30 @@ it('Smooth page transitions and mobile safe-area rules exist in CSS & HTML', () 
 // -------------------------------------------------------------
 console.log('\n[5] Capacitor Config & Mobile v1.0.0 Metadata');
 
-it('package.json & capacitor.config.json match Mobile v1.7.8 Android specs', () => {
+it('package.json & capacitor.config.json match Mobile v1.7.9 Android specs', () => {
     const pkg = JSON.parse(fs.readFileSync(path.join(ROOT, 'package.json'), 'utf8'));
     const cap = JSON.parse(fs.readFileSync(path.join(ROOT, 'capacitor.config.json'), 'utf8'));
-    assert.strictEqual(pkg.version, '1.7.8');
+    assert.strictEqual(pkg.version, '1.7.9');
     assert.strictEqual(cap.appId, 'com.sabirliugur.mathengineaz');
     assert.strictEqual(cap.appName, 'Math EA');
     assert.strictEqual(cap.webDir, 'www');
     assert.ok(fs.existsSync(path.join(ROOT, 'scripts/build-www.js')), 'scripts/build-www.js must exist');
 });
 
-it('Version metadata across index.html, i18n.js, README.md, CHANGELOG.md reflects Mobile v1.7.8 & Update Checker targets Math-Engine-AZ-Mobile', () => {
+it('Version metadata across index.html, i18n.js, README.md, CHANGELOG.md reflects Mobile v1.7.9 & Update Checker targets Math-Engine-AZ-Mobile', () => {
     const readme = fs.readFileSync(path.join(ROOT, 'README.md'), 'utf8');
     const changelog = fs.readFileSync(path.join(ROOT, 'CHANGELOG.md'), 'utf8');
     const pkg = JSON.parse(fs.readFileSync(path.join(ROOT, 'package.json'), 'utf8'));
-    assert.ok(html.includes('Mobile v1.7.8'), 'index.html should show Mobile v1.7.1');
+    assert.ok(html.includes('Mobile v1.7.9'), 'index.html should show Mobile v1.7.1');
     assert.ok(html.includes('id="checkUpdateBtn"') && appJs.includes('checkAndroidReleaseUpdate'), 'GitHub Release checker must be present');
-    assert.ok(appJs.includes("const APP_MOBILE_VERSION = '1.7.8'"), 'APP_MOBILE_VERSION must be 1.7.8');
+    assert.ok(appJs.includes("const APP_MOBILE_VERSION = '1.7.9'"), 'APP_MOBILE_VERSION must be 1.7.9');
     assert.ok(appJs.includes('https://api.github.com/repos/SabirliUgur/Math-Engine-AZ-Mobile/releases/latest'), 'Update API must point to Math-Engine-AZ-Mobile');
     assert.ok(appJs.includes('https://github.com/SabirliUgur/Math-Engine-AZ-Mobile/releases'), 'Releases URL must point to Math-Engine-AZ-Mobile');
     assert.ok(!appJs.includes('repos/SabirliUgur/Math-Engine-AZ/releases'), 'Old web repo release endpoint must not be referenced');
     assert.strictEqual(pkg.repository.url, 'git+https://github.com/SabirliUgur/Math-Engine-AZ-Mobile.git');
     assert.ok(!html.includes('class="settings-info-title"') && !html.includes('class="settings-info-desc"'), 'Duplicate inner Sistem Məlumatı heading/subtitle must be removed');
-    assert.ok(I18n.TRANSLATIONS.az.appVersionVal.includes('Mobile v1.7.8'));
-    assert.ok(I18n.TRANSLATIONS.en.appVersionVal.includes('Mobile v1.7.8'));
+    assert.ok(I18n.TRANSLATIONS.az.appVersionVal.includes('Mobile v1.7.9'));
+    assert.ok(I18n.TRANSLATIONS.en.appVersionVal.includes('Mobile v1.7.9'));
     assert.ok(readme.includes('Mobile v1.7.1') && readme.includes('SabirliUgur/Math-Engine-AZ-Mobile'));
     assert.ok(changelog.includes('Mobile v1.7.1'));
 });
@@ -283,8 +289,8 @@ it('Capacitor android/ project is initialized with com.sabirliugur.mathengineaz 
     const strings = fs.readFileSync(path.join(ROOT, 'android/app/src/main/res/values/strings.xml'), 'utf8');
     const manifest = fs.readFileSync(path.join(ROOT, 'android/app/src/main/AndroidManifest.xml'), 'utf8');
     assert.ok(gradle.includes('applicationId "com.sabirliugur.mathengineaz"'));
-    assert.ok(gradle.includes('versionCode 16'));
-    assert.ok(gradle.includes('versionName "1.7.8"'));
+    assert.ok(gradle.includes('versionCode 17'));
+    assert.ok(gradle.includes('versionName "1.7.9"'));
     assert.ok(strings.includes('<string name="app_name">Math EA</string>'));
     assert.ok(manifest.includes('android:windowSoftInputMode="adjustResize"'));
     assert.ok(fs.existsSync(path.join(ROOT, 'android/app/src/main/assets/public/index.html')), 'Synced public/index.html must exist in Android assets');
@@ -1331,9 +1337,9 @@ it('Formula Hub contains b² superscript and Pythagorean Identity query isolates
     assert.ok(!pythMatches.formulas.some(f => f.id === 'alg_diff_squares'), 'Must not match Difference of Squares');
 });
 
-it('English up-to-date banner is localized as "You are using the latest version (Mobile v1.7.8)."', () => {
-    assert.strictEqual(I18n.TRANSLATIONS.en.updateLatest, 'You are using the latest version (Mobile v1.7.8).');
-    assert.ok(appJs.includes('You are using the latest version (Mobile v1.7.8).'), 'app.js must include v1.7.1 latest version string');
+it('English up-to-date banner is localized as "You are using the latest version (Mobile v1.7.9)."', () => {
+    assert.strictEqual(I18n.TRANSLATIONS.en.updateLatest, 'You are using the latest version (Mobile v1.7.9).');
+    assert.ok(appJs.includes('You are using the latest version (Mobile v1.7.9).'), 'app.js must include v1.7.1 latest version string');
 });
 
 // -------------------------------------------------------------
@@ -1565,7 +1571,7 @@ it('Adds slim 1-0 digit row to abc·αβγ keypad inside fixed grid height', () 
     for (const d of ['1', '2', '3', '4', '5', '6', '7', '8', '9', '0']) {
         assert.ok(abcBlock.includes(`data-action="num" data-value="${d}"`), `abc layer must include digit ${d}`);
     }
-    assert.ok(css.includes('.calc-keypad-grid.is-abc') && css.includes('grid-template-rows: 31px repeat(4, minmax(0, 1fr))'));
+    assert.ok(css.includes('.calc-keypad-grid.is-abc') && css.includes('grid-template-rows: repeat(5, 1fr)'));
     assert.ok(css.includes('.calc-keypad-grid.is-abc .key-abc-num'));
 });
 
@@ -1674,6 +1680,147 @@ it('StepSolver solves 1-var equations, functions, 2-var linear equations with in
     assert.strictEqual(numFalse.isNumericEquality, true);
     assert.strictEqual(numFalse.isTrue, false);
     assert.ok(numFalse.finalResult.includes('Yanlışdır'));
+});
+
+// -------------------------------------------------------------
+// 21. Mobile v1.8.0: Geometry Sidebar, No History Export, Equal abc Rows, Single Formula CTA & Split Display Modes
+// -------------------------------------------------------------
+console.log('\n[21] Mobile v1.8.0: Geometry Sidebar, No History Export, Equal abc Rows, Single Formula CTA & Split Display Modes');
+
+it('Restores Geometry nav with 2D/3D/polygon shapes and removes broken history export button', () => {
+    assert.ok(!html.includes('id="exportHistoryBtn"') && !html.includes('exportHistory('), 'History export button must be removed from HTML');
+    assert.ok(!appJs.includes('function exportHistory'), 'exportHistory() must be removed from app.js');
+    assert.ok(html.includes('id="worksheetSelectToggleBtn"') && html.includes('id="clearHistoryBtn"'), 'Select & Clear history buttons must remain');
+
+    const geoSec = html.match(/<section id="sec-geometry"[\s\S]*?<\/section>/)[0];
+    for (const shape of ['circle', 'square', 'rectangle', 'triangle', 'trapezoid', 'polygon', 'cube', 'cuboid', 'cylinder', 'cone', 'pyramid', 'frustum', 'sphere']) {
+        assert.ok(geoSec.includes(`value="${shape}"`), `Geometry section must include ${shape}`);
+    }
+    const VisualCharts = require(path.join(ROOT, 'js/visual-charts.js'));
+    assert.ok(VisualCharts.renderGeometry('polygon', 'na', { n: 6, a: 4 }, 'az').includes('<svg'));
+    assert.ok(VisualCharts.renderGeometry('frustum', 'Rrh', { R: 5, r: 2, h: 4 }, 'en').includes('<svg'));
+});
+
+it('Uses equal 5-row grid height in abc keypad and single Kalkulyatora Ötür / Insert to Calculator button in FormulaHub', () => {
+    assert.ok(css.includes('grid-template-rows: repeat(5, 1fr)'), 'abc keypad must use repeat(5, 1fr)');
+    const formulaHubSrc = fs.readFileSync(path.join(ROOT, 'js/formula-hub.js'), 'utf8');
+    assert.ok(!formulaHubSrc.includes('formula-send-btn') && !formulaHubSrc.includes('data-send-formula'), 'Second Send to Calculator button must be removed');
+    assert.strictEqual(I18n.TRANSLATIONS.az.formulaInsertToCalculator, 'Kalkulyatora Ötür');
+    assert.strictEqual(I18n.TRANSLATIONS.en.formulaInsertToCalculator, 'Insert to Calculator');
+});
+
+it('Separates display into Writing Mode (expression only) and Result Mode (result only after ↵) and returns to Writing Mode on edit', () => {
+    const makeEl = (id) => {
+        const cls = new Set();
+        return {
+            id,
+            textContent: '',
+            innerHTML: '',
+            value: '',
+            style: {},
+            dataset: {},
+            children: [],
+            classList: {
+                add: (...a) => a.forEach(c => cls.add(c)),
+                remove: (...a) => a.forEach(c => cls.delete(c)),
+                toggle: (c, f) => (f === undefined ? (cls.has(c) ? cls.delete(c) : cls.add(c)) : (f ? cls.add(c) : cls.delete(c))),
+                contains: (c) => cls.has(c)
+            },
+            setAttribute: () => {},
+            appendChild: () => {},
+            querySelectorAll: () => [],
+            querySelector: () => null,
+            addEventListener: () => {}
+        };
+    };
+    const els = {
+        calcExpression: makeEl('calcExpression'),
+        calcResult: makeEl('calcResult'),
+        calcAngleWarning: makeEl('calcAngleWarning'),
+        rightWorkspaceCard: makeEl('rightWorkspaceCard'),
+        solverContainer: makeEl('solver-container'),
+        'solver-container': makeEl('solver-container'),
+        'solver-empty': makeEl('solver-empty'),
+        'solver-content': makeEl('solver-content'),
+        'canvas-container': makeEl('canvas-container')
+    };
+    const displayChassis = makeEl('displayChassis');
+    const splitGrid = makeEl('splitGrid');
+    const docListeners = {};
+    const storage = { math_engine_az_lang: 'az' };
+    const sb = {
+        console, Math, Number, String, Boolean, Array, Object, JSON, Date, RegExp, Error,
+        setTimeout, clearTimeout, setInterval, clearInterval,
+        requestAnimationFrame: (cb) => setTimeout(cb, 0),
+        addEventListener: () => {}, dispatchEvent: () => {},
+        localStorage: { getItem: k => storage[k] || null, setItem: (k, v) => { storage[k] = String(v); }, removeItem: k => delete storage[k] },
+        sessionStorage: { getItem: () => null, setItem: () => {} },
+        navigator: { onLine: true, vibrate: () => {} },
+        matchMedia: () => ({ matches: false, addEventListener: () => {} }),
+        MathCore, VisualMathEditor, I18n, GuideBot,
+        VisualCharts: require(path.join(ROOT, 'js/visual-charts.js')),
+        StepSolver: require(path.join(ROOT, 'js/step-solver.js')),
+        document: {
+            documentElement: { classList: makeEl().classList, lang: 'az' },
+            body: makeEl('body'),
+            createElement: (t) => makeEl(t),
+            getElementById: (id) => els[id] || (els[id] = makeEl(id)),
+            querySelector: (sel) => (sel === '.calc-display-chassis' ? displayChassis : (sel === '.split-workspace-grid' ? splitGrid : null)),
+            querySelectorAll: () => [],
+            addEventListener: (ev, cb) => { docListeners[ev] = docListeners[ev] || []; docListeners[ev].push(cb); }
+        },
+        getComputedStyle: () => ({ getPropertyValue: () => '#4F46E5' })
+    };
+    sb.window = sb;
+    sb.self = sb;
+    vm.runInNewContext(appJs, sb, { filename: 'app.js' });
+    (docListeners.DOMContentLoaded || []).forEach(fn => fn());
+
+    // Writing mode: expression visible, live result completely hidden
+    VisualMathEditor.clear();
+    sb.handleCalcButton('num', '4');
+    sb.handleCalcButton('op', '+');
+    sb.handleCalcButton('num', '5');
+    assert.strictEqual(els.calcExpression.classList.contains('hidden'), false, 'Writing mode must show expression');
+    assert.strictEqual(els.calcResult.classList.contains('hidden'), true, 'Writing mode must hide live result');
+    assert.strictEqual(displayChassis.classList.contains('is-result-mode'), false);
+
+    // Result mode after ↵: expression hidden, final result shown
+    sb.handleCalcButton('equals');
+    assert.strictEqual(els.calcExpression.classList.contains('hidden'), true, 'Result mode must hide expression');
+    assert.strictEqual(els.calcResult.classList.contains('hidden'), false, 'Result mode must show final result');
+    assert.strictEqual(els.calcResult.textContent, '9');
+    assert.strictEqual(displayChassis.classList.contains('is-result-mode'), true);
+
+    // Pressing backspace (⌫) returns to Writing mode
+    sb.handleCalcButton('backspace');
+    assert.strictEqual(els.calcExpression.classList.contains('hidden'), false, 'Backspace after result must restore Writing mode');
+    assert.strictEqual(els.calcResult.classList.contains('hidden'), true, 'Result must hide on backspace edit');
+
+    // Finish expression (4 + 6), re-evaluate, then press new digit -> Writing mode
+    sb.handleCalcButton('num', '6');
+    sb.handleCalcButton('equals');
+    assert.strictEqual(els.calcExpression.classList.contains('hidden'), true);
+    assert.strictEqual(els.calcResult.textContent, '10');
+    sb.handleCalcButton('num', '7');
+    assert.strictEqual(els.calcExpression.classList.contains('hidden'), false, 'New digit after result must restore Writing mode');
+    assert.strictEqual(els.calcResult.classList.contains('hidden'), true);
+
+    // Re-evaluate, then press operator -> Writing mode
+    sb.handleCalcButton('equals');
+    assert.strictEqual(els.calcExpression.classList.contains('hidden'), true);
+    sb.handleCalcButton('op', '+');
+    assert.strictEqual(els.calcExpression.classList.contains('hidden'), false, 'New operator after result must restore Writing mode');
+    assert.strictEqual(els.calcResult.classList.contains('hidden'), true);
+
+    // Complete expression (7 + 2), re-evaluate, then press variable -> Writing mode
+    sb.handleCalcButton('num', '2');
+    sb.handleCalcButton('equals');
+    assert.strictEqual(els.calcExpression.classList.contains('hidden'), true);
+    assert.strictEqual(els.calcResult.textContent, '9');
+    sb.handleCalcButton('var', 'a');
+    assert.strictEqual(els.calcExpression.classList.contains('hidden'), false, 'New variable after result must restore Writing mode');
+    assert.strictEqual(els.calcResult.classList.contains('hidden'), true);
 });
 
 console.log(`\n========================================`);

@@ -1,5 +1,5 @@
 /**
- * i18n Translation Engine for Math EA (Mobile v1.7.8)
+ * i18n Translation Engine for Math EA (Mobile v1.7.9)
  * Zero-dependency bilingual support: Azerbaijani ('az') & English ('en')
  */
 
@@ -32,7 +32,6 @@
 
             // Sidebar History & Smart Worksheet
             historyTitle: "Tarixçə",
-            historyExport: "İxrac (.json)",
             historyClear: "Təmizlə",
             historyEmpty: "Hələ hesablama yoxdur",
             historyInsertTitle: "Klikləyin: Nəticəni daxil edin",
@@ -60,7 +59,7 @@
             layerSymbolsTitle: "Latın və yunan dəyişənləri, bərabərlik",
             smartPlotFullscreen: "Tam ekran",
             stepRuleLabel: "Qayda",
-            formulaSendToCalculator: "Kalkulyatora Göndər",
+            formulaInsertToCalculator: "Kalkulyatora Ötür",
             engineTag: "F(X) · ENGINE",
             angleDegree: "DEG",
             angleRadian: "RAD",
@@ -142,7 +141,7 @@
             hapticEnabled: "Aktiv",
             hapticDisabled: "Deaktiv",
             hapticNote: "Vibrasiya dəstəklənən mobil brauzerlərdə (Android Chrome, Samsung Internet) işləyir, masaüstü və iOS Safari cihazlarında nəzərə alınmır.",
-            versionInfo: "Mobile v1.7.8 · Android Tətbiqi (Capacitor)",
+            versionInfo: "Mobile v1.7.9 · Android Tətbiqi (Capacitor)",
 
             // Advanced Features Section
             labsSectionTitle: "Təkmilləşmiş Xüsusiyyətlər",
@@ -156,18 +155,18 @@
             sysInfoSubtitle: "Android mobil mühərriki və cihaz konfiqurasiyası",
             appVersionLabel: "Tətbiq Versiyası",
             appVersion: "Tətbiq Versiyası",
-            appVersionVal: "Mobile v1.7.8 (Android Capacitor)",
+            appVersionVal: "Mobile v1.7.9 (Android Capacitor)",
             pwaCacheLabel: "Oflayn Keş Statusu",
             pwaCacheStatus: "Oflayn Keş Statusu",
-            pwaCacheActive: "Oflayn Hazır (Mobile v1.7.8)",
-            mobileUpdatesNote: "Veb-only yeniləmələr dayandırılıb — müstəqil Android tətbiqi (Mobile v1.7.8).",
+            pwaCacheActive: "Oflayn Hazır (Mobile v1.7.9)",
+            mobileUpdatesNote: "Veb-only yeniləmələr dayandırılıb — müstəqil Android tətbiqi (Mobile v1.7.9).",
             updateCheckerTitle: "Android Yeniləmə Yoxlayıcısı",
             updateCheckerDesc: "Onlayn olduqda GitHub Releases üzərindən yeni .apk buraxılışlarını yoxlayın",
             updateCheckBtn: "Yeniləməni yoxla",
             updateChecking: "Yoxlanılır...",
             updateOffline: "Şəbəkə bağlantısı yoxdur (Oflayn).",
-            updateNoRelease: "Hələ GitHub .apk buraxılışı dərc olunmayıb — Mobile v1.7.8 aktivdir.",
-            updateLatest: "Ən son versiyadan istifadə edirsiniz (Mobile v1.7.8).",
+            updateNoRelease: "Hələ GitHub .apk buraxılışı dərc olunmayıb — Mobile v1.7.9 aktivdir.",
+            updateLatest: "Ən son versiyadan istifadə edirsiniz (Mobile v1.7.9).",
             updateAvailable: "Yeni versiya mövcuddur:",
             updateDownloadApk: "İndi Yenilə",
             otaUpdateTitle: "Tətbiq Yenilənir",
@@ -445,7 +444,6 @@
 
             // Sidebar History & Smart Worksheet
             historyTitle: "History",
-            historyExport: "Export (.json)",
             historyClear: "Clear",
             historyEmpty: "No calculations yet",
             historyInsertTitle: "Click to insert result",
@@ -473,7 +471,7 @@
             layerSymbolsTitle: "Latin and Greek variables, equality",
             smartPlotFullscreen: "Fullscreen",
             stepRuleLabel: "Rule",
-            formulaSendToCalculator: "Send to Calculator",
+            formulaInsertToCalculator: "Insert to Calculator",
             engineTag: "F(X) · ENGINE",
             angleDegree: "DEG",
             angleRadian: "RAD",
@@ -555,7 +553,7 @@
             hapticEnabled: "Enabled",
             hapticDisabled: "Disabled",
             hapticNote: "Haptic feedback works on supported mobile browsers (Android Chrome, Samsung Internet) and is safely ignored on desktop and iOS Safari.",
-            versionInfo: "Mobile v1.7.8 · Standalone Android App (Capacitor)",
+            versionInfo: "Mobile v1.7.9 · Standalone Android App (Capacitor)",
 
             // Advanced Features Section
             labsSectionTitle: "Advanced Features",
@@ -569,18 +567,18 @@
             sysInfoSubtitle: "Android mobile runtime and device configuration",
             appVersionLabel: "Application Version",
             appVersion: "Application Version",
-            appVersionVal: "Mobile v1.7.8 (Android Capacitor)",
+            appVersionVal: "Mobile v1.7.9 (Android Capacitor)",
             pwaCacheLabel: "Offline Cache Status",
             pwaCacheStatus: "Offline Cache Status",
-            pwaCacheActive: "Offline Ready (Mobile v1.7.8)",
-            mobileUpdatesNote: "Web-only updates paused — standalone Android App (Mobile v1.7.8).",
+            pwaCacheActive: "Offline Ready (Mobile v1.7.9)",
+            mobileUpdatesNote: "Web-only updates paused — standalone Android App (Mobile v1.7.9).",
             updateCheckerTitle: "Android Release Checker",
             updateCheckerDesc: "Check GitHub Releases for newer .apk builds when online",
             updateCheckBtn: "Check for Updates",
             updateChecking: "Checking...",
             updateOffline: "No internet connection (Offline).",
-            updateNoRelease: "No GitHub .apk releases published yet — running Mobile v1.7.8.",
-            updateLatest: "You are using the latest version (Mobile v1.7.8).",
+            updateNoRelease: "No GitHub .apk releases published yet — running Mobile v1.7.9.",
+            updateLatest: "You are using the latest version (Mobile v1.7.9).",
             updateAvailable: "New version available:",
             updateDownloadApk: "Update Now",
             otaUpdateTitle: "Updating App",

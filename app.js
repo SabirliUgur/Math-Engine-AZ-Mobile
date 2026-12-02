@@ -1,10 +1,10 @@
 /* ============================================================
-   ELMI KALKULYATOR — APP.JS (Mobile v1.7.8 — Capacitor Android Edition)
+   ELMI KALKULYATOR — APP.JS (Mobile v1.7.9 — Capacitor Android Edition)
    Bütün riyazi hesablamalar lokal olaraq MathCore mühərriki ilə icra olunur.
    Heç bir eval() və ya new Function() istifadə olunmur.
    ============================================================ */
 
-const APP_MOBILE_VERSION = '1.7.8';
+const APP_MOBILE_VERSION = '1.7.9';
 const GITHUB_RELEASES_API = 'https://api.github.com/repos/SabirliUgur/Math-Engine-AZ-Mobile/releases/latest';
 const GITHUB_RELEASES_URL = 'https://github.com/SabirliUgur/Math-Engine-AZ-Mobile/releases';
 
@@ -537,28 +537,33 @@ function tryEvaluateCalcPreview(expr) {
 }
 
 function refreshLocalizedUI() {
-    // 1. Refresh calculator preview & solver
+    // 1. Refresh calculator display & solver
     if (calcState && calcState.expression) {
-        try {
-            const kind = (window.MathCore && typeof MathCore.detectExpressionKind === 'function')
-                ? MathCore.detectExpressionKind(calcState.expression)
-                : 'numeric';
-            if ((kind === 'equation' || kind === 'symbolic') && window.StepSolver && typeof StepSolver.solve === 'function') {
-                const solved = StepSolver.solve(calcState.expression, calcState.angleMode);
-                if (solved && !solved.error) {
-                    calcState.result = solved.finalResult || calcState.result;
-                    updateCalcDisplay(false);
+        if (calcState.justCalculated) {
+            try {
+                const kind = (window.MathCore && typeof MathCore.detectExpressionKind === 'function')
+                    ? MathCore.detectExpressionKind(calcState.expression)
+                    : 'numeric';
+                if ((kind === 'equation' || kind === 'symbolic') && window.StepSolver && typeof StepSolver.solve === 'function') {
+                    const solved = StepSolver.solve(calcState.expression, calcState.angleMode);
+                    if (solved && !solved.error) {
+                        calcState.result = solved.finalResult || calcState.result;
+                        updateCalcDisplay(false);
+                    }
+                } else {
+                    const preview = evalMathExpr(calcState.expression);
+                    if (preview !== null && isFinite(preview)) {
+                        calcState.result = formatNumber(preview);
+                        updateCalcDisplay(false);
+                    }
                 }
-            } else {
-                const preview = evalMathExpr(calcState.expression);
-                if (preview !== null && isFinite(preview)) {
-                    calcState.result = formatNumber(preview);
-                    updateCalcDisplay(false);
-                }
+            } catch (err) {
+                calcState.result = err.message || (window.I18n ? I18n.t('errorGeneric', 'Error') : 'Error');
+                updateCalcDisplay(true);
             }
-        } catch (err) {
-            calcState.result = err.message || (window.I18n ? I18n.t('errorGeneric', 'Error') : 'Error');
-            updateCalcDisplay(true);
+        } else {
+            calcState.result = '';
+            updateCalcDisplay(false);
         }
         updateSolverOrGraph(calcState.expression);
     } else {
@@ -1472,7 +1477,7 @@ window.checkAndroidReleaseUpdate = async function() {
 
         if (res.status === 404) {
             statusEl.classList.add('is-success');
-            statusEl.textContent = tr('updateNoRelease', isEn ? 'No GitHub .apk releases published yet — running Mobile v1.7.8' : 'Hələ GitHub .apk buraxılışı dərc olunmayıb — Mobile v1.7.8 aktivdir.');
+            statusEl.textContent = tr('updateNoRelease', isEn ? 'No GitHub .apk releases published yet — running Mobile v1.7.9' : 'Hələ GitHub .apk buraxılışı dərc olunmayıb — Mobile v1.7.9 aktivdir.');
             return;
         }
         if (!res.ok) {
@@ -1511,7 +1516,7 @@ window.checkAndroidReleaseUpdate = async function() {
             }
         } else {
             statusEl.classList.add('is-success');
-            statusEl.textContent = tr('updateLatest', isEn ? 'You are using the latest version (Mobile v1.7.8).' : 'Ən son versiyadan istifadə edirsiniz (Mobile v1.7.8).');
+            statusEl.textContent = tr('updateLatest', isEn ? 'You are using the latest version (Mobile v1.7.9).' : 'Ən son versiyadan istifadə edirsiniz (Mobile v1.7.9).');
         }
     } catch (err) {
         statusEl.classList.add('is-error');
@@ -1943,12 +1948,6 @@ function clearHistory() {
     worksheetSelectMode = false;
     updateWorksheetToolbarUI();
     renderHistory();
-}
-
-function exportHistory() {
-    if (window.MathCore && MathCore.HistoryStore) {
-        MathCore.HistoryStore.exportJSON();
-    }
 }
 
 window.toggleHistoryPin = function(id, event) {
@@ -2505,6 +2504,7 @@ const calcState = {
     justCalculated: false,
     stepsRevealed: false
 };
+if (typeof window !== 'undefined') window.calcState = calcState;
 
 function initCalculator() {
     const exprEl = document.getElementById('calcExpression');
@@ -2513,26 +2513,15 @@ function initCalculator() {
             calcState.expression = serializedExpr;
             if (!calcState.justCalculated) {
                 calcState.stepsRevealed = false;
+                calcState.result = '';
             }
             if (!serializedExpr) {
                 calcState.result = '';
+                calcState.justCalculated = false;
                 calcState.stepsRevealed = false;
                 updateCalcDisplay(false);
                 updateSolverOrGraph('');
                 return;
-            }
-            let hasPreview = false;
-            try {
-                const previewText = tryEvaluateCalcPreview(serializedExpr);
-                if (previewText) {
-                    calcState.result = previewText;
-                    hasPreview = true;
-                }
-            } catch {
-                // Incomplete syntax while typing
-            }
-            if (!hasPreview) {
-                calcState.result = '';
             }
             updateCalcDisplay(false);
             updateSolverOrGraph(serializedExpr);
@@ -2592,13 +2581,15 @@ function initCalculator() {
             evaluateCalc();
             return;
         }
-        if (calcState.expression.trim()) {
+        if (calcState.justCalculated && calcState.expression.trim()) {
             try {
                 const previewText = tryEvaluateCalcPreview(calcState.expression);
                 if (previewText) {
                     calcState.result = previewText;
                 }
             } catch {}
+        } else {
+            calcState.result = '';
         }
         updateCalcDisplay(false);
         updateSolverOrGraph(calcState.expression);
@@ -2912,6 +2903,7 @@ function handleCalcButton(action, value) {
                 VisualMathEditor.insertToken('(');
                 break;
             case 'closeParen':
+                calcState.justCalculated = false;
                 VisualMathEditor.insertToken(')');
                 break;
             case 'parens':
@@ -2955,18 +2947,23 @@ function handleCalcButton(action, value) {
                 }
                 break;
             case 'square':
+                calcState.justCalculated = false;
                 VisualMathEditor.insertExponent('2');
                 break;
             case 'pow':
+                calcState.justCalculated = false;
                 VisualMathEditor.insertExponent();
                 break;
             case 'fraction':
+                calcState.justCalculated = false;
                 VisualMathEditor.insertFraction();
                 break;
             case 'mixedFraction':
+                calcState.justCalculated = false;
                 VisualMathEditor.insertMixedFraction();
                 break;
             case 'factorial':
+                calcState.justCalculated = false;
                 VisualMathEditor.insertToken('!');
                 break;
             case 'abs':
@@ -2986,6 +2983,7 @@ function handleCalcButton(action, value) {
                 VisualMathEditor.insertToken('ans');
                 break;
             case 'percent':
+                calcState.justCalculated = false;
                 VisualMathEditor.insertToken('%');
                 break;
             case 'var':
@@ -3004,13 +3002,18 @@ function handleCalcButton(action, value) {
                 setAngleMode(calcState.angleMode === 'DEG' ? 'RAD' : 'DEG');
                 break;
             case 'negate':
+                calcState.justCalculated = false;
                 VisualMathEditor.toggleSign();
                 break;
             case 'navLeft':
+                calcState.justCalculated = false;
                 VisualMathEditor.navigateLeft();
+                updateCalcDisplay(false);
                 break;
             case 'navRight':
+                calcState.justCalculated = false;
                 VisualMathEditor.navigateRight();
+                updateCalcDisplay(false);
                 break;
             case 'del':
             case 'backspace':
@@ -3177,18 +3180,8 @@ function handleCalcButton(action, value) {
     }
 
     if (action !== 'equals') {
-        // Live preview
-        try {
-            if (calcState.expression.trim()) {
-                const previewText = tryEvaluateCalcPreview(calcState.expression);
-                if (previewText) {
-                    calcState.result = previewText;
-                    updateCalcDisplay(false);
-                    updateSolverOrGraph(calcState.expression);
-                    return;
-                }
-            }
-        } catch {}
+        calcState.result = '';
+        calcState.justCalculated = false;
         updateCalcDisplay(false);
         updateSolverOrGraph(calcState.expression);
     }
@@ -3388,6 +3381,7 @@ function updateCalcDisplay(isError = false) {
     const resEl = document.getElementById('calcResult');
     const exprEl = document.getElementById('calcExpression');
     const angleWarnEl = document.getElementById('calcAngleWarning');
+    const chassisEl = typeof document.querySelector === 'function' ? document.querySelector('.calc-display-chassis') : null;
     if (!resEl || !exprEl) return;
 
     if (!window.VisualMathEditor) {
@@ -3421,7 +3415,9 @@ function updateCalcDisplay(isError = false) {
         const placeholderText = window.I18n
             ? I18n.t('calcPlaceholder', isEn ? 'Enter a math expression...' : 'Bir riyazi misal daxil edin...')
             : (isEn ? 'Enter a math expression...' : 'Bir riyazi misal daxil edin...');
-        resEl.classList.remove('is-error', 'text-medium', 'text-long');
+        if (chassisEl) chassisEl.classList.remove('is-result-mode', 'is-error-mode');
+        exprEl.classList.remove('hidden');
+        resEl.classList.remove('hidden', 'is-error', 'text-medium', 'text-long');
         resEl.classList.add('is-placeholder');
         resEl.textContent = placeholderText;
         return;
@@ -3429,9 +3425,39 @@ function updateCalcDisplay(isError = false) {
 
     resEl.classList.remove('is-placeholder');
 
+    // Writing mode: until ↵ is pressed, show ONLY the expression with cursor and hide live/preliminary result
+    if (!isError && !calcState.justCalculated) {
+        if (chassisEl) chassisEl.classList.remove('is-result-mode', 'is-error-mode');
+        exprEl.classList.remove('hidden');
+        resEl.classList.remove('is-error', 'text-medium', 'text-long');
+        resEl.classList.add('hidden');
+        resEl.textContent = '';
+        return;
+    }
+
+    if (isError) {
+        if (chassisEl) {
+            chassisEl.classList.remove('is-result-mode');
+            chassisEl.classList.add('is-error-mode');
+        }
+        exprEl.classList.remove('hidden');
+        resEl.classList.remove('hidden', 'text-medium', 'text-long');
+        resEl.classList.add('is-error');
+        resEl.textContent = calcState.result || '';
+        return;
+    }
+
+    // Result mode (after ↵): hide expression and show ONLY final result in large typography
+    if (chassisEl) {
+        chassisEl.classList.remove('is-error-mode');
+        chassisEl.classList.add('is-result-mode');
+    }
+    exprEl.classList.add('hidden');
+    resEl.classList.remove('hidden', 'is-error', 'text-medium', 'text-long');
+
     const plainResult = calcState.result || '';
     let visualResultHtml = null;
-    if (!isError && plainResult && window.MathCore && typeof MathCore.toVisualHtml === 'function'
+    if (plainResult && window.MathCore && typeof MathCore.toVisualHtml === 'function'
         && /^[−-]?[\d.,\u202F]+$/.test(plainResult)) {
         const numeric = Number(plainResult.replace(/\u202F/g, '').replace('−', '-').replace(',', '.'));
         if (isFinite(numeric)) {
@@ -3445,16 +3471,11 @@ function updateCalcDisplay(isError = false) {
         resEl.textContent = plainResult;
     }
 
-    resEl.classList.remove('is-error', 'text-medium', 'text-long');
-    if (isError) {
-        resEl.classList.add('is-error');
-    } else {
-        const len = (calcState.result || '').length;
-        if (len > 18) {
-            resEl.classList.add('text-long');
-        } else if (len > 10) {
-            resEl.classList.add('text-medium');
-        }
+    const len = plainResult.length;
+    if (len > 18) {
+        resEl.classList.add('text-long');
+    } else if (len > 10) {
+        resEl.classList.add('text-medium');
     }
 }
 
@@ -3509,6 +3530,7 @@ function evaluateCalc() {
         updateSolverOrGraph(calcState.expression);
     } catch (err) {
         calcState.result = err.message || (window.I18n ? I18n.t('errorGeneric', isEn ? 'Error' : 'Xəta') : (isEn ? 'Error' : 'Xəta'));
+        calcState.justCalculated = false;
         calcState.stepsRevealed = false;
         updateCalcDisplay(true);
         updateSolverOrGraph(calcState.expression);
