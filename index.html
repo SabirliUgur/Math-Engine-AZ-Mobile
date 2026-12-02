@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src https://api.github.com; font-src 'self' data:; object-src 'none'; base-uri 'self';">
     <meta name="theme-color" content="#4F46E5">
-    <meta name="description" content="Math EA — Müasir, yüksək dəqiqlikli və ikitərəfli elmi riyazi mühərrik (Mobile v1.8.4)">
+    <meta name="description" content="Math EA — Müasir, yüksək dəqiqlikli və ikitərəfli elmi riyazi mühərrik (Mobile v1.8.6)">
     <title>Math EA</title>
     
     <link rel="icon" type="image/png" href="icon-192.png">
@@ -13,7 +13,7 @@
     <link rel="manifest" href="manifest.json">
 
     <!-- Core Stylesheet (100% Offline, Inline SVG Icons) -->
-    <link rel="stylesheet" href="style.css?v=1.8.4">
+    <link rel="stylesheet" href="style.css?v=1.8.6">
 </head>
 <body>
 
@@ -954,14 +954,17 @@
                                 </div>
 
                                 <!-- 2. Language / Dil -->
-                                <div class="setting-item">
+                                <div class="setting-item setting-item-lang">
                                     <div class="setting-item-info">
                                         <span class="setting-item-title" data-i18n="settingLangTitle">İnterfeys Dili</span>
                                         <span class="setting-item-desc" data-i18n="settingLangDesc">Tətbiqin əsas dilini təyin edin</span>
                                     </div>
-                                    <div class="segmented-control" id="langSegmented">
-                                        <button class="seg-btn active" data-lang-val="az" type="button" data-i18n="langAz">Azərbaycan</button>
-                                        <button class="seg-btn" data-lang-val="en" type="button" data-i18n="langEn">English</button>
+                                    <div class="lang-selector-grid" id="langSelectorGrid" role="group" aria-label="Interface language">
+                                        <button class="lang-pill-btn active" data-lang="az" type="button"><span class="lang-pill-code">AZ</span><span class="lang-pill-name">Azərbaycan</span></button>
+                                        <button class="lang-pill-btn" data-lang="en" type="button"><span class="lang-pill-code">EN</span><span class="lang-pill-name">English</span></button>
+                                        <button class="lang-pill-btn" data-lang="tr" type="button"><span class="lang-pill-code">TR</span><span class="lang-pill-name">Türkçe</span></button>
+                                        <button class="lang-pill-btn" data-lang="ru" type="button"><span class="lang-pill-code">RU</span><span class="lang-pill-name">Русский</span></button>
+                                        <button class="lang-pill-btn" data-lang="de" type="button"><span class="lang-pill-code">DE</span><span class="lang-pill-name">Deutsch</span></button>
                                     </div>
                                 </div>
 
@@ -1092,10 +1095,10 @@
                             <div id="settings-info-container" class="settings-info-panel hidden">
                                 <div class="settings-info-header">
                                     <div class="info-badge-row">
-                                        <span class="info-tag-version" data-i18n="appVersionVal">Mobile v1.8.4 (Android Capacitor)</span>
-                                        <span class="info-tag-cache" data-i18n="pwaCacheActive">Oflayn Hazır (Mobile v1.8.4)</span>
+                                        <span class="info-tag-version" data-i18n="appVersionVal">Mobile v1.8.6 (Android Capacitor)</span>
+                                        <span class="info-tag-cache" data-i18n="pwaCacheActive">Oflayn Hazır (Mobile v1.8.6)</span>
                                     </div>
-                                    <p class="text-xs text-text-muted mt-1" data-i18n="mobileUpdatesNote">Veb-only yeniləmələr dayandırılıb — müstəqil Android tətbiqi (Mobile v1.8.4).</p>
+                                    <p class="text-xs text-text-muted mt-1" data-i18n="mobileUpdatesNote">Veb-only yeniləmələr dayandırılıb — müstəqil Android tətbiqi (Mobile v1.8.6).</p>
                                 </div>
 
                                 <!-- Lightweight GitHub Release APK Update Checker -->
@@ -1149,7 +1152,7 @@
                 <svg class="app-svg-icon text-accent" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="2" width="14" height="20" rx="2"></rect><polyline points="9 12 12 15 15 12"></polyline><line x1="12" y1="7" x2="12" y2="15"></line></svg>
                 <h3 id="otaUpdateTitle" class="ota-update-title" data-i18n="otaUpdateTitle">Tətbiq Yenilənir</h3>
             </div>
-            <p id="otaUpdateSubtitle" class="ota-update-subtitle">v1.8.4</p>
+            <p id="otaUpdateSubtitle" class="ota-update-subtitle">v1.8.6</p>
             <div class="ota-progress-track">
                 <div id="otaProgressBar" class="ota-progress-bar" style="width: 0%;"></div>
             </div>
@@ -1182,13 +1185,13 @@
     </div>
 
     <!-- Scripts -->
-    <script src="js/math-core.js?v=1.8.4"></script>
-    <script src="js/i18n.js?v=1.8.4"></script>
-    <script src="js/math-editor.js?v=1.8.4"></script>
-    <script src="js/visual-charts.js?v=1.8.4"></script>
-    <script src="js/step-solver.js?v=1.8.4"></script>
-    <script src="js/formula-hub.js?v=1.8.4"></script>
-    <script src="js/guide-bot.js?v=1.8.4"></script>
-    <script src="app.js?v=1.8.4"></script>
+    <script src="js/math-core.js?v=1.8.6"></script>
+    <script src="js/i18n.js?v=1.8.6"></script>
+    <script src="js/math-editor.js?v=1.8.6"></script>
+    <script src="js/visual-charts.js?v=1.8.6"></script>
+    <script src="js/step-solver.js?v=1.8.6"></script>
+    <script src="js/formula-hub.js?v=1.8.6"></script>
+    <script src="js/guide-bot.js?v=1.8.6"></script>
+    <script src="app.js?v=1.8.6"></script>
 </body>
 </html>

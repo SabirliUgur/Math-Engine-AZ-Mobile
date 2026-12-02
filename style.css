@@ -2731,6 +2731,100 @@ body.dark-theme .geo-sym-btn:active {
     box-shadow: 0 1px 3px rgba(79, 70, 229, 0.3);
 }
 
+/* ---------- Multi-language Selector Grid ---------- */
+.lang-selector-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 0.5rem;
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+    flex-shrink: 0;
+}
+
+.lang-pill-btn {
+    display: inline-flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 0.15rem;
+    min-width: 0;
+    min-height: 44px;
+    padding: 0.4rem 0.35rem;
+    border: 1px solid var(--border);
+    border-radius: 0.75rem;
+    background: var(--bg-card);
+    color: var(--text-sec);
+    font-family: inherit;
+    font-size: 0.78rem;
+    font-weight: 500;
+    line-height: 1.15;
+    cursor: pointer;
+    overflow: hidden;
+    transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+    user-select: none;
+    -webkit-tap-highlight-color: transparent;
+}
+
+.lang-pill-code {
+    font-size: 0.68rem;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    opacity: 0.75;
+}
+
+.lang-pill-name {
+    display: block;
+    max-width: 100%;
+    min-width: 0;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.lang-pill-btn:hover {
+    color: var(--text);
+    border-color: var(--accent);
+}
+
+.lang-pill-btn:focus-visible {
+    outline: 2px solid #4F46E5;
+    outline-offset: 2px;
+}
+
+.lang-pill-btn.active {
+    background: #4F46E5;
+    border-color: #4F46E5;
+    color: #ffffff;
+    font-weight: 600;
+    box-shadow: 0 2px 6px rgba(79, 70, 229, 0.35);
+}
+
+.lang-pill-btn.active .lang-pill-code {
+    opacity: 0.9;
+}
+
+@media (max-width: 420px) {
+    .lang-selector-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        max-width: 100%;
+    }
+}
+
+.setting-item-lang {
+    display: block;
+}
+
+.setting-item-lang .setting-item-info {
+    margin-bottom: 0.75rem;
+}
+
+.setting-item-lang .lang-selector-grid {
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+}
+
 /* ---------- Step-by-Step Solver ---------- */
 .solver-container {
     width: 100%;

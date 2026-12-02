@@ -1,10 +1,10 @@
 /* ============================================================
-   ELMI KALKULYATOR — APP.JS (Mobile v1.8.4 — Capacitor Android Edition)
+   ELMI KALKULYATOR — APP.JS (Mobile v1.8.6 — Capacitor Android Edition)
    Bütün riyazi hesablamalar lokal olaraq MathCore mühərriki ilə icra olunur.
    Heç bir eval() və ya new Function() istifadə olunmur.
    ============================================================ */
 
-const APP_MOBILE_VERSION = '1.8.4';
+const APP_MOBILE_VERSION = '1.8.6';
 const GITHUB_RELEASES_API = 'https://api.github.com/repos/SabirliUgur/Math-Engine-AZ-Mobile/releases/latest';
 const GITHUB_RELEASES_URL = 'https://github.com/SabirliUgur/Math-Engine-AZ-Mobile/releases';
 const TRUSTED_OTA_APK_PREFIX = 'https://github.com/SabirliUgur/Math-Engine-AZ-Mobile/releases/download/';
@@ -277,21 +277,31 @@ function initSettings() {
         });
     }
 
-    // 3. Language Segmented Control
-    const langSegmented = document.getElementById('langSegmented');
-    if (langSegmented) {
+    // 3. Language Selector Grid (5 languages)
+    const langGrid = document.getElementById('langSelectorGrid');
+    if (langGrid) {
         const curLang = window.I18n ? I18n.getLanguage() : 'az';
-        langSegmented.querySelectorAll('.seg-btn').forEach(btn => {
-            btn.classList.toggle('active', btn.dataset.langVal === curLang);
+        const langButtons = langGrid.querySelectorAll('[data-lang]');
+        const syncLangButtons = (lang) => {
+            langButtons.forEach(b => {
+                const isActive = b.dataset.lang === lang;
+                b.classList.toggle('active', isActive);
+                b.setAttribute('aria-pressed', isActive ? 'true' : 'false');
+            });
+        };
+        syncLangButtons(curLang);
+        langButtons.forEach(btn => {
             btn.addEventListener('click', () => {
-                const lang = btn.dataset.langVal;
-                langSegmented.querySelectorAll('.seg-btn').forEach(b => b.classList.toggle('active', b === btn));
+                const lang = btn.dataset.lang;
+                if (!lang) return;
+                localStorage.setItem('math_engine_az_lang', lang);
                 if (window.I18n) {
                     I18n.setLanguage(lang);
                 }
                 if (window.MathCore && typeof MathCore.setLanguage === 'function') {
                     MathCore.setLanguage(lang);
                 }
+                syncLangButtons(lang);
                 refreshLocalizedUI();
             });
         });
@@ -1629,9 +1639,13 @@ window.resetSettingsDefaults = function() {
     if (themeSeg) {
         themeSeg.querySelectorAll('.seg-btn').forEach(b => b.classList.toggle('active', b.dataset.themeVal === 'auto'));
     }
-    const langSeg = document.getElementById('langSegmented');
-    if (langSeg) {
-        langSeg.querySelectorAll('.seg-btn').forEach(b => b.classList.toggle('active', b.dataset.langVal === 'az'));
+    const langGrid = document.getElementById('langSelectorGrid');
+    if (langGrid) {
+        langGrid.querySelectorAll('[data-lang]').forEach(b => {
+            const isActive = b.dataset.lang === 'az';
+            b.classList.toggle('active', isActive);
+            b.setAttribute('aria-pressed', isActive ? 'true' : 'false');
+        });
     }
     const hapticToggle = document.getElementById('hapticToggle');
     if (hapticToggle) hapticToggle.checked = true;
@@ -1700,7 +1714,7 @@ window.checkAndroidReleaseUpdate = async function() {
 
         if (res.status === 404) {
             statusEl.classList.add('is-success');
-            statusEl.textContent = tr('updateNoRelease', isEn ? 'No GitHub .apk releases published yet — running Mobile v1.8.4' : 'Hələ GitHub .apk buraxılışı dərc olunmayıb — Mobile v1.8.4 aktivdir.');
+            statusEl.textContent = tr('updateNoRelease', isEn ? 'No GitHub .apk releases published yet — running Mobile v1.8.6' : 'Hələ GitHub .apk buraxılışı dərc olunmayıb — Mobile v1.8.6 aktivdir.');
             return;
         }
         if (!res.ok) {
@@ -1747,7 +1761,7 @@ window.checkAndroidReleaseUpdate = async function() {
             }
         } else {
             statusEl.classList.add('is-success');
-            statusEl.textContent = tr('updateLatest', isEn ? 'You are using the latest version (Mobile v1.8.4).' : 'Ən son versiyadan istifadə edirsiniz (Mobile v1.8.4).');
+            statusEl.textContent = tr('updateLatest', isEn ? 'You are using the latest version (Mobile v1.8.6).' : 'Ən son versiyadan istifadə edirsiniz (Mobile v1.8.6).');
         }
     } catch (err) {
         statusEl.classList.add('is-error');

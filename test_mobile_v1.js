@@ -256,30 +256,30 @@ it('Smooth page transitions and mobile safe-area rules exist in CSS & HTML', () 
 // -------------------------------------------------------------
 console.log('\n[5] Capacitor Config & Mobile v1.0.0 Metadata');
 
-it('package.json & capacitor.config.json match Mobile v1.8.4 Android specs', () => {
+it('package.json & capacitor.config.json match Mobile v1.8.6 Android specs', () => {
     const pkg = JSON.parse(fs.readFileSync(path.join(ROOT, 'package.json'), 'utf8'));
     const cap = JSON.parse(fs.readFileSync(path.join(ROOT, 'capacitor.config.json'), 'utf8'));
-    assert.strictEqual(pkg.version, '1.8.4');
+    assert.strictEqual(pkg.version, '1.8.6');
     assert.strictEqual(cap.appId, 'com.sabirliugur.mathengineaz');
     assert.strictEqual(cap.appName, 'Math EA');
     assert.strictEqual(cap.webDir, 'www');
     assert.ok(fs.existsSync(path.join(ROOT, 'scripts/build-www.js')), 'scripts/build-www.js must exist');
 });
 
-it('Version metadata across index.html, i18n.js, README.md, CHANGELOG.md reflects Mobile v1.8.4 & Update Checker targets Math-Engine-AZ-Mobile', () => {
+it('Version metadata across index.html, i18n.js, README.md, CHANGELOG.md reflects Mobile v1.8.6 & Update Checker targets Math-Engine-AZ-Mobile', () => {
     const readme = fs.readFileSync(path.join(ROOT, 'README.md'), 'utf8');
     const changelog = fs.readFileSync(path.join(ROOT, 'CHANGELOG.md'), 'utf8');
     const pkg = JSON.parse(fs.readFileSync(path.join(ROOT, 'package.json'), 'utf8'));
-    assert.ok(html.includes('Mobile v1.8.4'), 'index.html should show Mobile v1.7.1');
+    assert.ok(html.includes('Mobile v1.8.6'), 'index.html should show Mobile v1.7.1');
     assert.ok(html.includes('id="checkUpdateBtn"') && appJs.includes('checkAndroidReleaseUpdate'), 'GitHub Release checker must be present');
-    assert.ok(appJs.includes("const APP_MOBILE_VERSION = '1.8.4'"), 'APP_MOBILE_VERSION must be 1.8.4');
+    assert.ok(appJs.includes("const APP_MOBILE_VERSION = '1.8.6'"), 'APP_MOBILE_VERSION must be 1.8.6');
     assert.ok(appJs.includes('https://api.github.com/repos/SabirliUgur/Math-Engine-AZ-Mobile/releases/latest'), 'Update API must point to Math-Engine-AZ-Mobile');
     assert.ok(appJs.includes('https://github.com/SabirliUgur/Math-Engine-AZ-Mobile/releases'), 'Releases URL must point to Math-Engine-AZ-Mobile');
     assert.ok(!appJs.includes('repos/SabirliUgur/Math-Engine-AZ/releases'), 'Old web repo release endpoint must not be referenced');
     assert.strictEqual(pkg.repository.url, 'git+https://github.com/SabirliUgur/Math-Engine-AZ-Mobile.git');
     assert.ok(!html.includes('class="settings-info-title"') && !html.includes('class="settings-info-desc"'), 'Duplicate inner Sistem Məlumatı heading/subtitle must be removed');
-    assert.ok(I18n.TRANSLATIONS.az.appVersionVal.includes('Mobile v1.8.4'));
-    assert.ok(I18n.TRANSLATIONS.en.appVersionVal.includes('Mobile v1.8.4'));
+    assert.ok(I18n.TRANSLATIONS.az.appVersionVal.includes('Mobile v1.8.6'));
+    assert.ok(I18n.TRANSLATIONS.en.appVersionVal.includes('Mobile v1.8.6'));
     assert.ok(readme.includes('Mobile v1.7.1') && readme.includes('SabirliUgur/Math-Engine-AZ-Mobile'));
     assert.ok(changelog.includes('Mobile v1.7.1'));
 });
@@ -289,8 +289,8 @@ it('Capacitor android/ project is initialized with com.sabirliugur.mathengineaz 
     const strings = fs.readFileSync(path.join(ROOT, 'android/app/src/main/res/values/strings.xml'), 'utf8');
     const manifest = fs.readFileSync(path.join(ROOT, 'android/app/src/main/AndroidManifest.xml'), 'utf8');
     assert.ok(gradle.includes('applicationId "com.sabirliugur.mathengineaz"'));
-    assert.ok(gradle.includes('versionCode 22'));
-    assert.ok(gradle.includes('versionName "1.8.4"'));
+    assert.ok(gradle.includes('versionCode 24'));
+    assert.ok(gradle.includes('versionName "1.8.6"'));
     assert.ok(strings.includes('<string name="app_name">Math EA</string>'));
     assert.ok(manifest.includes('android:windowSoftInputMode="adjustResize"'));
     assert.ok(fs.existsSync(path.join(ROOT, 'android/app/src/main/assets/public/index.html')), 'Synced public/index.html must exist in Android assets');
@@ -1348,9 +1348,9 @@ it('Formula Hub contains b² superscript and Pythagorean Identity query isolates
     assert.ok(!pythMatches.formulas.some(f => f.id === 'alg_diff_squares'), 'Must not match Difference of Squares');
 });
 
-it('English up-to-date banner is localized as "You are using the latest version (Mobile v1.8.4)."', () => {
-    assert.strictEqual(I18n.TRANSLATIONS.en.updateLatest, 'You are using the latest version (Mobile v1.8.4).');
-    assert.ok(appJs.includes('You are using the latest version (Mobile v1.8.4).'), 'app.js must include v1.7.1 latest version string');
+it('English up-to-date banner is localized as "You are using the latest version (Mobile v1.8.6)."', () => {
+    assert.strictEqual(I18n.TRANSLATIONS.en.updateLatest, 'You are using the latest version (Mobile v1.8.6).');
+    assert.ok(appJs.includes('You are using the latest version (Mobile v1.8.6).'), 'app.js must include v1.7.1 latest version string');
 });
 
 // -------------------------------------------------------------
@@ -2181,6 +2181,76 @@ it('Android ApkUpdaterPlugin & app.js implement showSystemToast (keeping calc ex
     assert.strictEqual(toastCalls.length, 2, 'Evaluation error must trigger Toast');
     assert.strictEqual(els.calcExpression.classList.contains('hidden'), false, 'Expression must remain visible on evaluation error');
     assert.strictEqual(els.calcResult.classList.contains('is-error'), false, 'Main screen must not show red inline error text');
+});
+
+// -------------------------------------------------------------
+// Multi-language architecture (az, en, tr, ru, de)
+// -------------------------------------------------------------
+console.log('\n[Multi-language] Dictionary parity & selector wiring');
+
+it('All five dictionaries (az, en, tr, ru, de) expose an identical key set', () => {
+    const langs = ['az', 'en', 'tr', 'ru', 'de'];
+    const baseKeys = Object.keys(I18n.TRANSLATIONS.az).sort();
+    assert.ok(baseKeys.length > 0, 'az dictionary must not be empty');
+    langs.forEach(lang => {
+        assert.ok(I18n.TRANSLATIONS[lang], `Missing dictionary: ${lang}`);
+        const keys = Object.keys(I18n.TRANSLATIONS[lang]).sort();
+        assert.strictEqual(keys.length, baseKeys.length, `${lang} key count (${keys.length}) must equal az (${baseKeys.length})`);
+        const missing = baseKeys.filter(k => !(k in I18n.TRANSLATIONS[lang]));
+        const extra = keys.filter(k => !(k in I18n.TRANSLATIONS.az));
+        assert.deepStrictEqual(missing, [], `${lang} is missing keys: ${missing.join(', ')}`);
+        assert.deepStrictEqual(extra, [], `${lang} has unexpected keys: ${extra.join(', ')}`);
+    });
+});
+
+it('Every dictionary value is a non-empty string', () => {
+    ['az', 'en', 'tr', 'ru', 'de'].forEach(lang => {
+        Object.keys(I18n.TRANSLATIONS[lang]).forEach(key => {
+            const val = I18n.TRANSLATIONS[lang][key];
+            assert.strictEqual(typeof val, 'string', `${lang}.${key} must be a string`);
+            assert.ok(val.trim().length > 0, `${lang}.${key} must not be empty`);
+        });
+    });
+});
+
+it('setLanguage accepts all five languages and persists to math_engine_az_lang', () => {
+    const store = {};
+    global.localStorage = {
+        getItem: k => (k in store ? store[k] : null),
+        setItem: (k, v) => { store[k] = String(v); },
+        removeItem: k => { delete store[k]; }
+    };
+    try {
+        ['az', 'en', 'tr', 'ru', 'de'].forEach(lang => {
+            I18n.setLanguage(lang);
+            assert.strictEqual(I18n.getLanguage(), lang, `setLanguage('${lang}') must switch language`);
+            assert.strictEqual(store['math_engine_az_lang'], lang, `localStorage must persist '${lang}'`);
+        });
+        I18n.setLanguage('xx');
+        assert.strictEqual(I18n.getLanguage(), 'de', 'Unsupported language must be ignored');
+    } finally {
+        delete global.localStorage;
+        I18n.setLanguage('az');
+    }
+});
+
+it('t() falls back through en then az then the key itself', () => {
+    I18n.setLanguage('de');
+    assert.strictEqual(I18n.t('tabCalculator'), I18n.TRANSLATIONS.de.tabCalculator);
+    assert.strictEqual(I18n.t('__missing_key__'), '__missing_key__');
+    I18n.setLanguage('az');
+});
+
+it('Settings language selector is a 5-language grid wired via data-lang', () => {
+    assert.ok(html.includes('id="langSelectorGrid"'), 'langSelectorGrid must exist in index.html');
+    assert.ok(!html.includes('id="langSegmented"'), 'Legacy 2-button langSegmented control must be removed');
+    ['az', 'en', 'tr', 'ru', 'de'].forEach(lang => {
+        assert.ok(html.includes(`data-lang="${lang}"`), `Selector must expose data-lang="${lang}"`);
+    });
+    assert.ok(css.includes('.lang-pill-btn') && css.includes('min-height: 44px'), 'lang-pill-btn style with 44px min-height must exist');
+    assert.ok(css.includes('#4F46E5'), 'Active language pill must use #4F46E5 accent');
+    assert.ok(appJs.includes("querySelectorAll('[data-lang]')"), 'app.js must bind all [data-lang] buttons');
+    assert.ok(appJs.includes("localStorage.setItem('math_engine_az_lang'"), 'app.js must persist language selection');
 });
 
 console.log(`\n========================================`);
