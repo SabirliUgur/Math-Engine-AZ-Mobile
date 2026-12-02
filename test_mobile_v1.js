@@ -256,30 +256,30 @@ it('Smooth page transitions and mobile safe-area rules exist in CSS & HTML', () 
 // -------------------------------------------------------------
 console.log('\n[5] Capacitor Config & Mobile v1.0.0 Metadata');
 
-it('package.json & capacitor.config.json match Mobile v1.8.3 Android specs', () => {
+it('package.json & capacitor.config.json match Mobile v1.8.4 Android specs', () => {
     const pkg = JSON.parse(fs.readFileSync(path.join(ROOT, 'package.json'), 'utf8'));
     const cap = JSON.parse(fs.readFileSync(path.join(ROOT, 'capacitor.config.json'), 'utf8'));
-    assert.strictEqual(pkg.version, '1.8.3');
+    assert.strictEqual(pkg.version, '1.8.4');
     assert.strictEqual(cap.appId, 'com.sabirliugur.mathengineaz');
     assert.strictEqual(cap.appName, 'Math EA');
     assert.strictEqual(cap.webDir, 'www');
     assert.ok(fs.existsSync(path.join(ROOT, 'scripts/build-www.js')), 'scripts/build-www.js must exist');
 });
 
-it('Version metadata across index.html, i18n.js, README.md, CHANGELOG.md reflects Mobile v1.8.3 & Update Checker targets Math-Engine-AZ-Mobile', () => {
+it('Version metadata across index.html, i18n.js, README.md, CHANGELOG.md reflects Mobile v1.8.4 & Update Checker targets Math-Engine-AZ-Mobile', () => {
     const readme = fs.readFileSync(path.join(ROOT, 'README.md'), 'utf8');
     const changelog = fs.readFileSync(path.join(ROOT, 'CHANGELOG.md'), 'utf8');
     const pkg = JSON.parse(fs.readFileSync(path.join(ROOT, 'package.json'), 'utf8'));
-    assert.ok(html.includes('Mobile v1.8.3'), 'index.html should show Mobile v1.7.1');
+    assert.ok(html.includes('Mobile v1.8.4'), 'index.html should show Mobile v1.7.1');
     assert.ok(html.includes('id="checkUpdateBtn"') && appJs.includes('checkAndroidReleaseUpdate'), 'GitHub Release checker must be present');
-    assert.ok(appJs.includes("const APP_MOBILE_VERSION = '1.8.3'"), 'APP_MOBILE_VERSION must be 1.8.3');
+    assert.ok(appJs.includes("const APP_MOBILE_VERSION = '1.8.4'"), 'APP_MOBILE_VERSION must be 1.8.4');
     assert.ok(appJs.includes('https://api.github.com/repos/SabirliUgur/Math-Engine-AZ-Mobile/releases/latest'), 'Update API must point to Math-Engine-AZ-Mobile');
     assert.ok(appJs.includes('https://github.com/SabirliUgur/Math-Engine-AZ-Mobile/releases'), 'Releases URL must point to Math-Engine-AZ-Mobile');
     assert.ok(!appJs.includes('repos/SabirliUgur/Math-Engine-AZ/releases'), 'Old web repo release endpoint must not be referenced');
     assert.strictEqual(pkg.repository.url, 'git+https://github.com/SabirliUgur/Math-Engine-AZ-Mobile.git');
     assert.ok(!html.includes('class="settings-info-title"') && !html.includes('class="settings-info-desc"'), 'Duplicate inner Sistem Məlumatı heading/subtitle must be removed');
-    assert.ok(I18n.TRANSLATIONS.az.appVersionVal.includes('Mobile v1.8.3'));
-    assert.ok(I18n.TRANSLATIONS.en.appVersionVal.includes('Mobile v1.8.3'));
+    assert.ok(I18n.TRANSLATIONS.az.appVersionVal.includes('Mobile v1.8.4'));
+    assert.ok(I18n.TRANSLATIONS.en.appVersionVal.includes('Mobile v1.8.4'));
     assert.ok(readme.includes('Mobile v1.7.1') && readme.includes('SabirliUgur/Math-Engine-AZ-Mobile'));
     assert.ok(changelog.includes('Mobile v1.7.1'));
 });
@@ -289,8 +289,8 @@ it('Capacitor android/ project is initialized with com.sabirliugur.mathengineaz 
     const strings = fs.readFileSync(path.join(ROOT, 'android/app/src/main/res/values/strings.xml'), 'utf8');
     const manifest = fs.readFileSync(path.join(ROOT, 'android/app/src/main/AndroidManifest.xml'), 'utf8');
     assert.ok(gradle.includes('applicationId "com.sabirliugur.mathengineaz"'));
-    assert.ok(gradle.includes('versionCode 21'));
-    assert.ok(gradle.includes('versionName "1.8.3"'));
+    assert.ok(gradle.includes('versionCode 22'));
+    assert.ok(gradle.includes('versionName "1.8.4"'));
     assert.ok(strings.includes('<string name="app_name">Math EA</string>'));
     assert.ok(manifest.includes('android:windowSoftInputMode="adjustResize"'));
     assert.ok(fs.existsSync(path.join(ROOT, 'android/app/src/main/assets/public/index.html')), 'Synced public/index.html must exist in Android assets');
@@ -1348,9 +1348,9 @@ it('Formula Hub contains b² superscript and Pythagorean Identity query isolates
     assert.ok(!pythMatches.formulas.some(f => f.id === 'alg_diff_squares'), 'Must not match Difference of Squares');
 });
 
-it('English up-to-date banner is localized as "You are using the latest version (Mobile v1.8.3)."', () => {
-    assert.strictEqual(I18n.TRANSLATIONS.en.updateLatest, 'You are using the latest version (Mobile v1.8.3).');
-    assert.ok(appJs.includes('You are using the latest version (Mobile v1.8.3).'), 'app.js must include v1.7.1 latest version string');
+it('English up-to-date banner is localized as "You are using the latest version (Mobile v1.8.4)."', () => {
+    assert.strictEqual(I18n.TRANSLATIONS.en.updateLatest, 'You are using the latest version (Mobile v1.8.4).');
+    assert.ok(appJs.includes('You are using the latest version (Mobile v1.8.4).'), 'app.js must include v1.7.1 latest version string');
 });
 
 // -------------------------------------------------------------
