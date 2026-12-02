@@ -4041,11 +4041,17 @@
         return out;
     }
 
-    function escapeHtmlText(value) {
-        return String(value)
+    function escapeHtml(value) {
+        return String(value == null ? '' : value)
             .replace(/&/g, '&amp;')
             .replace(/</g, '&lt;')
-            .replace(/>/g, '&gt;');
+            .replace(/>/g, '&gt;')
+            .replace(/"/g, '&quot;')
+            .replace(/'/g, '&#39;');
+    }
+
+    function escapeHtmlText(value) {
+        return escapeHtml(value);
     }
 
     function astEquals(a, b) {
@@ -4638,6 +4644,7 @@
         simplifySymbolic,
         formatGroupedNumber,
         toVisualHtml,
+        escapeHtml,
         HistoryStore,
         ERRORS,
         CONSTANTS,

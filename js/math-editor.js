@@ -1006,7 +1006,7 @@
 
             if (isRoot) {
                 const activeClass = isActive ? ' is-active-slot' : '';
-                return `<div class="vmath-root-slot${activeClass}" data-slot-id="${slot.id}" onclick="VisualMathEditor.setActiveSlot('${slot.id}', event)">${innerHtml || '<span class="vmath-placeholder">&nbsp;</span>'}${caretHtml}</div>`;
+                return `<div class="vmath-root-slot${activeClass}" data-slot-id="${slot.id}">${innerHtml || '<span class="vmath-placeholder">&nbsp;</span>'}${caretHtml}</div>`;
             }
 
             const slotTypeClass = ` vmath-${slot.slotType || 'box'}`;
@@ -1014,7 +1014,7 @@
             const hintAttr = (slot.hint && isSlotEmpty(slot))
                 ? ` data-hint="${String(slot.hint).replace(/"/g, '&quot;')}"`
                 : '';
-            return `<span class="vmath-slot${slotTypeClass}${activeClass}" data-slot-id="${slot.id}"${hintAttr} onclick="VisualMathEditor.setActiveSlot('${slot.id}', event)">${innerHtml}${caretHtml}</span>`;
+            return `<span class="vmath-slot${slotTypeClass}${activeClass}" data-slot-id="${slot.id}"${hintAttr}>${innerHtml}${caretHtml}</span>`;
         }
 
         function renderHtml() {
@@ -1030,6 +1030,17 @@
         function init(container, onChange) {
             containerElement = container;
             changeCallback = onChange;
+            if (containerElement && !containerElement.dataset.vmeClickBound) {
+                containerElement.dataset.vmeClickBound = '1';
+                containerElement.addEventListener('click', (event) => {
+                    const slotEl = event && event.target && typeof event.target.closest === 'function'
+                        ? event.target.closest('[data-slot-id]')
+                        : null;
+                    if (slotEl && containerElement.contains(slotEl)) {
+                        setActiveSlot(slotEl.dataset.slotId, event);
+                    }
+                });
+            }
             render();
         }
 

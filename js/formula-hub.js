@@ -566,6 +566,15 @@
         return false;
     }
 
+    function escapeHtml(value) {
+        return String(value == null ? '' : value)
+            .replace(/&/g, '&amp;')
+            .replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;')
+            .replace(/"/g, '&quot;')
+            .replace(/'/g, '&#39;');
+    }
+
     function renderGrid(gridEl) {
         if (!gridEl) return;
         const lang = getLang();
@@ -573,7 +582,10 @@
         const items = getFormulas(state.category, state.query, lang);
 
         if (items.length === 0) {
-            gridEl.innerHTML = `<div class="formula-empty-state">${isEn ? 'No formulas match your search.' : 'Axtarışa uyğun düstur tapılmadı.'}</div>`;
+            const rawQ = String(state.query || '').trim();
+            const qSuffix = rawQ ? ` <span class="formula-empty-query">(${escapeHtml(rawQ)})</span>` : '';
+            const emptyMsg = escapeHtml(isEn ? 'No formulas match your search.' : 'Axtarışa uyğun düstur tapılmadı.');
+            gridEl.innerHTML = `<div class="formula-empty-state">${emptyMsg}${qSuffix}</div>`;
             return;
         }
 
@@ -590,17 +602,17 @@
             const btnClass = item.actionType === 'editor' ? 'formula-action-btn is-editor' : 'formula-action-btn is-module';
 
             return `
-                <article class="formula-card" data-formula-id="${item.id}" data-category="${item.category}">
+                <article class="formula-card" data-formula-id="${escapeHtml(item.id)}" data-category="${escapeHtml(item.category)}">
                     <div class="formula-card-top">
-                        <span class="formula-cat-pill">${catMap[item.category] || item.category}</span>
-                        <span class="formula-badge-pill">${loc.badge}</span>
+                        <span class="formula-cat-pill">${escapeHtml(catMap[item.category] || item.category)}</span>
+                        <span class="formula-badge-pill">${escapeHtml(loc.badge)}</span>
                     </div>
-                    <h3 class="formula-card-title">${loc.title}</h3>
+                    <h3 class="formula-card-title">${escapeHtml(loc.title)}</h3>
                     <div class="formula-math-box">${item.formulaHtml}</div>
-                    <p class="formula-card-desc">${loc.desc}</p>
-                    <button type="button" class="${btnClass}" data-apply-formula="${item.id}">
-                        <span class="material-symbols-outlined text-[16px]">${btnIcon}</span>
-                        <span>${btnText}</span>
+                    <p class="formula-card-desc">${escapeHtml(loc.desc)}</p>
+                    <button type="button" class="${escapeHtml(btnClass)}" data-apply-formula="${escapeHtml(item.id)}">
+                        <span class="material-symbols-outlined text-[16px]">${escapeHtml(btnIcon)}</span>
+                        <span>${escapeHtml(btnText)}</span>
                     </button>
                 </article>
             `;
@@ -612,8 +624,8 @@
         const lang = getLang();
         const isEn = lang === 'en';
         chipsEl.innerHTML = CATEGORIES.map(cat => `
-            <button type="button" class="formula-cat-chip${state.category === cat.id ? ' active' : ''}" data-formula-cat="${cat.id}">
-                ${isEn ? cat.en : cat.az}
+            <button type="button" class="formula-cat-chip${state.category === cat.id ? ' active' : ''}" data-formula-cat="${escapeHtml(cat.id)}">
+                ${escapeHtml(isEn ? cat.en : cat.az)}
             </button>
         `).join('');
     }
@@ -667,6 +679,7 @@
         FORMULAS,
         getFormulas,
         applyFormula,
+        escapeHtml,
         init,
         render
     };

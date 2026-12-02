@@ -3,8 +3,9 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src https://api.github.com; font-src 'self' data:; object-src 'none'; base-uri 'self';">
     <meta name="theme-color" content="#4F46E5">
-    <meta name="description" content="Math EA — Müasir, yüksək dəqiqlikli və ikitərəfli elmi riyazi mühərrik (Mobile v1.7.9)">
+    <meta name="description" content="Math EA — Müasir, yüksək dəqiqlikli və ikitərəfli elmi riyazi mühərrik (Mobile v1.8.0)">
     <title>Math EA</title>
     
     <link rel="icon" type="image/png" href="icon-192.png">
@@ -18,7 +19,7 @@
     <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200" rel="stylesheet">
 
     <!-- Core Stylesheet -->
-    <link rel="stylesheet" href="style.css?v=1.7.9">
+    <link rel="stylesheet" href="style.css?v=1.8.0">
 </head>
 <body>
 
@@ -81,10 +82,10 @@
                 <div class="history-section-header">
                     <span class="history-section-title" data-i18n="historyTitle">Tarixçə</span>
                     <div class="history-header-actions">
-                        <button id="worksheetSelectToggleBtn" class="history-action-btn" title="Konspekt Seç" data-i18n-title="historySelectWorksheetTitle" onclick="toggleWorksheetSelectMode()" type="button">
+                        <button id="worksheetSelectToggleBtn" class="history-action-btn" title="Konspekt Seç" data-i18n-title="historySelectWorksheetTitle" type="button">
                             <span class="material-symbols-outlined text-[18px]">fact_check</span>
                         </button>
-                        <button id="clearHistoryBtn" class="history-action-btn btn-clear" title="Təmizlə" data-i18n-title="historyClear" onclick="clearHistory()" type="button">
+                        <button id="clearHistoryBtn" class="history-action-btn btn-clear" title="Təmizlə" data-i18n-title="historyClear" type="button">
                             <span class="material-symbols-outlined text-[18px]">delete_sweep</span>
                         </button>
                     </div>
@@ -92,18 +93,18 @@
                 <div id="historyWorksheetBar" class="history-worksheet-bar hidden">
                     <span id="worksheetCountInfo" class="worksheet-count-info">0 / 8</span>
                     <div class="history-worksheet-actions">
-                        <button id="shareWorksheetBtn" class="worksheet-share-btn" type="button" onclick="shareHistoryWorksheet()" disabled>
+                        <button id="shareWorksheetBtn" class="worksheet-share-btn" type="button" disabled>
                             <span class="material-symbols-outlined text-[15px]">share</span>
                             <span id="shareWorksheetBtnLabel">Konspekt Paylaş (0)</span>
                         </button>
-                        <button id="shareDualWorksheetBtn" class="worksheet-share-btn worksheet-dual-btn has-discovery-dot" data-discovery="dualWorksheet" type="button" onclick="shareDualHistoryWorksheet()">
+                        <button id="shareDualWorksheetBtn" class="worksheet-share-btn worksheet-dual-btn has-discovery-dot" data-discovery="dualWorksheet" type="button">
                             <span class="material-symbols-outlined text-[15px]">assignment</span>
                             <span id="shareDualWorksheetBtnLabel" data-i18n="dualWorksheetBtn">Dual Vərəq Paylaş</span>
                             <span class="discovery-dot" aria-hidden="true"></span>
                         </button>
                     </div>
                 </div>
-                <button id="dualWorksheetEntryBtn" class="dual-worksheet-entry-btn has-discovery-dot" data-discovery="dualWorksheet" type="button" onclick="openDualWorksheetMode()">
+                <button id="dualWorksheetEntryBtn" class="dual-worksheet-entry-btn has-discovery-dot" data-discovery="dualWorksheet" type="button">
                     <span class="material-symbols-outlined text-[16px]">assignment</span>
                     <span data-i18n="dualWorksheetBtn">Dual Vərəq Paylaş</span>
                     <span class="discovery-dot" aria-hidden="true"></span>
@@ -365,7 +366,7 @@
                                         <label for="unitFrom" data-i18n="unitFromLabel">Başlanğıc vahid:</label>
                                         <select id="unitFrom"></select>
                                     </div>
-                                    <button id="unitSwapBtn" class="unit-swap-btn" type="button" onclick="swapUnitsUI()" title="Vahidləri dəyiş" data-i18n-title="unitSwapBtn" aria-label="Swap units">
+                                    <button id="unitSwapBtn" class="unit-swap-btn" type="button" title="Vahidləri dəyiş" data-i18n-title="unitSwapBtn" aria-label="Swap units">
                                         <span class="material-symbols-outlined text-[20px]">swap_horiz</span>
                                     </button>
                                     <div class="form-group unit-select-col">
@@ -374,7 +375,7 @@
                                     </div>
                                 </div>
 
-                                <button id="unitConvertBtn" class="primary-btn" onclick="convertUnitsUI()" type="button" data-i18n="unitConvertBtn">Çevir</button>
+                                <button id="unitConvertBtn" class="primary-btn" type="button" data-i18n="unitConvertBtn">Çevir</button>
                                 <div id="unitResult" class="result-box"></div>
                             </div>
                         </div>
@@ -412,15 +413,15 @@
                             <!-- Quick-Symbol Bar -->
                             <div id="geoSymbolBar" class="geo-symbol-bar">
                                 <span class="geo-symbol-label" data-i18n="geoSymbols">Simvollar:</span>
-                                <button type="button" class="geo-sym-btn" onclick="insertGeoSymbol('√')">√</button>
-                                <button type="button" class="geo-sym-btn" onclick="insertGeoSymbol('π')">π</button>
-                                <button type="button" class="geo-sym-btn" onclick="insertGeoSymbol('/')">/</button>
-                                <button type="button" class="geo-sym-btn" onclick="insertGeoSymbol('^')">^</button>
-                                <button type="button" class="geo-sym-btn" onclick="insertGeoSymbol('(')">(</button>
-                                <button type="button" class="geo-sym-btn" onclick="insertGeoSymbol(')')">)</button>
+                                <button type="button" class="geo-sym-btn" data-geo-sym="√">√</button>
+                                <button type="button" class="geo-sym-btn" data-geo-sym="π">π</button>
+                                <button type="button" class="geo-sym-btn" data-geo-sym="/">/</button>
+                                <button type="button" class="geo-sym-btn" data-geo-sym="^">^</button>
+                                <button type="button" class="geo-sym-btn" data-geo-sym="(">(</button>
+                                <button type="button" class="geo-sym-btn" data-geo-sym=")">)</button>
                             </div>
                             <div id="shapeInputs" class="input-row"></div>
-                            <button id="geoCalcBtn" class="primary-btn" style="display:none;" onclick="calculateGeometry()" data-i18n="btnCalculate">Hesabla</button>
+                            <button id="geoCalcBtn" class="primary-btn" style="display:none;" type="button" data-i18n="btnCalculate">Hesabla</button>
                             <div id="geoResults" class="result-box"></div>
                         </div>
                     </section>
@@ -453,7 +454,7 @@
                                     <div class="input-group"><label>b =</label><input type="number" id="qb" step="any" placeholder="0"></div>
                                     <div class="input-group"><label>c =</label><input type="number" id="qc" step="any" placeholder="0"></div>
                                 </div>
-                                <button class="primary-btn" onclick="solveQuadratic()" type="button" data-i18n="btnSolve">Həll et</button>
+                                <button class="primary-btn" data-action="solveQuadratic" type="button" data-i18n="btnSolve">Həll et</button>
                                 <div id="quadraticResult" class="result-box"></div>
                             </div>
 
@@ -472,7 +473,7 @@
                                         <input type="number" id="l2c2" step="any" class="sm-input">
                                     </div>
                                 </div>
-                                <button class="primary-btn" onclick="solveLinear2()" type="button" data-i18n="btnSolve">Həll et</button>
+                                <button class="primary-btn" data-action="solveLinear2" type="button" data-i18n="btnSolve">Həll et</button>
                                 <div id="linear2Result" class="result-box"></div>
                             </div>
 
@@ -499,7 +500,7 @@
                                         <input type="number" id="l3d3" step="any" class="sm-input">
                                     </div>
                                 </div>
-                                <button class="primary-btn" onclick="solveLinear3()" type="button" data-i18n="btnSolve">Həll et</button>
+                                <button class="primary-btn" data-action="solveLinear3" type="button" data-i18n="btnSolve">Həll et</button>
                                 <div id="linear3Result" class="result-box"></div>
                             </div>
 
@@ -507,7 +508,7 @@
                             <div id="sub-percentage" class="sub-content">
                                 <h3 class="mb-2 text-sm font-semibold text-text-sec" data-i18n="algPctTitle">Faiz Hesablamaları</h3>
                                 <div class="form-group">
-                                    <select id="pctType" onchange="updatePctInputs()">
+                                    <select id="pctType">
                                         <option value="findPercent" data-i18n="pctFindPercent">Ədədin faizini tap</option>
                                         <option value="whatPercent" data-i18n="pctWhatPercent">Bir ədəd digərinin neçə faizidir?</option>
                                         <option value="findWhole" data-i18n="pctFindWhole">X ədədin Y%-dirsə, ədədi tap</option>
@@ -516,7 +517,7 @@
                                     </select>
                                 </div>
                                 <div id="pctInputs" class="input-row"></div>
-                                <button class="primary-btn" onclick="calcPercentage()" type="button" data-i18n="btnCalculate">Hesabla</button>
+                                <button class="primary-btn" data-action="calcPercentage" type="button" data-i18n="btnCalculate">Hesabla</button>
                                 <div id="percentResult" class="result-box"></div>
                             </div>
 
@@ -524,15 +525,15 @@
                             <div id="sub-sequence" class="sub-content">
                                 <h3 class="mb-2 text-sm font-semibold text-text-sec" data-i18n="algSeqTitle">Ədədi Silsilələr</h3>
                                 <div class="radio-group">
-                                    <label class="radio-label"><input type="radio" name="seqType" value="arithmetic" checked onchange="updateSeqLabel()"> <span data-i18n="seqArithmetic">Ədədi silsilə</span></label>
-                                    <label class="radio-label"><input type="radio" name="seqType" value="geometric" onchange="updateSeqLabel()"> <span data-i18n="seqGeometric">Həndəsi silsilə</span></label>
+                                    <label class="radio-label"><input type="radio" name="seqType" value="arithmetic" checked> <span data-i18n="seqArithmetic">Ədədi silsilə</span></label>
+                                    <label class="radio-label"><input type="radio" name="seqType" value="geometric"> <span data-i18n="seqGeometric">Həndəsi silsilə</span></label>
                                 </div>
                                 <div class="input-row">
                                     <div class="input-group"><label>a₁ =</label><input type="number" id="seqA1" step="any"></div>
                                     <div class="input-group"><label id="seqDLabel">d =</label><input type="number" id="seqD" step="any"></div>
                                     <div class="input-group"><label>n =</label><input type="number" id="seqN" min="1" step="1"></div>
                                 </div>
-                                <button class="primary-btn" onclick="calcSequence()" type="button" data-i18n="btnCalculate">Hesabla</button>
+                                <button class="primary-btn" data-action="calcSequence" type="button" data-i18n="btnCalculate">Hesabla</button>
                                 <div id="sequenceResult" class="result-box"></div>
                             </div>
 
@@ -545,7 +546,7 @@
                                     <div class="input-group"><label>c (Re z₂) =</label><input type="text" id="compC" placeholder="1"></div>
                                     <div class="input-group"><label>d (Im z₂) =</label><input type="text" id="compD" placeholder="-2"></div>
                                 </div>
-                                <button class="primary-btn" onclick="calcComplex()" type="button" data-i18n="btnCalculate">Hesabla</button>
+                                <button class="primary-btn" data-action="calcComplex" type="button" data-i18n="btnCalculate">Hesabla</button>
                                 <div id="complexResult" class="result-box"></div>
                             </div>
 
@@ -566,7 +567,7 @@
                                         </select>
                                     </div>
                                 </div>
-                                <button class="primary-btn" onclick="solveInequalityUI()" type="button" data-i18n="btnSolve">Həll et</button>
+                                <button class="primary-btn" data-action="solveInequalityUI" type="button" data-i18n="btnSolve">Həll et</button>
                                 <div id="inequalityResult" class="result-box"></div>
                             </div>
 
@@ -578,7 +579,7 @@
                                     <div class="input-group"><label>q =</label><input type="number" id="gpQ" step="any" placeholder="0.5"></div>
                                     <div class="input-group"><label>n =</label><input type="number" id="gpN" min="1" step="1" placeholder="6"></div>
                                 </div>
-                                <button class="primary-btn" onclick="calcGeometricProg()" type="button" data-i18n="btnCalculate">Hesabla</button>
+                                <button class="primary-btn" data-action="calcGeometricProg" type="button" data-i18n="btnCalculate">Hesabla</button>
                                 <div id="gpResult" class="result-box"></div>
                             </div>
 
@@ -587,13 +588,13 @@
                                 <h3 class="mb-2 text-sm font-semibold text-text-sec" data-i18n="algFactorTitle">Çoxhədlilərin Vuruqlara Ayrılması</h3>
                                 <div class="geo-symbol-bar">
                                     <span class="geo-symbol-label" data-i18n="geoSymbols">Simvollar:</span>
-                                    <button type="button" class="geo-sym-btn factor-sym-btn" onclick="insertFactorSymbol('^')">^</button>
-                                    <button type="button" class="geo-sym-btn factor-sym-btn" onclick="insertFactorSymbol('²')">²</button>
-                                    <button type="button" class="geo-sym-btn factor-sym-btn" onclick="insertFactorSymbol('³')">³</button>
-                                    <button type="button" class="geo-sym-btn factor-sym-btn" onclick="insertFactorSymbol('(')">(</button>
-                                    <button type="button" class="geo-sym-btn factor-sym-btn" onclick="insertFactorSymbol(')')">)</button>
-                                    <button type="button" class="geo-sym-btn factor-sym-btn" onclick="insertFactorSymbol(' - ')">−</button>
-                                    <button type="button" class="geo-sym-btn factor-sym-btn" onclick="insertFactorSymbol(' + ')">+</button>
+                                    <button type="button" class="geo-sym-btn factor-sym-btn" data-factor-sym="^">^</button>
+                                    <button type="button" class="geo-sym-btn factor-sym-btn" data-factor-sym="²">²</button>
+                                    <button type="button" class="geo-sym-btn factor-sym-btn" data-factor-sym="³">³</button>
+                                    <button type="button" class="geo-sym-btn factor-sym-btn" data-factor-sym="(">(</button>
+                                    <button type="button" class="geo-sym-btn factor-sym-btn" data-factor-sym=")">)</button>
+                                    <button type="button" class="geo-sym-btn factor-sym-btn" data-factor-sym=" - ">−</button>
+                                    <button type="button" class="geo-sym-btn factor-sym-btn" data-factor-sym=" + ">+</button>
                                 </div>
                                 <div class="input-row">
                                     <div class="input-group full-width">
@@ -601,7 +602,7 @@
                                         <input type="text" id="factorExprInput" autocomplete="off" placeholder="Məs: 2x^2 + 5x + 2, x^2 - 9, 8a^3 - 27b^3, 6x^3 + 9x^2" data-i18n-placeholder="algFactorPlaceholder">
                                     </div>
                                 </div>
-                                <button id="factorSolveBtn" class="primary-btn" onclick="solveFactorizationUI()" type="button" data-i18n="algFactorBtn">Vuruqlara ayır</button>
+                                <button id="factorSolveBtn" class="primary-btn" data-action="solveFactorizationUI" type="button" data-i18n="algFactorBtn">Vuruqlara ayır</button>
                                 <p class="text-xs text-text-muted mt-2" data-i18n="algFactorHint">Kvadrat üçhədli, a²−b², a³±b³ və ortaq vuruqlar dəstəklənir.</p>
                                 <div id="factorResult" class="result-box"></div>
                             </div>
@@ -646,7 +647,7 @@
                                         <input type="text" id="derivFunc" placeholder="Məsələn: x^2 + 3*x + 1" data-i18n-placeholder="calcDerivPlaceholder">
                                     </div>
                                 </div>
-                                <button class="primary-btn" onclick="calcDerivative()" type="button" data-i18n="btnFindDeriv">Törəməni tap</button>
+                                <button class="primary-btn" data-action="calcDerivative" type="button" data-i18n="btnFindDeriv">Törəməni tap</button>
                                 <div id="derivativeResult" class="result-box"></div>
                             </div>
 
@@ -663,7 +664,7 @@
                                     <div class="input-group"><label data-i18n="calcIntLower">a (alt hədd) =</label><input type="number" id="intA" step="any" value="0"></div>
                                     <div class="input-group"><label data-i18n="calcIntUpper">b (üst hədd) =</label><input type="number" id="intB" step="any" value="1"></div>
                                 </div>
-                                <button class="primary-btn" onclick="calcIntegral()" type="button" data-i18n="btnCalcInt">İnteqralı hesabla</button>
+                                <button class="primary-btn" data-action="calcIntegral" type="button" data-i18n="btnCalcInt">İnteqralı hesabla</button>
                                 <div id="integralResult" class="result-box"></div>
                             </div>
 
@@ -682,7 +683,7 @@
                                         <input type="text" id="limitPoint" placeholder="Məs: 2, 0, pi/2, inf, -inf" data-i18n-placeholder="calcLimitPointPlaceholder" value="2">
                                     </div>
                                 </div>
-                                <button class="primary-btn" onclick="calcLimit()" type="button" data-i18n="btnCalcLimit">Limiti hesabla</button>
+                                <button class="primary-btn" data-action="calcLimit" type="button" data-i18n="btnCalcLimit">Limiti hesabla</button>
                                 <p class="text-xs text-text-muted mt-2" data-i18n="calcLimitHint">Ədəd (0, 2), ifadə (pi/2) və ya sonsuzluq (inf, +inf, -inf, ∞) daxil edin.</p>
                                 <div id="limitResult" class="result-box"></div>
                             </div>
@@ -756,7 +757,7 @@
                                     <button id="addGraphExprBtn" class="graph-add-fn-btn" type="button">
                                         <span data-i18n="graphAddExpr">+ İfadə daxil edin</span>
                                     </button>
-                                    <button class="primary-btn" onclick="plotFunction()" type="button" data-i18n="btnPlot">Qrafiki çək</button>
+                                    <button class="primary-btn" data-action="plotFunction" type="button" data-i18n="btnPlot">Qrafiki çək</button>
                                 </div>
 
                                 <!-- Dynamic Parameter Sliders (auto-detected like y = k*x) -->
@@ -774,12 +775,12 @@
                                 <h3 class="mb-2 text-sm font-semibold text-text-sec" data-i18n="geoCoordinate">Koordinatlar Metodu</h3>
                                 <div class="geo-symbol-bar">
                                     <span class="geo-symbol-label" data-i18n="geoSymbols">Simvollar:</span>
-                                    <button type="button" class="geo-sym-btn" onclick="insertGraphingSymbol('sub-coordinate', '√')">√</button>
-                                    <button type="button" class="geo-sym-btn" onclick="insertGraphingSymbol('sub-coordinate', 'π')">π</button>
-                                    <button type="button" class="geo-sym-btn" onclick="insertGraphingSymbol('sub-coordinate', '/')">/</button>
-                                    <button type="button" class="geo-sym-btn" onclick="insertGraphingSymbol('sub-coordinate', '^')">^</button>
-                                    <button type="button" class="geo-sym-btn" onclick="insertGraphingSymbol('sub-coordinate', '(')">(</button>
-                                    <button type="button" class="geo-sym-btn" onclick="insertGraphingSymbol('sub-coordinate', ')')">)</button>
+                                    <button type="button" class="geo-sym-btn" data-graph-sub="sub-coordinate" data-graph-sym="√">√</button>
+                                    <button type="button" class="geo-sym-btn" data-graph-sub="sub-coordinate" data-graph-sym="π">π</button>
+                                    <button type="button" class="geo-sym-btn" data-graph-sub="sub-coordinate" data-graph-sym="/">/</button>
+                                    <button type="button" class="geo-sym-btn" data-graph-sub="sub-coordinate" data-graph-sym="^">^</button>
+                                    <button type="button" class="geo-sym-btn" data-graph-sub="sub-coordinate" data-graph-sym="(">(</button>
+                                    <button type="button" class="geo-sym-btn" data-graph-sub="sub-coordinate" data-graph-sym=")">)</button>
                                 </div>
                                 <div class="input-row">
                                     <div class="input-group">
@@ -799,7 +800,7 @@
                                         <input type="text" inputmode="text" autocomplete="off" id="coordY2" value="3" placeholder="3">
                                     </div>
                                 </div>
-                                <button class="primary-btn" onclick="calcCoordinateMethod()" type="button" data-i18n="btnCalculate">Hesabla</button>
+                                <button class="primary-btn" data-action="calcCoordinateMethod" type="button" data-i18n="btnCalculate">Hesabla</button>
                                 <div id="coordResult" class="result-box"></div>
                             </div>
 
@@ -808,12 +809,12 @@
                                 <h3 class="mb-2 text-sm font-semibold text-text-sec" data-i18n="geoVector">Müstəvi Vektorları</h3>
                                 <div class="geo-symbol-bar">
                                     <span class="geo-symbol-label" data-i18n="geoSymbols">Simvollar:</span>
-                                    <button type="button" class="geo-sym-btn" onclick="insertGraphingSymbol('sub-vector', '√')">√</button>
-                                    <button type="button" class="geo-sym-btn" onclick="insertGraphingSymbol('sub-vector', 'π')">π</button>
-                                    <button type="button" class="geo-sym-btn" onclick="insertGraphingSymbol('sub-vector', '/')">/</button>
-                                    <button type="button" class="geo-sym-btn" onclick="insertGraphingSymbol('sub-vector', '^')">^</button>
-                                    <button type="button" class="geo-sym-btn" onclick="insertGraphingSymbol('sub-vector', '(')">(</button>
-                                    <button type="button" class="geo-sym-btn" onclick="insertGraphingSymbol('sub-vector', ')')">)</button>
+                                    <button type="button" class="geo-sym-btn" data-graph-sub="sub-vector" data-graph-sym="√">√</button>
+                                    <button type="button" class="geo-sym-btn" data-graph-sub="sub-vector" data-graph-sym="π">π</button>
+                                    <button type="button" class="geo-sym-btn" data-graph-sub="sub-vector" data-graph-sym="/">/</button>
+                                    <button type="button" class="geo-sym-btn" data-graph-sub="sub-vector" data-graph-sym="^">^</button>
+                                    <button type="button" class="geo-sym-btn" data-graph-sub="sub-vector" data-graph-sym="(">(</button>
+                                    <button type="button" class="geo-sym-btn" data-graph-sub="sub-vector" data-graph-sym=")">)</button>
                                 </div>
                                 <div class="input-row">
                                     <div class="input-group">
@@ -833,7 +834,7 @@
                                         <input type="text" inputmode="text" autocomplete="off" id="vecY2" value="3" placeholder="3">
                                     </div>
                                 </div>
-                                <button class="primary-btn" onclick="calcPlaneVectors()" type="button" data-i18n="btnCalculate">Hesabla</button>
+                                <button class="primary-btn" data-action="calcPlaneVectors" type="button" data-i18n="btnCalculate">Hesabla</button>
                                 <div id="vectorResult" class="result-box"></div>
                             </div>
                         </div>
@@ -859,7 +860,7 @@
                                         <input type="text" id="statData" placeholder="Məsələn: 5, 10, 15, 20, 25" data-i18n-placeholder="statsDataPlaceholder">
                                     </div>
                                 </div>
-                                <button class="primary-btn" onclick="calcStatistics()" type="button" data-i18n="btnCalculate">Hesabla</button>
+                                <button class="primary-btn" data-action="calcStatistics" type="button" data-i18n="btnCalculate">Hesabla</button>
                                 <div id="statsResult" class="result-box"></div>
                             </div>
 
@@ -871,8 +872,8 @@
                                     <div class="input-group"><label>r =</label><input type="number" id="probR" min="0" step="1"></div>
                                 </div>
                                 <div class="btn-row">
-                                    <button class="primary-btn" onclick="calcPermutation()" type="button">P(n, r)</button>
-                                    <button class="primary-btn" onclick="calcCombination()" type="button">C(n, r)</button>
+                                    <button class="primary-btn" data-action="calcPermutation" type="button">P(n, r)</button>
+                                    <button class="primary-btn" data-action="calcCombination" type="button">C(n, r)</button>
                                 </div>
                                 <div id="probResult" class="result-box"></div>
                             </div>
@@ -883,14 +884,14 @@
                                 <div class="matrix-controls">
                                     <div class="form-group">
                                         <label data-i18n="matrixSizeLabel">Ölçü:</label>
-                                        <select id="matrixSize" onchange="buildMatrixInputs()">
+                                        <select id="matrixSize">
                                             <option value="2">2 × 2</option>
                                             <option value="3">3 × 3</option>
                                         </select>
                                     </div>
                                     <div class="form-group">
                                         <label data-i18n="matrixOpLabel">Əməliyyat:</label>
-                                        <select id="matrixOp" onchange="onMatrixOpChange()">
+                                        <select id="matrixOp">
                                             <option value="add" data-i18n="matrixOpAdd">Toplama (A + B)</option>
                                             <option value="subtract" data-i18n="matrixOpSub">Çıxma (A − B)</option>
                                             <option value="multiply" data-i18n="matrixOpMul">Vurma (A × B)</option>
@@ -908,7 +909,7 @@
                                         <div id="matrixB" class="matrix-grid"></div>
                                     </div>
                                 </div>
-                                <button class="primary-btn" onclick="calcMatrix()" type="button" data-i18n="btnCalculate">Hesabla</button>
+                                <button class="primary-btn" data-action="calcMatrix" type="button" data-i18n="btnCalculate">Hesabla</button>
                                 <div id="matrixResult" class="result-box"></div>
                             </div>
 
@@ -921,7 +922,7 @@
                                         <input type="text" id="gcdLcmInput" placeholder="Məsələn: 24, 36, 60" data-i18n-placeholder="ntGcdLcmPlaceholder">
                                     </div>
                                 </div>
-                                <button class="primary-btn" onclick="calcGcdLcm()" type="button" data-i18n="btnCalculate">Hesabla</button>
+                                <button class="primary-btn" data-action="calcGcdLcm" type="button" data-i18n="btnCalculate">Hesabla</button>
                                 <div id="gcdLcmResult" class="result-box"></div>
 
                                 <h3 class="mb-2 mt-4 text-sm font-semibold text-text-sec" data-i18n="ntCombTitle">Permutasiya, Aranjeman, Kombinezon</h3>
@@ -930,9 +931,9 @@
                                     <div class="input-group"><label>k =</label><input type="number" id="ntCombK" min="0" step="1"></div>
                                 </div>
                                 <div class="btn-row">
-                                    <button class="primary-btn" onclick="calcFullPermutation()" type="button" data-i18n="ntBtnPerm">Pₙ = n!</button>
-                                    <button class="primary-btn" onclick="calcArrangement()" type="button" data-i18n="ntBtnArr">Aₙᵏ</button>
-                                    <button class="primary-btn" onclick="calcFullCombination()" type="button" data-i18n="ntBtnComb">Cₙᵏ</button>
+                                    <button class="primary-btn" data-action="calcFullPermutation" type="button" data-i18n="ntBtnPerm">Pₙ = n!</button>
+                                    <button class="primary-btn" data-action="calcArrangement" type="button" data-i18n="ntBtnArr">Aₙᵏ</button>
+                                    <button class="primary-btn" data-action="calcFullCombination" type="button" data-i18n="ntBtnComb">Cₙᵏ</button>
                                 </div>
                                 <div id="ntCombResult" class="result-box"></div>
                             </div>
@@ -1011,7 +1012,7 @@
                                 <span class="text-xs text-text-muted font-medium" id="visual-subtitle" data-i18n="solverSubtitle">Addım-addım riyazi izahat</span>
                             </div>
                             <div class="flex items-center gap-1.5">
-                                <button id="solverShareBtn" class="solver-share-btn hidden" title="Həlli paylaş" data-i18n-title="shareSolverTitle" type="button" onclick="shareSolutionImage()">
+                                <button id="solverShareBtn" class="solver-share-btn hidden" title="Həlli paylaş" data-i18n-title="shareSolverTitle" type="button">
                                     <span class="material-symbols-outlined text-[16px]">share</span>
                                     <span data-i18n="shareBtnLabel">Paylaş</span>
                                 </button>
@@ -1025,7 +1026,7 @@
                                     <button id="zoom-reset-btn" class="p-1 rounded text-text-sec hover:bg-border hover:text-text transition-colors" title="Sıfırla" data-i18n-title="zoomReset" type="button">
                                         <span class="material-symbols-outlined text-[18px]">restart_alt</span>
                                     </button>
-                                    <button id="graphShareBtn" class="p-1 rounded text-text-sec hover:bg-border hover:text-text transition-colors" title="Qrafiki paylaş" data-i18n-title="shareGraphTitle" type="button" onclick="shareGraphImage()">
+                                    <button id="graphShareBtn" class="p-1 rounded text-text-sec hover:bg-border hover:text-text transition-colors" title="Qrafiki paylaş" data-i18n-title="shareGraphTitle" type="button">
                                         <span class="material-symbols-outlined text-[18px]">share</span>
                                     </button>
                                     <button id="graph-fullscreen-btn" class="p-1 rounded text-text-sec hover:bg-border hover:text-text transition-colors graph-fullscreen-btn" title="Tam ekran" data-i18n-title="graphFullscreenEnter" aria-expanded="false" type="button">
@@ -1097,10 +1098,10 @@
                             <div id="settings-info-container" class="settings-info-panel hidden">
                                 <div class="settings-info-header">
                                     <div class="info-badge-row">
-                                        <span class="info-tag-version" data-i18n="appVersionVal">Mobile v1.7.9 (Android Capacitor)</span>
-                                        <span class="info-tag-cache" data-i18n="pwaCacheActive">Oflayn Hazır (Mobile v1.7.9)</span>
+                                        <span class="info-tag-version" data-i18n="appVersionVal">Mobile v1.8.0 (Android Capacitor)</span>
+                                        <span class="info-tag-cache" data-i18n="pwaCacheActive">Oflayn Hazır (Mobile v1.8.0)</span>
                                     </div>
-                                    <p class="text-xs text-text-muted mt-1" data-i18n="mobileUpdatesNote">Veb-only yeniləmələr dayandırılıb — müstəqil Android tətbiqi (Mobile v1.7.9).</p>
+                                    <p class="text-xs text-text-muted mt-1" data-i18n="mobileUpdatesNote">Veb-only yeniləmələr dayandırılıb — müstəqil Android tətbiqi (Mobile v1.8.0).</p>
                                 </div>
 
                                 <!-- Lightweight GitHub Release APK Update Checker -->
@@ -1109,7 +1110,7 @@
                                         <span class="update-checker-title" data-i18n="updateCheckerTitle">Android Yeniləmə Yoxlayıcısı</span>
                                         <span class="update-checker-desc" data-i18n="updateCheckerDesc">Onlayn olduqda GitHub Releases üzərindən yeni .apk buraxılışlarını yoxlayın</span>
                                     </div>
-                                    <button id="checkUpdateBtn" class="update-check-btn" type="button" onclick="checkAndroidReleaseUpdate()">
+                                    <button id="checkUpdateBtn" class="update-check-btn" type="button">
                                         <span class="material-symbols-outlined text-[16px]">system_update</span>
                                         <span data-i18n="updateCheckBtn">Yeniləməni yoxla</span>
                                     </button>
@@ -1121,7 +1122,7 @@
                                         <span class="reset-title" data-i18n="resetDefaults">Ayarları sıfırla</span>
                                         <span class="reset-desc" data-i18n="resetDefaultsDesc">Bütün görünüş, dil və vibrasiya parametrlərini ilkin vəziyyətinə qaytarın</span>
                                     </div>
-                                    <button id="resetDefaultsBtn" class="reset-defaults-btn" type="button" onclick="resetSettingsDefaults()">
+                                    <button id="resetDefaultsBtn" class="reset-defaults-btn" type="button">
                                         <span class="material-symbols-outlined text-[18px]">restore</span>
                                         <span data-i18n="resetDefaults">Ayarları sıfırla</span>
                                     </button>
@@ -1146,7 +1147,7 @@
                 <span class="material-symbols-outlined text-[22px] text-accent">system_update</span>
                 <h3 id="otaUpdateTitle" class="ota-update-title" data-i18n="otaUpdateTitle">Tətbiq Yenilənir</h3>
             </div>
-            <p id="otaUpdateSubtitle" class="ota-update-subtitle">v1.7.9</p>
+            <p id="otaUpdateSubtitle" class="ota-update-subtitle">v1.8.0</p>
             <div class="ota-progress-track">
                 <div id="otaProgressBar" class="ota-progress-bar" style="width: 0%;"></div>
             </div>
@@ -1163,7 +1164,7 @@
 
     <!-- History Item Label / Note Editor Modal -->
     <div id="historyLabelModal" class="ota-update-modal hidden" role="dialog" aria-modal="true" aria-labelledby="historyLabelModalTitle">
-        <div class="ota-update-backdrop" onclick="closeHistoryLabelModal()"></div>
+        <div id="historyLabelBackdrop" class="ota-update-backdrop"></div>
         <div class="ota-update-card">
             <div class="ota-update-header">
                 <span class="material-symbols-outlined text-[20px] text-accent">edit_note</span>
@@ -1172,47 +1173,20 @@
             <p class="ota-update-subtitle" id="historyLabelExprPreview"></p>
             <input id="historyLabelInput" type="text" class="history-label-input" maxlength="64" placeholder="Məs: DİM Sınaq №4 — Sual 18" data-i18n-placeholder="historyLabelPlaceholder">
             <div class="ota-update-actions" style="gap: 0.5rem;">
-                <button id="historyLabelCancelBtn" type="button" class="ota-cancel-btn" onclick="closeHistoryLabelModal()" data-i18n="otaCancelBtn">Ləğv et</button>
-                <button id="historyLabelSaveBtn" type="button" class="update-check-btn" onclick="saveHistoryLabelModal()" data-i18n="historyLabelSave">Yadda saxla</button>
+                <button id="historyLabelCancelBtn" type="button" class="ota-cancel-btn" data-i18n="otaCancelBtn">Ləğv et</button>
+                <button id="historyLabelSaveBtn" type="button" class="update-check-btn" data-i18n="historyLabelSave">Yadda saxla</button>
             </div>
         </div>
     </div>
 
     <!-- Scripts -->
-    <script src="js/math-core.js?v=1.7.9"></script>
-    <script src="js/i18n.js?v=1.7.9"></script>
-    <script src="js/math-editor.js?v=1.7.9"></script>
-    <script src="js/visual-charts.js?v=1.7.9"></script>
-    <script src="js/step-solver.js?v=1.7.9"></script>
-    <script src="js/formula-hub.js?v=1.7.9"></script>
-    <script src="js/guide-bot.js?v=1.7.9"></script>
-    <script src="app.js?v=1.7.9"></script>
-    <script>
-        const isNativeCapacitor = typeof window !== 'undefined' &&
-            window.Capacitor &&
-            typeof window.Capacitor.isNativePlatform === 'function' &&
-            window.Capacitor.isNativePlatform();
-
-        if (!isNativeCapacitor && 'serviceWorker' in navigator) {
-            window.addEventListener('load', function () {
-                navigator.serviceWorker.register('./sw.js', { scope: './' })
-                    .then(function (reg) {
-                        console.log('[SW] Service Worker qeydiyyatı uğurludur:', reg.scope);
-                        reg.update();
-                    })
-                    .catch(function (err) {
-                        console.warn('[SW] Service Worker xətası:', err);
-                    });
-            });
-
-            let isRefreshing = false;
-            navigator.serviceWorker.addEventListener('controllerchange', function () {
-                if (!isRefreshing) {
-                    isRefreshing = true;
-                    window.location.reload();
-                }
-            });
-        }
-    </script>
+    <script src="js/math-core.js?v=1.8.0"></script>
+    <script src="js/i18n.js?v=1.8.0"></script>
+    <script src="js/math-editor.js?v=1.8.0"></script>
+    <script src="js/visual-charts.js?v=1.8.0"></script>
+    <script src="js/step-solver.js?v=1.8.0"></script>
+    <script src="js/formula-hub.js?v=1.8.0"></script>
+    <script src="js/guide-bot.js?v=1.8.0"></script>
+    <script src="app.js?v=1.8.0"></script>
 </body>
 </html>

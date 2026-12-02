@@ -1,12 +1,21 @@
 /* ============================================================
-   ELMI KALKULYATOR — APP.JS (Mobile v1.7.9 — Capacitor Android Edition)
+   ELMI KALKULYATOR — APP.JS (Mobile v1.8.0 — Capacitor Android Edition)
    Bütün riyazi hesablamalar lokal olaraq MathCore mühərriki ilə icra olunur.
    Heç bir eval() və ya new Function() istifadə olunmur.
    ============================================================ */
 
-const APP_MOBILE_VERSION = '1.7.9';
+const APP_MOBILE_VERSION = '1.8.0';
 const GITHUB_RELEASES_API = 'https://api.github.com/repos/SabirliUgur/Math-Engine-AZ-Mobile/releases/latest';
 const GITHUB_RELEASES_URL = 'https://github.com/SabirliUgur/Math-Engine-AZ-Mobile/releases';
+const TRUSTED_OTA_APK_PREFIX = 'https://github.com/SabirliUgur/Math-Engine-AZ-Mobile/releases/download/';
+const TRUSTED_OTA_RELEASE_URL_PREFIX = 'https://github.com/SabirliUgur/Math-Engine-AZ-Mobile/releases';
+
+function isTrustedOtaApkUrl(url) {
+    return typeof url === 'string' && url.startsWith(TRUSTED_OTA_APK_PREFIX);
+}
+if (typeof window !== 'undefined') {
+    window.isTrustedOtaApkUrl = isTrustedOtaApkUrl;
+}
 
 function getActiveLang() {
     return (window.I18n && typeof I18n.getLanguage === 'function')
@@ -47,6 +56,8 @@ document.addEventListener('DOMContentLoaded', () => {
     initDiscoveryDots();
     loadHistory();
     initInputFocusTracking();
+    initDomEventBindings();
+    registerOfflineServiceWorker();
 
     updateCalcDisplay(false);
     const activeTabBtn = document.querySelector('.tab-btn.active');
@@ -66,6 +77,115 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     });
 });
+
+function registerOfflineServiceWorker() {
+    const isNativeCapacitor = typeof window !== 'undefined' &&
+        window.Capacitor &&
+        typeof window.Capacitor.isNativePlatform === 'function' &&
+        window.Capacitor.isNativePlatform();
+
+    if (!isNativeCapacitor && typeof navigator !== 'undefined' && 'serviceWorker' in navigator) {
+        window.addEventListener('load', () => {
+            navigator.serviceWorker.register('./sw.js', { scope: './' })
+                .then((reg) => {
+                    console.log('[SW] Service Worker qeydiyyatı uğurludur:', reg.scope);
+                    reg.update();
+                })
+                .catch((err) => {
+                    console.warn('[SW] Service Worker xətası:', err);
+                });
+        });
+
+        let isRefreshing = false;
+        navigator.serviceWorker.addEventListener('controllerchange', () => {
+            if (!isRefreshing) {
+                isRefreshing = true;
+                window.location.reload();
+            }
+        });
+    }
+}
+
+function initDomEventBindings() {
+    const bindClick = (id, handler) => {
+        const el = document.getElementById(id);
+        if (el && typeof handler === 'function') {
+            el.addEventListener('click', handler);
+        }
+    };
+
+    bindClick('worksheetSelectToggleBtn', () => toggleWorksheetSelectMode());
+    bindClick('clearHistoryBtn', () => clearHistory());
+    bindClick('shareWorksheetBtn', () => shareHistoryWorksheet());
+    bindClick('shareDualWorksheetBtn', () => shareDualHistoryWorksheet());
+    bindClick('dualWorksheetEntryBtn', () => openDualWorksheetMode());
+    bindClick('unitSwapBtn', () => swapUnitsUI());
+    bindClick('unitConvertBtn', () => convertUnitsUI());
+    bindClick('geoCalcBtn', () => calculateGeometry());
+    bindClick('solverShareBtn', () => shareSolutionImage());
+    bindClick('graphShareBtn', () => shareGraphImage());
+    bindClick('checkUpdateBtn', () => checkAndroidReleaseUpdate());
+    bindClick('resetDefaultsBtn', () => resetSettingsDefaults());
+    bindClick('historyLabelBackdrop', () => closeHistoryLabelModal());
+    bindClick('historyLabelCancelBtn', () => closeHistoryLabelModal());
+    bindClick('historyLabelSaveBtn', () => saveHistoryLabelModal());
+
+    const pctTypeEl = document.getElementById('pctType');
+    if (pctTypeEl) pctTypeEl.addEventListener('change', () => updatePctInputs());
+
+    document.querySelectorAll('input[name="seqType"]').forEach((radio) => {
+        radio.addEventListener('change', () => updateSeqLabel());
+    });
+
+    const matrixSizeEl = document.getElementById('matrixSize');
+    if (matrixSizeEl) matrixSizeEl.addEventListener('change', () => buildMatrixInputs());
+
+    const matrixOpEl = document.getElementById('matrixOp');
+    if (matrixOpEl) matrixOpEl.addEventListener('change', () => onMatrixOpChange());
+
+    document.querySelectorAll('[data-geo-sym]').forEach((btn) => {
+        btn.addEventListener('click', () => insertGeoSymbol(btn.dataset.geoSym));
+    });
+
+    document.querySelectorAll('[data-factor-sym]').forEach((btn) => {
+        btn.addEventListener('click', () => insertFactorSymbol(btn.dataset.factorSym));
+    });
+
+    document.querySelectorAll('[data-graph-sym][data-graph-sub]').forEach((btn) => {
+        btn.addEventListener('click', () => insertGraphingSymbol(btn.dataset.graphSub, btn.dataset.graphSym));
+    });
+
+    const actionHandlers = {
+        solveQuadratic: () => solveQuadratic(),
+        solveLinear2: () => solveLinear2(),
+        solveLinear3: () => solveLinear3(),
+        calcPercentage: () => calcPercentage(),
+        calcSequence: () => calcSequence(),
+        calcComplex: () => calcComplex(),
+        solveInequalityUI: () => solveInequalityUI(),
+        calcGeometricProg: () => calcGeometricProg(),
+        solveFactorizationUI: () => solveFactorizationUI(),
+        calcDerivative: () => calcDerivative(),
+        calcIntegral: () => calcIntegral(),
+        calcLimit: () => calcLimit(),
+        plotFunction: () => plotFunction(),
+        calcCoordinateMethod: () => calcCoordinateMethod(),
+        calcPlaneVectors: () => calcPlaneVectors(),
+        calcStatistics: () => calcStatistics(),
+        calcPermutation: () => calcPermutation(),
+        calcCombination: () => calcCombination(),
+        calcMatrix: () => calcMatrix(),
+        calcGcdLcm: () => calcGcdLcm(),
+        calcFullPermutation: () => calcFullPermutation(),
+        calcArrangement: () => calcArrangement(),
+        calcFullCombination: () => calcFullCombination()
+    };
+
+    document.querySelectorAll('[data-action]').forEach((btn) => {
+        const fn = actionHandlers[btn.dataset.action];
+        if (fn) btn.addEventListener('click', fn);
+    });
+}
 
 /* Track last focused input for Tarixçə / Ans injection */
 let lastFocusedInput = null;
@@ -1007,7 +1127,7 @@ function renderSolutionSteps(data) {
             const hasSubsteps = Array.isArray(step.substeps) && step.substeps.length > 0;
             const subStepsHtml = hasSubsteps ? `
                 <div class="step-substeps-wrap">
-                    <button class="substeps-toggle-btn" type="button" onclick="toggleStepSubsteps(this)">
+                    <button class="substeps-toggle-btn" type="button">
                         <span class="substeps-toggle-label">${isEn ? 'Show detailed steps' : 'Ətraflı addımları göstər'}</span>
                         <span class="material-symbols-outlined substeps-icon">expand_more</span>
                     </button>
@@ -1051,21 +1171,21 @@ function renderSolutionSteps(data) {
                 </div>
                 <div class="alt-forms-grid">
                     ${alt.improper ? `
-                        <div class="alt-form-item" style="cursor: pointer;" onclick="insertAltForm('${alt.improper}')" title="${isEn ? 'Click to use' : 'İstifadə etmək üçün klikləyin'}">
+                        <div class="alt-form-item" style="cursor: pointer;" data-alt-form="${escHtml(alt.improper)}" title="${isEn ? 'Click to use' : 'İstifadə etmək üçün klikləyin'}">
                             <span class="alt-form-label">${isEn ? 'Fraction' : 'Düzgün/Qeyri-düzgün kəsr'}</span>
-                            <span class="alt-form-val">${alt.improperHtml || alt.improper}</span>
+                            <span class="alt-form-val">${alt.improperHtml || escHtml(alt.improper)}</span>
                         </div>
                     ` : ''}
                     ${alt.mixed ? `
-                        <div class="alt-form-item" style="cursor: pointer;" onclick="insertAltForm('${alt.mixed}')" title="${isEn ? 'Click to use' : 'İstifadə etmək üçün klikləyin'}">
+                        <div class="alt-form-item" style="cursor: pointer;" data-alt-form="${escHtml(alt.mixed)}" title="${isEn ? 'Click to use' : 'İstifadə etmək üçün klikləyin'}">
                             <span class="alt-form-label">${isEn ? 'Mixed Number' : 'Qarışıq kəsr'}</span>
-                            <span class="alt-form-val">${alt.mixedHtml || alt.mixed}</span>
+                            <span class="alt-form-val">${alt.mixedHtml || escHtml(alt.mixed)}</span>
                         </div>
                     ` : ''}
                     ${alt.decimal !== undefined ? `
-                        <div class="alt-form-item" style="cursor: pointer;" onclick="insertAltForm('${alt.decimal}')" title="${isEn ? 'Click to use' : 'İstifadə etmək üçün klikləyin'}">
+                        <div class="alt-form-item" style="cursor: pointer;" data-alt-form="${escHtml(alt.decimal)}" title="${isEn ? 'Click to use' : 'İstifadə etmək üçün klikləyin'}">
                             <span class="alt-form-label">${isEn ? 'Decimal' : 'Onluq kəsr'}</span>
-                            <span class="alt-form-val">${alt.decimal}</span>
+                            <span class="alt-form-val">${escHtml(alt.decimal)}</span>
                         </div>
                     ` : ''}
                 </div>
@@ -1092,6 +1212,21 @@ function renderSolutionSteps(data) {
             </div>
         </div>
     `;
+
+    if (!contentEl.dataset.solverClickBound) {
+        contentEl.dataset.solverClickBound = '1';
+        contentEl.addEventListener('click', (event) => {
+            const subBtn = event.target && event.target.closest ? event.target.closest('.substeps-toggle-btn') : null;
+            if (subBtn) {
+                toggleStepSubsteps(subBtn);
+                return;
+            }
+            const altItem = event.target && event.target.closest ? event.target.closest('.alt-form-item[data-alt-form]') : null;
+            if (altItem) {
+                insertAltForm(altItem.dataset.altForm);
+            }
+        });
+    }
 
     initStepDeckCarousel(deckCards.length);
 }
@@ -1477,7 +1612,7 @@ window.checkAndroidReleaseUpdate = async function() {
 
         if (res.status === 404) {
             statusEl.classList.add('is-success');
-            statusEl.textContent = tr('updateNoRelease', isEn ? 'No GitHub .apk releases published yet — running Mobile v1.7.9' : 'Hələ GitHub .apk buraxılışı dərc olunmayıb — Mobile v1.7.9 aktivdir.');
+            statusEl.textContent = tr('updateNoRelease', isEn ? 'No GitHub .apk releases published yet — running Mobile v1.8.0' : 'Hələ GitHub .apk buraxılışı dərc olunmayıb — Mobile v1.8.0 aktivdir.');
             return;
         }
         if (!res.ok) {
@@ -1492,12 +1627,19 @@ window.checkAndroidReleaseUpdate = async function() {
         const cmp = compareSemver(latestTag, APP_MOBILE_VERSION);
 
         if (cmp > 0) {
-            const downloadUrl = (apkAsset && apkAsset.browser_download_url) || data.html_url || GITHUB_RELEASES_URL;
+            const safeHtmlUrl = (typeof data.html_url === 'string' && data.html_url.startsWith(TRUSTED_OTA_RELEASE_URL_PREFIX))
+                ? data.html_url
+                : GITHUB_RELEASES_URL;
             const label = tr('updateAvailable', isEn ? 'New version available:' : 'Yeni versiya mövcuddur:');
             const dlLabel = tr('updateDownloadApk', isEn ? 'Update Now' : 'İndi Yenilə');
 
-            statusEl.classList.add('is-update');
             if (apkAsset && apkAsset.browser_download_url) {
+                if (!isTrustedOtaApkUrl(apkAsset.browser_download_url)) {
+                    statusEl.classList.add('is-error');
+                    statusEl.textContent = tr('otaUntrustedUrl', isEn ? 'Security warning: Untrusted download URL blocked.' : 'Təhlükəsizlik xəbərdarlığı: Etibarsız endirmə ünvanı bloklandı.');
+                    return;
+                }
+                statusEl.classList.add('is-update');
                 statusEl.innerHTML = `
                     <span><strong>${escHtml(label)}</strong> ${escHtml(latestTag)}</span>
                     <button type="button" class="update-download-link" id="inAppUpdateDownloadBtn">${escHtml(dlLabel)}</button>
@@ -1509,14 +1651,15 @@ window.checkAndroidReleaseUpdate = async function() {
                     });
                 }
             } else {
+                statusEl.classList.add('is-update');
                 statusEl.innerHTML = `
                     <span><strong>${escHtml(label)}</strong> ${escHtml(latestTag)}</span>
-                    <a class="update-download-link" href="${escHtml(downloadUrl)}" target="_blank" rel="noopener noreferrer">${escHtml(dlLabel)}</a>
+                    <a class="update-download-link" href="${escHtml(safeHtmlUrl)}" target="_blank" rel="noopener noreferrer">${escHtml(dlLabel)}</a>
                 `;
             }
         } else {
             statusEl.classList.add('is-success');
-            statusEl.textContent = tr('updateLatest', isEn ? 'You are using the latest version (Mobile v1.7.9).' : 'Ən son versiyadan istifadə edirsiniz (Mobile v1.7.9).');
+            statusEl.textContent = tr('updateLatest', isEn ? 'You are using the latest version (Mobile v1.8.0).' : 'Ən son versiyadan istifadə edirsiniz (Mobile v1.8.0).');
         }
     } catch (err) {
         statusEl.classList.add('is-error');
@@ -1544,9 +1687,22 @@ window.startInAppApkUpdate = async function(downloadUrl, tagName = '', expectedS
     const bytesEl = document.getElementById('otaProgressBytes');
     const statusTextEl = document.getElementById('otaUpdateStatusText');
     const cancelBtn = document.getElementById('otaCancelBtn');
+    const checkStatusEl = document.getElementById('updateCheckStatus');
     const isEn = isEnglish();
+    const tr = (key, fb) => (window.I18n ? I18n.t(key, fb) : fb);
 
-    if (!modal) return;
+    if (!isTrustedOtaApkUrl(downloadUrl)) {
+        const blockedMsg = tr('otaUntrustedUrl', isEn ? 'Security warning: Untrusted download URL blocked.' : 'Təhlükəsizlik xəbərdarlığı: Etibarsız endirmə ünvanı bloklandı.');
+        if (checkStatusEl) {
+            checkStatusEl.classList.remove('hidden', 'is-success', 'is-update');
+            checkStatusEl.classList.add('is-error');
+            checkStatusEl.textContent = blockedMsg;
+        }
+        if (statusTextEl) statusTextEl.textContent = blockedMsg;
+        return false;
+    }
+
+    if (!modal) return false;
 
     const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
     let cancelled = false;
@@ -2385,18 +2541,15 @@ function renderHistory() {
         const checkboxHtml = worksheetSelectMode
             ? `<span class="h-select-check${isSelected ? ' is-checked' : ''}" aria-hidden="true">${isSelected ? '✓' : ''}</span>`
             : '';
-        const clickHandler = worksheetSelectMode
-            ? `toggleWorksheetItemSelection('${escHtml(idStr)}')`
-            : `useHistoryItem(${i})`;
 
         return `
-            <div class="history-item-btn history-item-card${isPinned ? ' is-pinned' : ''}${isSelected ? ' is-selected' : ''}" role="button" tabindex="0" onclick="${clickHandler}" title="${escHtml(insertTitle)} (${escHtml(String(h.result))})">
+            <div class="history-item-btn history-item-card${isPinned ? ' is-pinned' : ''}${isSelected ? ' is-selected' : ''}" role="button" tabindex="0" data-history-index="${i}" data-history-id="${escHtml(idStr)}" title="${escHtml(insertTitle)} (${escHtml(String(h.result))})">
                 <div class="h-top">
                     <span class="h-top-meta">${checkboxHtml}${escHtml(translateHistoryField(h.type, isEn))}</span>
                     <div class="h-top-right">
                         <span class="h-time">${escHtml(h.time || '')}</span>
-                        <button type="button" class="h-row-icon-btn h-label-btn" title="${escHtml(labelTitle)}" onclick="openHistoryLabelModal('${escHtml(idStr)}', event)">${editSvg}</button>
-                        <button type="button" class="h-row-icon-btn h-pin-btn${isPinned ? ' is-pinned' : ''}" title="${escHtml(pinTitle)}" onclick="toggleHistoryPin('${escHtml(idStr)}', event)">${pinSvg}</button>
+                        <button type="button" class="h-row-icon-btn h-label-btn" title="${escHtml(labelTitle)}" data-label-id="${escHtml(idStr)}">${editSvg}</button>
+                        <button type="button" class="h-row-icon-btn h-pin-btn${isPinned ? ' is-pinned' : ''}" title="${escHtml(pinTitle)}" data-pin-id="${escHtml(idStr)}">${pinSvg}</button>
                     </div>
                 </div>
                 ${labelHtml}
@@ -2405,6 +2558,39 @@ function renderHistory() {
             </div>
         `;
     }).join('');
+    if (!list.dataset.historyDelegated) {
+        list.dataset.historyDelegated = '1';
+        list.addEventListener('click', (event) => {
+            const labelBtn = event.target && event.target.closest ? event.target.closest('.h-label-btn[data-label-id]') : null;
+            if (labelBtn) {
+                openHistoryLabelModal(labelBtn.dataset.labelId, event);
+                return;
+            }
+            const pinBtn = event.target && event.target.closest ? event.target.closest('.h-pin-btn[data-pin-id]') : null;
+            if (pinBtn) {
+                toggleHistoryPin(pinBtn.dataset.pinId, event);
+                return;
+            }
+            const card = event.target && event.target.closest ? event.target.closest('.history-item-card[data-history-index]') : null;
+            if (!card) return;
+            if (worksheetSelectMode) {
+                toggleWorksheetItemSelection(card.dataset.historyId);
+            } else {
+                useHistoryItem(Number(card.dataset.historyIndex));
+            }
+        });
+        list.addEventListener('keydown', (event) => {
+            if (event.key !== 'Enter' && event.key !== ' ') return;
+            const card = event.target && event.target.closest ? event.target.closest('.history-item-card[data-history-index]') : null;
+            if (!card || event.target !== card) return;
+            event.preventDefault();
+            if (worksheetSelectMode) {
+                toggleWorksheetItemSelection(card.dataset.historyId);
+            } else {
+                useHistoryItem(Number(card.dataset.historyIndex));
+            }
+        });
+    }
     bindDrawerButtonIsolation(list);
 }
 
@@ -2490,9 +2676,16 @@ function toggleHistory() {
     if (p) p.classList.toggle('open');
 }
 
-function escHtml(s) {
-    return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+function escapeHtml(s) {
+    return String(s == null ? '' : s)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
 }
+const escHtml = escapeHtml;
+if (typeof window !== 'undefined') window.escapeHtml = escapeHtml;
 
 /* ==========================================================
    4. SCIENTIFIC CALCULATOR
@@ -3398,8 +3591,14 @@ function updateCalcDisplay(isError = false) {
             angleWarnEl.classList.remove('hidden');
             angleWarnEl.innerHTML = `
                 <span class="calc-angle-warn-text">${escHtml(diag.currentMode)} → ${escHtml(diag.suggestedMode)}?</span>
-                <button type="button" class="calc-angle-switch-btn" onclick="setAngleMode('${escHtml(diag.suggestedMode)}', true)">${escHtml(diag.buttonLabel)}</button>
+                <button type="button" class="calc-angle-switch-btn" data-suggested-mode="${escHtml(diag.suggestedMode)}">${escHtml(diag.buttonLabel)}</button>
             `;
+            const switchBtn = angleWarnEl.querySelector('.calc-angle-switch-btn');
+            if (switchBtn) {
+                switchBtn.addEventListener('click', () => {
+                    setAngleMode(switchBtn.dataset.suggestedMode || diag.suggestedMode, true);
+                });
+            }
         } else {
             angleWarnEl.classList.add('hidden');
             angleWarnEl.innerHTML = '';
@@ -3740,9 +3939,11 @@ function onShapeSelect(preserveResults = false) {
         const modeLabel = window.I18n ? I18n.t('geoModeLabel', 'Hesablama üsulu:') : 'Hesablama üsulu:';
         modeDiv.style.display = 'block';
         modeDiv.innerHTML = `<label data-i18n="geoModeLabel">${escHtml(modeLabel)}</label>
-            <select id="inputModeSelect" onchange="onInputModeChange()">
-                ${shape.modes.map(m => `<option value="${m.id}">${escHtml(locLabel(m.label))}</option>`).join('')}
+            <select id="inputModeSelect">
+                ${shape.modes.map(m => `<option value="${escHtml(m.id)}">${escHtml(locLabel(m.label))}</option>`).join('')}
             </select>`;
+        const modeSelectEl = document.getElementById('inputModeSelect');
+        if (modeSelectEl) modeSelectEl.addEventListener('change', onInputModeChange);
         currentMode = shape.modes[0].id;
     } else {
         modeDiv.style.display = 'none';
@@ -4006,8 +4207,8 @@ function calculateGeometry() {
     }
 
     const html = results.map(r =>
-        `<div><span class="label">${r.label}:</span> <span class="value">${r.textValue !== undefined ? escHtml(r.textValue) : formatNumber(r.value)}${r.unit || ''}</span></div>
-         <span class="formula">${r.formula}</span>`
+        `<div><span class="label">${escHtml(r.label)}:</span> <span class="value">${r.textValue !== undefined ? escHtml(r.textValue) : formatNumber(r.value)}${escHtml(r.unit || '')}</span></div>
+         <span class="formula">${escHtml(r.formula)}</span>`
     ).join('');
 
     showGeoResult(html);
@@ -6381,7 +6582,7 @@ function calcFullPermutation() {
     const isEn = isEnglish();
     const parsed = readNtCombInputs(false);
     if (parsed.error) {
-        out.innerHTML = `<span class="error">${parsed.error}</span>`;
+        out.innerHTML = `<span class="error">${escHtml(parsed.error)}</span>`;
         return;
     }
     const { n } = parsed;
@@ -6398,7 +6599,7 @@ function calcArrangement() {
     const isEn = isEnglish();
     const parsed = readNtCombInputs(true);
     if (parsed.error) {
-        out.innerHTML = `<span class="error">${parsed.error}</span>`;
+        out.innerHTML = `<span class="error">${escHtml(parsed.error)}</span>`;
         return;
     }
     const { n, k } = parsed;
@@ -6415,7 +6616,7 @@ function calcFullCombination() {
     const isEn = isEnglish();
     const parsed = readNtCombInputs(true);
     if (parsed.error) {
-        out.innerHTML = `<span class="error">${parsed.error}</span>`;
+        out.innerHTML = `<span class="error">${escHtml(parsed.error)}</span>`;
         return;
     }
     const { n, k } = parsed;

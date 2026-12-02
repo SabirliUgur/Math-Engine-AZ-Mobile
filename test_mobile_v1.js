@@ -256,30 +256,30 @@ it('Smooth page transitions and mobile safe-area rules exist in CSS & HTML', () 
 // -------------------------------------------------------------
 console.log('\n[5] Capacitor Config & Mobile v1.0.0 Metadata');
 
-it('package.json & capacitor.config.json match Mobile v1.7.9 Android specs', () => {
+it('package.json & capacitor.config.json match Mobile v1.8.0 Android specs', () => {
     const pkg = JSON.parse(fs.readFileSync(path.join(ROOT, 'package.json'), 'utf8'));
     const cap = JSON.parse(fs.readFileSync(path.join(ROOT, 'capacitor.config.json'), 'utf8'));
-    assert.strictEqual(pkg.version, '1.7.9');
+    assert.strictEqual(pkg.version, '1.8.0');
     assert.strictEqual(cap.appId, 'com.sabirliugur.mathengineaz');
     assert.strictEqual(cap.appName, 'Math EA');
     assert.strictEqual(cap.webDir, 'www');
     assert.ok(fs.existsSync(path.join(ROOT, 'scripts/build-www.js')), 'scripts/build-www.js must exist');
 });
 
-it('Version metadata across index.html, i18n.js, README.md, CHANGELOG.md reflects Mobile v1.7.9 & Update Checker targets Math-Engine-AZ-Mobile', () => {
+it('Version metadata across index.html, i18n.js, README.md, CHANGELOG.md reflects Mobile v1.8.0 & Update Checker targets Math-Engine-AZ-Mobile', () => {
     const readme = fs.readFileSync(path.join(ROOT, 'README.md'), 'utf8');
     const changelog = fs.readFileSync(path.join(ROOT, 'CHANGELOG.md'), 'utf8');
     const pkg = JSON.parse(fs.readFileSync(path.join(ROOT, 'package.json'), 'utf8'));
-    assert.ok(html.includes('Mobile v1.7.9'), 'index.html should show Mobile v1.7.1');
+    assert.ok(html.includes('Mobile v1.8.0'), 'index.html should show Mobile v1.7.1');
     assert.ok(html.includes('id="checkUpdateBtn"') && appJs.includes('checkAndroidReleaseUpdate'), 'GitHub Release checker must be present');
-    assert.ok(appJs.includes("const APP_MOBILE_VERSION = '1.7.9'"), 'APP_MOBILE_VERSION must be 1.7.9');
+    assert.ok(appJs.includes("const APP_MOBILE_VERSION = '1.8.0'"), 'APP_MOBILE_VERSION must be 1.8.0');
     assert.ok(appJs.includes('https://api.github.com/repos/SabirliUgur/Math-Engine-AZ-Mobile/releases/latest'), 'Update API must point to Math-Engine-AZ-Mobile');
     assert.ok(appJs.includes('https://github.com/SabirliUgur/Math-Engine-AZ-Mobile/releases'), 'Releases URL must point to Math-Engine-AZ-Mobile');
     assert.ok(!appJs.includes('repos/SabirliUgur/Math-Engine-AZ/releases'), 'Old web repo release endpoint must not be referenced');
     assert.strictEqual(pkg.repository.url, 'git+https://github.com/SabirliUgur/Math-Engine-AZ-Mobile.git');
     assert.ok(!html.includes('class="settings-info-title"') && !html.includes('class="settings-info-desc"'), 'Duplicate inner Sistem Məlumatı heading/subtitle must be removed');
-    assert.ok(I18n.TRANSLATIONS.az.appVersionVal.includes('Mobile v1.7.9'));
-    assert.ok(I18n.TRANSLATIONS.en.appVersionVal.includes('Mobile v1.7.9'));
+    assert.ok(I18n.TRANSLATIONS.az.appVersionVal.includes('Mobile v1.8.0'));
+    assert.ok(I18n.TRANSLATIONS.en.appVersionVal.includes('Mobile v1.8.0'));
     assert.ok(readme.includes('Mobile v1.7.1') && readme.includes('SabirliUgur/Math-Engine-AZ-Mobile'));
     assert.ok(changelog.includes('Mobile v1.7.1'));
 });
@@ -289,8 +289,8 @@ it('Capacitor android/ project is initialized with com.sabirliugur.mathengineaz 
     const strings = fs.readFileSync(path.join(ROOT, 'android/app/src/main/res/values/strings.xml'), 'utf8');
     const manifest = fs.readFileSync(path.join(ROOT, 'android/app/src/main/AndroidManifest.xml'), 'utf8');
     assert.ok(gradle.includes('applicationId "com.sabirliugur.mathengineaz"'));
-    assert.ok(gradle.includes('versionCode 17'));
-    assert.ok(gradle.includes('versionName "1.7.9"'));
+    assert.ok(gradle.includes('versionCode 18'));
+    assert.ok(gradle.includes('versionName "1.8.0"'));
     assert.ok(strings.includes('<string name="app_name">Math EA</string>'));
     assert.ok(manifest.includes('android:windowSoftInputMode="adjustResize"'));
     assert.ok(fs.existsSync(path.join(ROOT, 'android/app/src/main/assets/public/index.html')), 'Synced public/index.html must exist in Android assets');
@@ -1337,9 +1337,9 @@ it('Formula Hub contains b² superscript and Pythagorean Identity query isolates
     assert.ok(!pythMatches.formulas.some(f => f.id === 'alg_diff_squares'), 'Must not match Difference of Squares');
 });
 
-it('English up-to-date banner is localized as "You are using the latest version (Mobile v1.7.9)."', () => {
-    assert.strictEqual(I18n.TRANSLATIONS.en.updateLatest, 'You are using the latest version (Mobile v1.7.9).');
-    assert.ok(appJs.includes('You are using the latest version (Mobile v1.7.9).'), 'app.js must include v1.7.1 latest version string');
+it('English up-to-date banner is localized as "You are using the latest version (Mobile v1.8.0)."', () => {
+    assert.strictEqual(I18n.TRANSLATIONS.en.updateLatest, 'You are using the latest version (Mobile v1.8.0).');
+    assert.ok(appJs.includes('You are using the latest version (Mobile v1.8.0).'), 'app.js must include v1.7.1 latest version string');
 });
 
 // -------------------------------------------------------------
@@ -1821,6 +1821,195 @@ it('Separates display into Writing Mode (expression only) and Result Mode (resul
     sb.handleCalcButton('var', 'a');
     assert.strictEqual(els.calcExpression.classList.contains('hidden'), false, 'New variable after result must restore Writing mode');
     assert.strictEqual(els.calcResult.classList.contains('hidden'), true);
+});
+
+// =========================================================================
+// 22. Security Update 1 (v1.8.0): CSP, Zero Inline Handlers, XSS, OTA URL
+// =========================================================================
+console.log('\n[22] Security Update 1 (v1.8.0): CSP, Zero Inline Handlers, XSS Escaping & OTA URL Guard');
+
+it('index.html enforces strict CSP meta tag and contains zero inline event handlers or inline scripts', () => {
+    const html = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
+    const expectedCsp = "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src https://api.github.com; font-src 'self' data:; object-src 'none'; base-uri 'self';";
+    assert.ok(html.includes(`<meta http-equiv="Content-Security-Policy" content="${expectedCsp}">`), 'Strict CSP meta tag must match specification');
+    assert.strictEqual(/\bon(click|change|input|submit|keydown|keyup|pointerdown)\s*=/i.test(html), false, 'index.html must not contain inline on* event attributes');
+    assert.strictEqual(/<script(?![^>]*\bsrc=)[^>]*>/i.test(html), false, 'index.html must not contain inline <script> blocks under script-src self');
+
+    const appJs = fs.readFileSync(path.join(ROOT, 'app.js'), 'utf8');
+    const editorJs = fs.readFileSync(path.join(ROOT, 'js/math-editor.js'), 'utf8');
+    assert.ok(appJs.includes('initDomEventBindings'), 'app.js must bind DOM events via addEventListener');
+    assert.strictEqual(/\bon(click|change)\s*="/i.test(appJs), false, 'app.js dynamic HTML templates must not embed inline onclick/onchange attributes');
+    assert.strictEqual(/\bonclick\s*="/i.test(editorJs), false, 'js/math-editor.js must use delegated event listeners instead of inline onclick attributes');
+});
+
+it('escapeHtml sanitizes &, <, >, ", and \' across math-core.js, formula-hub.js, and app.js', () => {
+    const payload = `<img src="x" onerror='alert(1)'> & "test"`;
+    const expected = '&lt;img src=&quot;x&quot; onerror=&#39;alert(1)&#39;&gt; &amp; &quot;test&quot;';
+
+    assert.strictEqual(MathCore.escapeHtml(payload), expected, 'MathCore.escapeHtml must escape all 5 HTML characters');
+
+    const FormulaHub = require(path.join(ROOT, 'js/formula-hub.js'));
+    assert.strictEqual(FormulaHub.escapeHtml(payload), expected, 'FormulaHub.escapeHtml must escape all 5 HTML characters');
+
+    const appJs = fs.readFileSync(path.join(ROOT, 'app.js'), 'utf8');
+    const StepSolver = require(path.join(ROOT, 'js/step-solver.js'));
+    const docListeners = {};
+    const makeEl = (id) => ({
+        id,
+        value: '',
+        textContent: '',
+        innerHTML: '',
+        style: {},
+        dataset: {},
+        classList: {
+            _set: new Set(),
+            add(...c) { c.forEach(x => this._set.add(x)); },
+            remove(...c) { c.forEach(x => this._set.delete(x)); },
+            toggle(c, f) { if (f === undefined) { if (this._set.has(c)) this._set.delete(c); else this._set.add(c); } else if (f) this._set.add(c); else this._set.delete(c); },
+            contains(c) { return this._set.has(c); }
+        },
+        querySelector: () => null,
+        querySelectorAll: () => [],
+        addEventListener: () => {}
+    });
+    const els = {};
+    const sb = {
+        console,
+        Math,
+        Number,
+        String,
+        Boolean,
+        Array,
+        Object,
+        JSON,
+        Date,
+        RegExp,
+        Error,
+        setTimeout,
+        clearTimeout,
+        requestAnimationFrame: (cb) => setTimeout(cb, 0),
+        addEventListener: () => {},
+        dispatchEvent: () => {},
+        localStorage: { _s: {}, getItem(k) { return this._s[k] || null; }, setItem(k, v) { this._s[k] = String(v); }, removeItem(k) { delete this._s[k]; } },
+        MathCore,
+        I18n,
+        VisualMathEditor,
+        StepSolver,
+        FormulaHub,
+        navigator: { onLine: true },
+        matchMedia: () => ({ matches: false, addEventListener: () => {} }),
+        document: {
+            documentElement: makeEl('html'),
+            body: makeEl('body'),
+            createElement: (t) => makeEl(t),
+            getElementById: (id) => els[id] || (els[id] = makeEl(id)),
+            querySelector: () => null,
+            querySelectorAll: () => [],
+            addEventListener: (ev, cb) => { docListeners[ev] = docListeners[ev] || []; docListeners[ev].push(cb); }
+        },
+        getComputedStyle: () => ({ getPropertyValue: () => '#4F46E5' })
+    };
+    sb.window = sb;
+    sb.self = sb;
+    vm.runInNewContext(appJs, sb, { filename: 'app.js' });
+    (docListeners.DOMContentLoaded || []).forEach(fn => fn());
+
+    assert.strictEqual(sb.escapeHtml(payload), expected, 'app.js escapeHtml must escape all 5 HTML characters');
+
+    // Verify FormulaHub search empty-state escapes injected HTML query
+    const searchEl = makeEl('formulaSearchInput');
+    const gridEl = makeEl('formulaCardsGrid');
+    const chipsEl = makeEl('formulaCategoryChips');
+    els.formulaSearchInput = searchEl;
+    els.formulaCardsGrid = gridEl;
+    els.formulaCategoryChips = chipsEl;
+    const origDoc = global.document;
+    const origStorage = global.localStorage;
+    global.document = sb.document;
+    global.localStorage = sb.localStorage;
+    try {
+        FormulaHub.init();
+        const inputListeners = [];
+        searchEl.dataset = {};
+        searchEl.addEventListener = (ev, fn) => { if (ev === 'input') inputListeners.push(fn); };
+        FormulaHub.init();
+        searchEl.value = payload;
+        inputListeners.forEach(fn => fn());
+        assert.strictEqual(gridEl.innerHTML.includes('<img'), false, 'FormulaHub must never inject raw HTML from search query');
+        assert.ok(gridEl.innerHTML.includes('&lt;img'), 'FormulaHub must escape search query safely');
+
+        // Verify History custom label escaping in rendered history list
+        els.historyList = makeEl('historyList');
+        MathCore.HistoryStore.clear();
+        MathCore.HistoryStore.add('Kalkulyator', '2 + 2', '4');
+        const allHist = MathCore.HistoryStore.getAll();
+        assert.ok(allHist.length >= 1, 'HistoryStore should return newly added item');
+        sb.updateHistoryLabel(allHist[0].id, '<script>alert(1)</script>"\'&');
+        assert.strictEqual(els.historyList.innerHTML.includes('<script>'), false, 'History label must never render raw <script> tag');
+        assert.ok(els.historyList.innerHTML.includes('&lt;script&gt;alert(1)&lt;/script&gt;&quot;&#39;&amp;'));
+    } finally {
+        global.document = origDoc;
+        if (origStorage === undefined) delete global.localStorage;
+        else global.localStorage = origStorage;
+    }
+});
+
+it('OTA APK download URL checker allows only official GitHub release downloads and blocks foreign domains', async () => {
+    const appJs = fs.readFileSync(path.join(ROOT, 'app.js'), 'utf8');
+    const statusEl = {
+        classList: { _s: new Set(), add(...a) { a.forEach(x => this._s.add(x)); }, remove(...a) { a.forEach(x => this._s.delete(x)); }, contains(x) { return this._s.has(x); } },
+        textContent: ''
+    };
+    const modalEl = { classList: { _s: new Set(['hidden']), add(...a) { a.forEach(x => this._s.add(x)); }, remove(...a) { a.forEach(x => this._s.delete(x)); }, contains(x) { return this._s.has(x); } } };
+    const statusTextEl = { textContent: '' };
+    const els = {
+        updateCheckStatus: statusEl,
+        otaUpdateModal: modalEl,
+        otaUpdateStatusText: statusTextEl
+    };
+    const sb = {
+        console,
+        Math,
+        setTimeout,
+        clearTimeout,
+        localStorage: { getItem: () => 'az', setItem: () => {}, removeItem: () => {} },
+        I18n,
+        matchMedia: () => ({ matches: false, addEventListener: () => {} }),
+        document: {
+            documentElement: { classList: { add: () => {}, remove: () => {} } },
+            body: { classList: { add: () => {}, remove: () => {} } },
+            getElementById: (id) => els[id] || null,
+            querySelector: () => null,
+            querySelectorAll: () => [],
+            addEventListener: () => {}
+        },
+        getComputedStyle: () => ({ getPropertyValue: () => '#4F46E5' })
+    };
+    sb.window = sb;
+    sb.self = sb;
+    vm.runInNewContext(appJs, sb, { filename: 'app.js' });
+
+    assert.strictEqual(
+        sb.isTrustedOtaApkUrl('https://github.com/SabirliUgur/Math-Engine-AZ-Mobile/releases/download/v1.8.0/math-engine.apk'),
+        true,
+        'Official GitHub release APK URL must be trusted'
+    );
+    assert.strictEqual(
+        sb.isTrustedOtaApkUrl('https://evil.example.com/SabirliUgur/Math-Engine-AZ-Mobile/releases/download/v1.8.0/evil.apk'),
+        false,
+        'Foreign domain APK URL must be blocked'
+    );
+    assert.strictEqual(
+        sb.isTrustedOtaApkUrl('https://github.com/AnotherOrg/Math-Engine-AZ-Mobile/releases/download/v1.8.0/evil.apk'),
+        false,
+        'Different GitHub owner APK URL must be blocked'
+    );
+
+    const blockedResult = await sb.startInAppApkUpdate('https://evil.example.com/fake.apk', 'v9.9.9', 100);
+    assert.strictEqual(blockedResult, false, 'startInAppApkUpdate must abort on untrusted domain');
+    assert.strictEqual(modalEl.classList.contains('hidden'), true, 'OTA modal must stay hidden for blocked URL');
+    assert.ok(statusEl.classList.contains('is-error'), 'Blocked URL must show error status');
+    assert.ok(I18n.TRANSLATIONS.az.otaUntrustedUrl && I18n.TRANSLATIONS.en.otaUntrustedUrl, 'otaUntrustedUrl must exist in AZ and EN');
 });
 
 console.log(`\n========================================`);

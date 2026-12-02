@@ -287,17 +287,17 @@ it('Translates historyEmpty correctly in AZ and EN', () => {
 // -------------------------------------------------------------
 console.log('\n[6] HTML & Service Worker Verification Tests');
 
-it('index.html references all scripts with v=1.7.9 query string', () => {
+it('index.html references all scripts with v=1.8.0 query string', () => {
     const html = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
-    assert.ok(html.includes('style.css?v=1.7.9'), 'style.css should have v=1.7.1');
-    assert.ok(html.includes('js/math-core.js?v=1.7.9'), 'math-core.js should have v=1.7.1');
-    assert.ok(html.includes('js/math-editor.js?v=1.7.9'), 'math-editor.js should have v=1.7.1');
-    assert.ok(html.includes('js/visual-charts.js?v=1.7.9'), 'visual-charts.js should have v=1.7.1');
-    assert.ok(html.includes('js/i18n.js?v=1.7.9'), 'i18n.js should have v=1.7.1');
-    assert.ok(html.includes('js/step-solver.js?v=1.7.9'), 'step-solver.js should have v=1.7.1');
-    assert.ok(html.includes('js/guide-bot.js?v=1.7.9'), 'guide-bot.js should have v=1.7.1');
-    assert.ok(html.includes('js/formula-hub.js?v=1.7.9'), 'formula-hub.js should have v=1.7.1');
-    assert.ok(html.includes('app.js?v=1.7.9'), 'app.js should have v=1.7.1');
+    assert.ok(html.includes('style.css?v=1.8.0'), 'style.css should have v=1.7.1');
+    assert.ok(html.includes('js/math-core.js?v=1.8.0'), 'math-core.js should have v=1.7.1');
+    assert.ok(html.includes('js/math-editor.js?v=1.8.0'), 'math-editor.js should have v=1.7.1');
+    assert.ok(html.includes('js/visual-charts.js?v=1.8.0'), 'visual-charts.js should have v=1.7.1');
+    assert.ok(html.includes('js/i18n.js?v=1.8.0'), 'i18n.js should have v=1.7.1');
+    assert.ok(html.includes('js/step-solver.js?v=1.8.0'), 'step-solver.js should have v=1.7.1');
+    assert.ok(html.includes('js/guide-bot.js?v=1.8.0'), 'guide-bot.js should have v=1.7.1');
+    assert.ok(html.includes('js/formula-hub.js?v=1.8.0'), 'formula-hub.js should have v=1.7.1');
+    assert.ok(html.includes('app.js?v=1.8.0'), 'app.js should have v=1.7.1');
 });
 
 it('index.html has removed "F(X) • ENGINE" header badge', () => {
@@ -321,14 +321,14 @@ it('index.html isolates Parametrlər with sidebar separator', () => {
     assert.ok(html.includes('sidebar-nav-divider'), 'sidebar-nav-divider should exist before settings');
 });
 
-it('sw.js cache name is updated to math-engine-az-mobile-v1.7.9', () => {
+it('sw.js cache name is updated to math-engine-az-mobile-v1.8.0', () => {
     const sw = fs.readFileSync(path.join(ROOT, 'sw.js'), 'utf8');
-    assert.ok(sw.includes("const CACHE_NAME = 'math-engine-az-mobile-v1.7.9'"), 'CACHE_NAME should be math-engine-az-mobile-v1.7.9');
-    assert.ok(sw.includes('./js/math-editor.js?v=1.7.9'), 'sw.js should precache math-editor.js?v=1.7.1');
-    assert.ok(sw.includes('./js/visual-charts.js?v=1.7.9'), 'sw.js should precache visual-charts.js?v=1.7.1');
+    assert.ok(sw.includes("const CACHE_NAME = 'math-engine-az-mobile-v1.8.0'"), 'CACHE_NAME should be math-engine-az-mobile-v1.8.0');
+    assert.ok(sw.includes('./js/math-editor.js?v=1.8.0'), 'sw.js should precache math-editor.js?v=1.7.1');
+    assert.ok(sw.includes('./js/visual-charts.js?v=1.8.0'), 'sw.js should precache visual-charts.js?v=1.7.1');
     assert.ok(sw.includes('./js/guide-bot.js'), 'sw.js should precache guide-bot.js');
-    assert.ok(sw.includes('./js/guide-bot.js?v=1.7.9'), 'sw.js should precache guide-bot.js?v=1.7.1');
-    assert.ok(sw.includes('./js/formula-hub.js?v=1.7.9'), 'sw.js should precache formula-hub.js?v=1.7.1');
+    assert.ok(sw.includes('./js/guide-bot.js?v=1.8.0'), 'sw.js should precache guide-bot.js?v=1.7.1');
+    assert.ok(sw.includes('./js/formula-hub.js?v=1.8.0'), 'sw.js should precache formula-hub.js?v=1.7.1');
 });
 
 // -------------------------------------------------------------
@@ -439,11 +439,11 @@ it('StepSolver preserves all factors in compound expressions (√5 × 3 2/3 & 2 
     I18n.setLanguage('az');
 });
 
-it('Service Worker & index.html cache versions are set to Mobile v1.7.9', () => {
+it('Service Worker & index.html cache versions are set to Mobile v1.8.0', () => {
     const sw = fs.readFileSync(path.join(ROOT, 'sw.js'), 'utf8');
     const html = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
-    assert.ok(sw.includes("const CACHE_NAME = 'math-engine-az-mobile-v1.7.9';"), 'sw.js CACHE_NAME should be math-engine-az-mobile-v1.7.9');
-    assert.ok(html.includes('app.js?v=1.7.9'), 'index.html should reference ?v=1.7.1');
+    assert.ok(sw.includes("const CACHE_NAME = 'math-engine-az-mobile-v1.8.0';"), 'sw.js CACHE_NAME should be math-engine-az-mobile-v1.8.0');
+    assert.ok(html.includes('app.js?v=1.8.0'), 'index.html should reference ?v=1.7.1');
     assert.ok(!html.includes('?v=3.6.0'), 'index.html should not have stale ?v=3.6.0 queries');
 });
 
