@@ -256,30 +256,30 @@ it('Smooth page transitions and mobile safe-area rules exist in CSS & HTML', () 
 // -------------------------------------------------------------
 console.log('\n[5] Capacitor Config & Mobile v1.0.0 Metadata');
 
-it('package.json & capacitor.config.json match Mobile v1.8.0 Android specs', () => {
+it('package.json & capacitor.config.json match Mobile v1.8.1 Android specs', () => {
     const pkg = JSON.parse(fs.readFileSync(path.join(ROOT, 'package.json'), 'utf8'));
     const cap = JSON.parse(fs.readFileSync(path.join(ROOT, 'capacitor.config.json'), 'utf8'));
-    assert.strictEqual(pkg.version, '1.8.0');
+    assert.strictEqual(pkg.version, '1.8.1');
     assert.strictEqual(cap.appId, 'com.sabirliugur.mathengineaz');
     assert.strictEqual(cap.appName, 'Math EA');
     assert.strictEqual(cap.webDir, 'www');
     assert.ok(fs.existsSync(path.join(ROOT, 'scripts/build-www.js')), 'scripts/build-www.js must exist');
 });
 
-it('Version metadata across index.html, i18n.js, README.md, CHANGELOG.md reflects Mobile v1.8.0 & Update Checker targets Math-Engine-AZ-Mobile', () => {
+it('Version metadata across index.html, i18n.js, README.md, CHANGELOG.md reflects Mobile v1.8.1 & Update Checker targets Math-Engine-AZ-Mobile', () => {
     const readme = fs.readFileSync(path.join(ROOT, 'README.md'), 'utf8');
     const changelog = fs.readFileSync(path.join(ROOT, 'CHANGELOG.md'), 'utf8');
     const pkg = JSON.parse(fs.readFileSync(path.join(ROOT, 'package.json'), 'utf8'));
-    assert.ok(html.includes('Mobile v1.8.0'), 'index.html should show Mobile v1.7.1');
+    assert.ok(html.includes('Mobile v1.8.1'), 'index.html should show Mobile v1.7.1');
     assert.ok(html.includes('id="checkUpdateBtn"') && appJs.includes('checkAndroidReleaseUpdate'), 'GitHub Release checker must be present');
-    assert.ok(appJs.includes("const APP_MOBILE_VERSION = '1.8.0'"), 'APP_MOBILE_VERSION must be 1.8.0');
+    assert.ok(appJs.includes("const APP_MOBILE_VERSION = '1.8.1'"), 'APP_MOBILE_VERSION must be 1.8.1');
     assert.ok(appJs.includes('https://api.github.com/repos/SabirliUgur/Math-Engine-AZ-Mobile/releases/latest'), 'Update API must point to Math-Engine-AZ-Mobile');
     assert.ok(appJs.includes('https://github.com/SabirliUgur/Math-Engine-AZ-Mobile/releases'), 'Releases URL must point to Math-Engine-AZ-Mobile');
     assert.ok(!appJs.includes('repos/SabirliUgur/Math-Engine-AZ/releases'), 'Old web repo release endpoint must not be referenced');
     assert.strictEqual(pkg.repository.url, 'git+https://github.com/SabirliUgur/Math-Engine-AZ-Mobile.git');
     assert.ok(!html.includes('class="settings-info-title"') && !html.includes('class="settings-info-desc"'), 'Duplicate inner Sistem Məlumatı heading/subtitle must be removed');
-    assert.ok(I18n.TRANSLATIONS.az.appVersionVal.includes('Mobile v1.8.0'));
-    assert.ok(I18n.TRANSLATIONS.en.appVersionVal.includes('Mobile v1.8.0'));
+    assert.ok(I18n.TRANSLATIONS.az.appVersionVal.includes('Mobile v1.8.1'));
+    assert.ok(I18n.TRANSLATIONS.en.appVersionVal.includes('Mobile v1.8.1'));
     assert.ok(readme.includes('Mobile v1.7.1') && readme.includes('SabirliUgur/Math-Engine-AZ-Mobile'));
     assert.ok(changelog.includes('Mobile v1.7.1'));
 });
@@ -289,8 +289,8 @@ it('Capacitor android/ project is initialized with com.sabirliugur.mathengineaz 
     const strings = fs.readFileSync(path.join(ROOT, 'android/app/src/main/res/values/strings.xml'), 'utf8');
     const manifest = fs.readFileSync(path.join(ROOT, 'android/app/src/main/AndroidManifest.xml'), 'utf8');
     assert.ok(gradle.includes('applicationId "com.sabirliugur.mathengineaz"'));
-    assert.ok(gradle.includes('versionCode 18'));
-    assert.ok(gradle.includes('versionName "1.8.0"'));
+    assert.ok(gradle.includes('versionCode 19'));
+    assert.ok(gradle.includes('versionName "1.8.1"'));
     assert.ok(strings.includes('<string name="app_name">Math EA</string>'));
     assert.ok(manifest.includes('android:windowSoftInputMode="adjustResize"'));
     assert.ok(fs.existsSync(path.join(ROOT, 'android/app/src/main/assets/public/index.html')), 'Synced public/index.html must exist in Android assets');
@@ -1337,9 +1337,9 @@ it('Formula Hub contains b² superscript and Pythagorean Identity query isolates
     assert.ok(!pythMatches.formulas.some(f => f.id === 'alg_diff_squares'), 'Must not match Difference of Squares');
 });
 
-it('English up-to-date banner is localized as "You are using the latest version (Mobile v1.8.0)."', () => {
-    assert.strictEqual(I18n.TRANSLATIONS.en.updateLatest, 'You are using the latest version (Mobile v1.8.0).');
-    assert.ok(appJs.includes('You are using the latest version (Mobile v1.8.0).'), 'app.js must include v1.7.1 latest version string');
+it('English up-to-date banner is localized as "You are using the latest version (Mobile v1.8.1)."', () => {
+    assert.strictEqual(I18n.TRANSLATIONS.en.updateLatest, 'You are using the latest version (Mobile v1.8.1).');
+    assert.ok(appJs.includes('You are using the latest version (Mobile v1.8.1).'), 'app.js must include v1.7.1 latest version string');
 });
 
 // -------------------------------------------------------------
@@ -2010,6 +2010,33 @@ it('OTA APK download URL checker allows only official GitHub release downloads a
     assert.strictEqual(modalEl.classList.contains('hidden'), true, 'OTA modal must stay hidden for blocked URL');
     assert.ok(statusEl.classList.contains('is-error'), 'Blocked URL must show error status');
     assert.ok(I18n.TRANSLATIONS.az.otaUntrustedUrl && I18n.TRANSLATIONS.en.otaUntrustedUrl, 'otaUntrustedUrl must exist in AZ and EN');
+});
+
+it('Removes all Google Fonts links and Material icon classes in favor of offline inline SVG icons', () => {
+    const filesToCheck = [
+        'index.html',
+        'style.css',
+        'app.js',
+        'js/formula-hub.js',
+        'js/visual-charts.js',
+        'js/step-solver.js',
+        'js/math-editor.js',
+        'js/guide-bot.js'
+    ];
+    const matRe = new RegExp('material-(?:symbols|icons)', 'i');
+    const gfontRe = new RegExp('fonts\\.(?:googleapis|gstatic)\\.com', 'i');
+
+    for (const rel of filesToCheck) {
+        const src = fs.readFileSync(path.join(ROOT, rel), 'utf8');
+        assert.strictEqual(matRe.test(src), false, `${rel} must not contain Material icon references`);
+        assert.strictEqual(gfontRe.test(src), false, `${rel} must not contain external Google Fonts references`);
+    }
+
+    const html = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
+    const css = fs.readFileSync(path.join(ROOT, 'style.css'), 'utf8');
+    assert.ok(html.includes('class="app-svg-icon'), 'index.html must render offline inline SVG icons');
+    assert.ok(css.includes('.app-svg-icon'), 'style.css must style .app-svg-icon alignment');
+    assert.ok(css.includes('gap: 8px;'), 'style.css must ensure 8px gap between icons and adjacent labels');
 });
 
 console.log(`\n========================================`);

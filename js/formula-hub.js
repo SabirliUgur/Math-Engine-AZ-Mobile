@@ -595,10 +595,13 @@
             : (isEn ? 'Insert to Calculator' : 'Kalkulyatora Ötür');
         const moduleLabel = isEn ? 'Open Module' : 'Modula Keç';
 
+        const svgInputIcon = '<svg class="app-svg-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"></path><polyline points="10 17 15 12 10 7"></polyline><line x1="15" y1="12" x2="3" y2="12"></line></svg>';
+        const svgModuleIcon = '<svg class="app-svg-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"></path><polyline points="15 3 21 3 21 9"></polyline><line x1="10" y1="14" x2="21" y2="3"></line></svg>';
+
         gridEl.innerHTML = items.map(item => {
             const loc = item[lang] || item.az;
             const btnText = item.actionType === 'editor' ? editorLabel : moduleLabel;
-            const btnIcon = item.actionType === 'editor' ? 'input' : 'open_in_new';
+            const btnIconSvg = item.actionType === 'editor' ? svgInputIcon : svgModuleIcon;
             const btnClass = item.actionType === 'editor' ? 'formula-action-btn is-editor' : 'formula-action-btn is-module';
 
             return `
@@ -611,7 +614,7 @@
                     <div class="formula-math-box">${item.formulaHtml}</div>
                     <p class="formula-card-desc">${escapeHtml(loc.desc)}</p>
                     <button type="button" class="${escapeHtml(btnClass)}" data-apply-formula="${escapeHtml(item.id)}">
-                        <span class="material-symbols-outlined text-[16px]">${escapeHtml(btnIcon)}</span>
+                        ${btnIconSvg}
                         <span>${escapeHtml(btnText)}</span>
                     </button>
                 </article>

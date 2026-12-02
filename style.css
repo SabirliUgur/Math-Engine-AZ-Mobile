@@ -286,7 +286,7 @@ body.dark-theme .mobile-drawer-close:active {
 .solver-share-btn {
     display: inline-flex;
     align-items: center;
-    gap: 0.3rem;
+    gap: 8px;
     padding: 0.32rem 0.65rem;
     border-radius: 0.5rem;
     border: 1px solid var(--border);
@@ -347,11 +347,14 @@ button, input, select, textarea {
     color: var(--accent);
 }
 
-/* Material symbols vertical alignment */
-.material-symbols-outlined {
-    font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+/* Inline SVG icon baseline alignment */
+.app-svg-icon,
+.app-icon-wrap {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
     vertical-align: middle;
-    display: inline-block;
+    flex-shrink: 0;
     line-height: 1;
 }
 
@@ -458,7 +461,7 @@ button, input, select, textarea {
     box-shadow: 0 2px 8px rgba(79, 70, 229, 0.28);
 }
 
-.tab-btn.active .material-symbols-outlined {
+.tab-btn.active .app-svg-icon {
     color: #FFFFFF !important;
 }
 
@@ -734,7 +737,7 @@ button, input, select, textarea {
 .calc-converter-pill {
     display: inline-flex;
     align-items: center;
-    gap: 0.35rem;
+    gap: 8px;
     min-height: 44px;
     min-width: 44px;
     padding: 0.35rem 0.9rem;
@@ -2092,6 +2095,9 @@ body.dark-theme .guide-followup-chip {
 }
 
 .section-heading-title {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
     font-size: 1.25rem;
     font-weight: 700;
     margin-bottom: 1rem;
@@ -2997,7 +3003,7 @@ body.dark-theme .step-deck-nav-btn:active:not(:disabled) {
     margin-bottom: 0.65rem;
     display: flex;
     align-items: center;
-    gap: 0.35rem;
+    gap: 8px;
 }
 
 .alt-forms-grid {
@@ -3490,7 +3496,7 @@ body.dark-theme .step-deck-nav-btn:active:not(:disabled) {
 .reset-defaults-btn {
     display: inline-flex;
     align-items: center;
-    gap: 0.35rem;
+    gap: 8px;
     background: var(--danger-bg);
     color: var(--danger);
     border: 1px solid var(--danger-border);
@@ -3537,7 +3543,7 @@ body.dark-theme .step-deck-nav-btn:active:not(:disabled) {
 .graph-options-btn {
     display: inline-flex;
     align-items: center;
-    gap: 0.35rem;
+    gap: 8px;
     padding: 0.38rem 0.75rem;
     border-radius: 0.5rem;
     border: 1px solid var(--border);
@@ -3852,7 +3858,7 @@ body.dark-theme .step-deck-nav-btn:active:not(:disabled) {
 .labs-card-title-wrap {
     display: flex;
     align-items: center;
-    gap: 0.45rem;
+    gap: 8px;
 }
 
 .labs-card-title {
@@ -3972,7 +3978,7 @@ body.dark-theme .step-deck-nav-btn:active:not(:disabled) {
 .update-check-btn {
     display: inline-flex;
     align-items: center;
-    gap: 0.35rem;
+    gap: 8px;
     background: var(--accent);
     color: #ffffff;
     border: none;
@@ -4343,7 +4349,7 @@ body.dark-theme .step-deck-nav-btn:active:not(:disabled) {
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    gap: 0.4rem;
+    gap: 8px;
     padding: 0.52rem 0.85rem;
     border-radius: 0.55rem;
     border: none;
@@ -4406,7 +4412,7 @@ body.dark-theme .step-deck-nav-btn:active:not(:disabled) {
 .worksheet-share-btn {
     display: inline-flex;
     align-items: center;
-    gap: 0.3rem;
+    gap: 8px;
     padding: 0.3rem 0.58rem;
     border-radius: 0.42rem;
     border: none;
@@ -4641,9 +4647,9 @@ body.dark-theme .discovery-dot {
 }
 
 .dual-worksheet-entry-btn {
-    display: flex;
+    display: inline-flex;
     align-items: center;
-    gap: 0.45rem;
+    gap: 8px;
     width: 100%;
     min-height: 44px;
     padding: 0.5rem 0.75rem;
@@ -4677,11 +4683,11 @@ body.dark-theme .dual-worksheet-entry-btn:active {
     display: none;
 }
 
-.dual-worksheet-entry-btn .material-symbols-outlined {
+.dual-worksheet-entry-btn .app-svg-icon {
     color: #059669;
 }
 
-body.dark-theme .dual-worksheet-entry-btn .material-symbols-outlined {
+body.dark-theme .dual-worksheet-entry-btn .app-svg-icon {
     color: #34D399;
 }
 
@@ -5085,7 +5091,7 @@ body.dark-theme .unit-swap-btn:active {
     line-height: 1.45;
 }
 
-.step-rule .material-symbols-outlined {
+.step-rule .app-svg-icon {
     color: #fbbf24;
     flex: 0 0 auto;
 }

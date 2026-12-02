@@ -1,10 +1,10 @@
 /* ============================================================
-   ELMI KALKULYATOR — APP.JS (Mobile v1.8.0 — Capacitor Android Edition)
+   ELMI KALKULYATOR — APP.JS (Mobile v1.8.1 — Capacitor Android Edition)
    Bütün riyazi hesablamalar lokal olaraq MathCore mühərriki ilə icra olunur.
    Heç bir eval() və ya new Function() istifadə olunmur.
    ============================================================ */
 
-const APP_MOBILE_VERSION = '1.8.0';
+const APP_MOBILE_VERSION = '1.8.1';
 const GITHUB_RELEASES_API = 'https://api.github.com/repos/SabirliUgur/Math-Engine-AZ-Mobile/releases/latest';
 const GITHUB_RELEASES_URL = 'https://github.com/SabirliUgur/Math-Engine-AZ-Mobile/releases';
 const TRUSTED_OTA_APK_PREFIX = 'https://github.com/SabirliUgur/Math-Engine-AZ-Mobile/releases/download/';
@@ -1129,7 +1129,7 @@ function renderSolutionSteps(data) {
                 <div class="step-substeps-wrap">
                     <button class="substeps-toggle-btn" type="button">
                         <span class="substeps-toggle-label">${isEn ? 'Show detailed steps' : 'Ətraflı addımları göstər'}</span>
-                        <span class="material-symbols-outlined substeps-icon">expand_more</span>
+                        <svg class="app-svg-icon substeps-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"></polyline></svg>
                     </button>
                     <div class="substeps-body hidden">
                         ${step.substeps.map((sub, sIdx) => `
@@ -1153,7 +1153,7 @@ function renderSolutionSteps(data) {
                     </div>
                     ${step.formula ? `<div class="step-formula">${step.formula}</div>` : ''}
                     ${step.explanation ? `<div class="step-explanation">${escHtml(step.explanation)}</div>` : ''}
-                    ${step.rule ? `<div class="step-rule"><span class="material-symbols-outlined text-[14px]">lightbulb</span><span>${escHtml(step.rule)}</span></div>` : ''}
+                    ${step.rule ? `<div class="step-rule"><svg class="app-svg-icon step-rule-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18h6"></path><path d="M10 22h4"></path><path d="M15.09 14c.18-.98.65-1.74 1.41-2.5A4.65 4.65 0 0 0 18 8 6 6 0 0 0 6 8c0 1 .23 2.23 1.5 3.5A4.61 4.61 0 0 1 8.91 14"></path></svg><span>${escHtml(step.rule)}</span></div>` : ''}
                     ${subStepsHtml}
                 </div>
             `);
@@ -1166,7 +1166,7 @@ function renderSolutionSteps(data) {
         deckCards.push(`
             <div class="alt-forms-card deck-card" data-deck-index="${deckCards.length}">
                 <div class="alt-forms-title">
-                    <span class="material-symbols-outlined text-[16px]">swap_horiz</span>
+                    <svg class="app-svg-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="17 2 21 6 17 10"></polyline><path d="M3 6h18"></path><polyline points="7 14 3 18 7 22"></polyline><path d="M21 18H3"></path></svg>
                     <span>${isEn ? 'Alternative Forms' : 'Alternativ Formlar'}</span>
                 </div>
                 <div class="alt-forms-grid">
@@ -1612,7 +1612,7 @@ window.checkAndroidReleaseUpdate = async function() {
 
         if (res.status === 404) {
             statusEl.classList.add('is-success');
-            statusEl.textContent = tr('updateNoRelease', isEn ? 'No GitHub .apk releases published yet — running Mobile v1.8.0' : 'Hələ GitHub .apk buraxılışı dərc olunmayıb — Mobile v1.8.0 aktivdir.');
+            statusEl.textContent = tr('updateNoRelease', isEn ? 'No GitHub .apk releases published yet — running Mobile v1.8.1' : 'Hələ GitHub .apk buraxılışı dərc olunmayıb — Mobile v1.8.1 aktivdir.');
             return;
         }
         if (!res.ok) {
@@ -1659,7 +1659,7 @@ window.checkAndroidReleaseUpdate = async function() {
             }
         } else {
             statusEl.classList.add('is-success');
-            statusEl.textContent = tr('updateLatest', isEn ? 'You are using the latest version (Mobile v1.8.0).' : 'Ən son versiyadan istifadə edirsiniz (Mobile v1.8.0).');
+            statusEl.textContent = tr('updateLatest', isEn ? 'You are using the latest version (Mobile v1.8.1).' : 'Ən son versiyadan istifadə edirsiniz (Mobile v1.8.1).');
         }
     } catch (err) {
         statusEl.classList.add('is-error');
@@ -1937,12 +1937,15 @@ function initCopyButton() {
         }
     });
 
+    const COPY_ICON_SVG = '<svg class="app-svg-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg>';
+    const CHECK_ICON_SVG = '<svg class="app-svg-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"></polyline></svg>';
+
     function showCopySuccess() {
         const icon = document.getElementById('copy-icon');
         if (icon) {
-            icon.textContent = 'check';
+            icon.innerHTML = CHECK_ICON_SVG;
             setTimeout(() => {
-                icon.textContent = 'content_copy';
+                icon.innerHTML = COPY_ICON_SVG;
             }, 1500);
         }
     }
@@ -4863,10 +4866,13 @@ function renderGraphFunctionRows(focusId) {
                     data-fn-input="${escHtml(fn.id)}"
                 >
                 <button type="button" class="graph-fn-icon-btn" data-fn-toggle="${escHtml(fn.id)}" title="${escHtml(visTitle)}" aria-label="${escHtml(visTitle)}">
-                    <span class="material-symbols-outlined text-[18px]">${fn.visible ? 'visibility' : 'visibility_off'}</span>
+                    ${fn.visible
+                        ? '<svg class="app-svg-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path><circle cx="12" cy="12" r="3"></circle></svg>'
+                        : '<svg class="app-svg-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"></path><line x1="1" y1="1" x2="23" y2="23"></line></svg>'
+                    }
                 </button>
                 <button type="button" class="graph-fn-icon-btn is-delete" data-fn-delete="${escHtml(fn.id)}" title="${escHtml(delTitle)}" aria-label="${escHtml(delTitle)}">
-                    <span class="material-symbols-outlined text-[18px]">close</span>
+                    <svg class="app-svg-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
                 </button>
             </div>
         `;
