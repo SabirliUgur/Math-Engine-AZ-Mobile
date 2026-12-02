@@ -47,6 +47,8 @@
         const rootSlot = createSlot('root', null, 'root');
         let slotsMap = { 'root': rootSlot };
         let activeSlotId = 'root';
+        let cursorItemIdx = 0;
+        let cursorCharOffset = 0;
         let containerElement = null;
         let changeCallback = null;
 
@@ -64,52 +66,213 @@
             }
         }
 
-        /**
-         * Rebuild linear order of slots for arrow navigation
-         */
-        function getLinearSlots(slot = rootSlot, list = []) {
+        function setCursorToSlotEnd(slotId) {
+            const slot = slotsMap[slotId] || rootSlot;
+            activeSlotId = slot.id;
+            mergeSlotStrings(slot);
+            if (slot.items.length === 0) {
+                cursorItemIdx = 0;
+                cursorCharOffset = 0;
+                return;
+            }
+            const lastIdx = slot.items.length - 1;
+            const last = slot.items[lastIdx];
+            if (typeof last === 'string') {
+                cursorItemIdx = lastIdx;
+                cursorCharOffset = last.length;
+            } else {
+                cursorItemIdx = slot.items.length;
+                cursorCharOffset = 0;
+            }
+        }
+
+        function mergeSlotStrings(slot) {
+            if (!slot || !Array.isArray(slot.items)) return;
+            const isActive = slot.id === activeSlotId;
+            const nextItems = [];
+            let newItemIdx = cursorItemIdx;
+            let newCharOff = cursorCharOffset;
+
+            for (let i = 0; i < slot.items.length; i++) {
+                const it = slot.items[i];
+                if (typeof it === 'string') {
+                    if (it === '') {
+                        if (isActive && i < cursorItemIdx) {
+                            newItemIdx--;
+                        } else if (isActive && i === cursorItemIdx) {
+                            newCharOff = 0;
+                        }
+                        continue;
+                    }
+                    const prevIdx = nextItems.length - 1;
+                    if (prevIdx >= 0 && typeof nextItems[prevIdx] === 'string') {
+                        const prevLen = nextItems[prevIdx].length;
+                        nextItems[prevIdx] += it;
+                        if (isActive) {
+                            if (i === cursorItemIdx) {
+                                newItemIdx = prevIdx;
+                                newCharOff = prevLen + cursorCharOffset;
+                            } else if (i < cursorItemIdx) {
+                                newItemIdx--;
+                            }
+                        }
+                    } else {
+                        const targetIdx = nextItems.length;
+                        nextItems.push(it);
+                        if (isActive && i === cursorItemIdx) {
+                            newItemIdx = targetIdx;
+                        }
+                    }
+                } else {
+                    const targetIdx = nextItems.length;
+                    nextItems.push(it);
+                    if (isActive && i === cursorItemIdx) {
+                        newItemIdx = targetIdx;
+                        newCharOff = 0;
+                    }
+                }
+            }
+
+            slot.items = nextItems;
+            if (isActive) {
+                if (cursorItemIdx >= slot.items.length) {
+                    if (nextItems.length === 0) {
+                        cursorItemIdx = 0;
+                        cursorCharOffset = 0;
+                    } else {
+                        cursorItemIdx = nextItems.length;
+                        cursorCharOffset = 0;
+                    }
+                } else {
+                    cursorItemIdx = Math.max(0, Math.min(nextItems.length, newItemIdx));
+                    if (cursorItemIdx < nextItems.length && typeof nextItems[cursorItemIdx] === 'string') {
+                        cursorCharOffset = Math.max(0, Math.min(nextItems[cursorItemIdx].length, newCharOff));
+                    } else {
+                        cursorCharOffset = 0;
+                    }
+                }
+            }
+        }
+
+        function getStringUnitBoundaries(str) {
+            const bounds = [0];
+            let i = 0;
+            while (i < str.length) {
+                let matched = null;
+                for (const fn of ATOMIC_FUNCTIONS) {
+                    if (str.startsWith(fn, i)) {
+                        matched = fn;
+                        break;
+                    }
+                }
+                if (matched) {
+                    i += matched.length;
+                    bounds.push(i);
+                    continue;
+                }
+                if (/^\s[+\-*/=×÷−]\s/.test(str.slice(i))) {
+                    i += 3;
+                    bounds.push(i);
+                    continue;
+                }
+                if (/^(pi|ans)(?![a-zA-Z0-9_])/.test(str.slice(i))) {
+                    const m = str.slice(i).match(/^(pi|ans)/);
+                    i += m[1].length;
+                    bounds.push(i);
+                    continue;
+                }
+                i += 1;
+                bounds.push(i);
+            }
+            return bounds;
+        }
+
+        function getNodeChildSlotsInOrder(node) {
+            if (!node || typeof node !== 'object') return [];
+            if (node.type === 'mixed') return [node.whole, node.num, node.den].filter(Boolean);
+            if (node.type === 'frac') return [node.num, node.den].filter(Boolean);
+            if (node.type === 'pow') return [node.exp].filter(Boolean);
+            if (node.type === 'sqrt') return [node.radicand].filter(Boolean);
+            if (node.type === 'nthroot') return [node.deg, node.radicand].filter(Boolean);
+            if (node.type === 'box') return [node.inner].filter(Boolean);
+            if (node.type === 'eq') return [node.lhs, node.rhs].filter(Boolean);
+            return [];
+        }
+
+        function collectCaretStops(slot = rootSlot, list = []) {
+            if (!slot) return list;
+            mergeSlotStrings(slot);
+
             if (slot.id === 'root' && slot.items.length === 1 && slot.items[0] && slot.items[0].type === 'eq') {
                 const eqNode = slot.items[0];
-                if (eqNode.lhs) getLinearSlots(eqNode.lhs, list);
-                if (eqNode.rhs) getLinearSlots(eqNode.rhs, list);
+                if (eqNode.lhs) collectCaretStops(eqNode.lhs, list);
+                if (eqNode.rhs) collectCaretStops(eqNode.rhs, list);
                 return list;
             }
-            list.push(slot.id);
-            for (const item of slot.items) {
-                if (typeof item === 'object' && item !== null) {
-                    if (item.type === 'mixed') {
-                        if (item.whole) getLinearSlots(item.whole, list);
-                        if (item.num) getLinearSlots(item.num, list);
-                        if (item.den) getLinearSlots(item.den, list);
-                    } else if (item.type === 'frac') {
-                        if (item.num) getLinearSlots(item.num, list);
-                        if (item.den) getLinearSlots(item.den, list);
-                    } else if (item.type === 'pow') {
-                        if (item.exp) getLinearSlots(item.exp, list);
-                    } else if (item.type === 'sqrt') {
-                        if (item.radicand) getLinearSlots(item.radicand, list);
-                    } else if (item.type === 'nthroot') {
-                        if (item.deg) getLinearSlots(item.deg, list);
-                        if (item.radicand) getLinearSlots(item.radicand, list);
-                    } else if (item.type === 'box') {
-                        if (item.inner) getLinearSlots(item.inner, list);
-                    } else if (item.type === 'eq') {
-                        if (item.lhs) getLinearSlots(item.lhs, list);
-                        if (item.rhs) getLinearSlots(item.rhs, list);
+
+            if (slot.items.length === 0) {
+                list.push({ slotId: slot.id, itemIdx: 0, charOffset: 0 });
+                return list;
+            }
+
+            for (let i = 0; i < slot.items.length; i++) {
+                const item = slot.items[i];
+                if (typeof item === 'string') {
+                    const bounds = getStringUnitBoundaries(item);
+                    for (const off of bounds) {
+                        list.push({ slotId: slot.id, itemIdx: i, charOffset: off });
+                    }
+                } else if (typeof item === 'object' && item !== null) {
+                    if (i === 0) {
+                        list.push({ slotId: slot.id, itemIdx: i, charOffset: 0 });
+                    }
+                    const childSlots = getNodeChildSlotsInOrder(item);
+                    for (const cs of childSlots) {
+                        collectCaretStops(cs, list);
+                    }
+                    if (i === slot.items.length - 1 || typeof slot.items[i + 1] !== 'string') {
+                        list.push({ slotId: slot.id, itemIdx: i + 1, charOffset: 0 });
                     }
                 }
             }
             return list;
         }
 
+        function findCurrentCaretStopIndex(stops) {
+            const cur = { slotId: activeSlotId, itemIdx: cursorItemIdx, charOffset: cursorCharOffset };
+            let exactIdx = stops.findIndex(s =>
+                s.slotId === cur.slotId && s.itemIdx === cur.itemIdx && s.charOffset === cur.charOffset
+            );
+            if (exactIdx >= 0) return exactIdx;
+            // Match equivalent boundary if cursor sits at end of node vs start of next string or vice versa
+            const slotStops = stops
+                .map((s, idx) => ({ s, idx }))
+                .filter(entry => entry.s.slotId === cur.slotId);
+            if (slotStops.length > 0) {
+                let best = slotStops[slotStops.length - 1].idx;
+                for (const entry of slotStops) {
+                    if (entry.s.itemIdx > cur.itemIdx || (entry.s.itemIdx === cur.itemIdx && entry.s.charOffset >= cur.charOffset)) {
+                        best = entry.idx;
+                        break;
+                    }
+                }
+                return best;
+            }
+            return stops.length - 1;
+        }
+
         /**
-         * Navigation: Left (←)
+         * Navigation: Left (←) — step symbol-by-symbol across numbers, vars, operators & slots
          */
         function navigateLeft() {
-            const linear = getLinearSlots();
-            const idx = linear.indexOf(activeSlotId);
+            const stops = collectCaretStops();
+            if (stops.length === 0) return false;
+            const idx = findCurrentCaretStopIndex(stops);
             if (idx > 0) {
-                activeSlotId = linear[idx - 1];
+                const target = stops[idx - 1];
+                activeSlotId = target.slotId;
+                cursorItemIdx = target.itemIdx;
+                cursorCharOffset = target.charOffset;
                 render();
                 return true;
             }
@@ -117,13 +280,17 @@
         }
 
         /**
-         * Navigation: Right (→)
+         * Navigation: Right (→) — step symbol-by-symbol across numbers, vars, operators & slots
          */
         function navigateRight() {
-            const linear = getLinearSlots();
-            const idx = linear.indexOf(activeSlotId);
-            if (idx >= 0 && idx < linear.length - 1) {
-                activeSlotId = linear[idx + 1];
+            const stops = collectCaretStops();
+            if (stops.length === 0) return false;
+            const idx = findCurrentCaretStopIndex(stops);
+            if (idx >= 0 && idx < stops.length - 1) {
+                const target = stops[idx + 1];
+                activeSlotId = target.slotId;
+                cursorItemIdx = target.itemIdx;
+                cursorCharOffset = target.charOffset;
                 render();
                 return true;
             }
@@ -131,61 +298,191 @@
         }
 
         /**
-         * Set active slot directly
+         * Set active slot directly (moves cursor to end of target slot)
          */
         function setActiveSlot(slotId) {
             if (slotsMap[slotId]) {
-                activeSlotId = slotId;
+                setCursorToSlotEnd(slotId);
                 render();
                 return true;
             }
             return false;
         }
 
-        /**
-         * Return the last non-empty trimmed string or AST node inside a slot, or null if empty.
-         */
-        function getLastNonEmptyInSlot(slot) {
-            if (!slot || !Array.isArray(slot.items)) return null;
-            let lastNonEmpty = null;
-            for (const item of slot.items) {
+        function isNodeCompleted(node) {
+            if (!node || typeof node !== 'object') return false;
+            if (node.type === 'frac') {
+                return !isSlotEmpty(node.num) && !isSlotEmpty(node.den);
+            }
+            if (node.type === 'mixed') {
+                return !isSlotEmpty(node.whole) && !isSlotEmpty(node.num) && !isSlotEmpty(node.den);
+            }
+            if (node.type === 'pow') {
+                return !isSlotEmpty(node.exp);
+            }
+            if (node.type === 'sqrt') {
+                return !isSlotEmpty(node.radicand);
+            }
+            if (node.type === 'nthroot') {
+                return !isSlotEmpty(node.deg) && !isSlotEmpty(node.radicand);
+            }
+            if (node.type === 'box') {
+                return !isSlotEmpty(node.inner);
+            }
+            return false;
+        }
+
+        function getPrecedingContext(slot) {
+            if (!slot || !Array.isArray(slot.items)) {
+                return { atStart: true, afterOpener: false, afterOperator: false, endsWithMinus: false, hasOperand: false, textBefore: '' };
+            }
+            mergeSlotStrings(slot);
+            let idx = (slot.id === activeSlotId) ? cursorItemIdx : slot.items.length;
+            let off = (slot.id === activeSlotId) ? cursorCharOffset : 0;
+
+            let textBefore = '';
+            let precedingNode = null;
+
+            if (idx < slot.items.length && typeof slot.items[idx] === 'string') {
+                const sliceStr = slot.items[idx].slice(0, off);
+                if (sliceStr.trim().length > 0) {
+                    textBefore = sliceStr.trimEnd();
+                } else {
+                    idx--;
+                }
+            } else {
+                idx--;
+            }
+
+            while (!textBefore && !precedingNode && idx >= 0) {
+                const item = slot.items[idx];
                 if (typeof item === 'string') {
                     if (item.trim().length > 0) {
-                        lastNonEmpty = item.trimEnd();
+                        textBefore = item.trimEnd();
+                        break;
                     }
+                    idx--;
                 } else if (typeof item === 'object' && item !== null) {
-                    lastNonEmpty = item;
+                    precedingNode = item;
+                    break;
+                } else {
+                    idx--;
                 }
             }
-            return lastNonEmpty;
+
+            if (precedingNode) {
+                const completed = isNodeCompleted(precedingNode);
+                return {
+                    atStart: false,
+                    afterOpener: false,
+                    afterOperator: false,
+                    endsWithMinus: false,
+                    hasOperand: completed,
+                    precedingNode,
+                    textBefore: ''
+                };
+            }
+
+            if (!textBefore) {
+                return {
+                    atStart: true,
+                    afterOpener: false,
+                    afterOperator: false,
+                    endsWithMinus: false,
+                    hasOperand: false,
+                    textBefore: ''
+                };
+            }
+
+            const lastChar = textBefore.slice(-1);
+            if (lastChar === '(' || lastChar === ',') {
+                return {
+                    atStart: false,
+                    afterOpener: true,
+                    afterOperator: false,
+                    endsWithMinus: false,
+                    hasOperand: false,
+                    textBefore
+                };
+            }
+            if (['+', '-', '−', '*', '×', '/', '÷', '^', '='].includes(lastChar)) {
+                return {
+                    atStart: false,
+                    afterOpener: false,
+                    afterOperator: true,
+                    endsWithMinus: lastChar === '-' || lastChar === '−',
+                    hasOperand: false,
+                    textBefore
+                };
+            }
+            const hasOperand = /[0-9a-zA-Z_\u0370-\u03FF)!%∞.]$/.test(lastChar);
+            return {
+                atStart: false,
+                afterOpener: false,
+                afterOperator: false,
+                endsWithMinus: false,
+                hasOperand,
+                textBefore
+            };
         }
 
         /**
-         * Block binary × (*) and ÷ (/) operators when the active slot is empty
-         * or immediately after an opening parenthesis '('. Also block '%' at the
-         * very start of an expression and directly after '('.
+         * Return the last non-empty trimmed string or AST node before cursor, or null if empty.
+         */
+        function getLastNonEmptyInSlot(slot) {
+            const ctx = getPrecedingContext(slot);
+            if (ctx.precedingNode) return ctx.precedingNode;
+            if (ctx.textBefore) return ctx.textBefore;
+            return null;
+        }
+
+        /**
+         * Enforce strict operator guards:
+         * - At start of empty slot/expression or after '(' only a single unary '-' is allowed; '--' is blocked.
+         * - +, −, ×, ÷, %, ^ require a valid preceding operand (digit, variable/constant, ')' or completed node);
+         *   consecutive operators (++, ×÷, //, +-, etc.) are blocked.
          */
         function shouldBlockTokenInSlot(slot, token) {
             if (typeof token !== 'string') return false;
             const trimmed = token.trim();
             if (!trimmed) return false;
-            const lastNonEmpty = getLastNonEmptyInSlot(slot);
-            if (/^%$/.test(trimmed)) {
-                if (lastNonEmpty === null) return true;
-                return typeof lastNonEmpty === 'string' && lastNonEmpty.endsWith('(');
+
+            const firstChar = trimmed[0];
+            const isMinusOnly = /^[-−]$/.test(trimmed);
+            const isBinaryOrSuffixOp = /^[+*×/÷%^]$/.test(firstChar);
+            const isStartsWithMinusAndMore = /^[-−]/.test(trimmed) && trimmed.length > 1;
+
+            if (!isMinusOnly && !isBinaryOrSuffixOp && !isStartsWithMinusAndMore) {
+                return false;
             }
-            if (!/^[×*÷/]/.test(trimmed)) return false;
-            if (lastNonEmpty === null) return true;
-            return typeof lastNonEmpty === 'string' && lastNonEmpty.endsWith('(');
+
+            const ctx = getPrecedingContext(slot);
+
+            if (isMinusOnly) {
+                if (ctx.hasOperand) return false; // binary subtraction is valid
+                if (ctx.atStart || ctx.afterOpener) return false; // single unary minus allowed here
+                return true; // block '--', '+-', '×-', etc.
+            }
+
+            if (isStartsWithMinusAndMore) {
+                // Multi-char programmatic tokens like "-8"
+                if (ctx.afterOperator) return true;
+                return false;
+            }
+
+            // Binary or suffix operator (+, *, ×, /, ÷, %, ^)
+            if (!ctx.hasOperand) {
+                return true;
+            }
+            return false;
         }
 
         /**
          * Smartly insert '(' or ')' based on active slot parenthesis balance & trailing token.
-         * Inserts '(' when empty, after an opening '(' or operator, or when no unclosed '(' exists.
-         * Inserts ')' when there is at least one unclosed '(' following a valid operand.
          */
         function insertSmartParen() {
             const slot = getActiveSlot();
+            const ctx = getPrecedingContext(slot);
             let balance = 0;
 
             for (const item of slot.items) {
@@ -197,18 +494,9 @@
                 }
             }
 
-            const lastNonEmpty = getLastNonEmptyInSlot(slot);
             let shouldClose = false;
-            if (balance > 0 && lastNonEmpty !== null) {
-                if (typeof lastNonEmpty === 'object') {
-                    shouldClose = true;
-                } else {
-                    const lastChar = lastNonEmpty.slice(-1);
-                    const openerOrOp = ['(', '+', '-', '*', '/', '^', '×', '÷', '−', ','];
-                    if (!openerOrOp.includes(lastChar)) {
-                        shouldClose = true;
-                    }
-                }
+            if (balance > 0 && ctx.hasOperand) {
+                shouldClose = true;
             }
 
             const token = shouldClose ? ')' : '(';
@@ -216,26 +504,78 @@
             return token;
         }
 
+        function insertTextAtCursor(slot, text) {
+            mergeSlotStrings(slot);
+            if (slot.items.length === 0) {
+                slot.items.push(text);
+                cursorItemIdx = 0;
+                cursorCharOffset = text.length;
+                return;
+            }
+            if (cursorItemIdx < slot.items.length && typeof slot.items[cursorItemIdx] === 'string') {
+                const str = slot.items[cursorItemIdx];
+                const pos = Math.max(0, Math.min(str.length, cursorCharOffset));
+                slot.items[cursorItemIdx] = str.slice(0, pos) + text + str.slice(pos);
+                cursorCharOffset = pos + text.length;
+                return;
+            }
+            if (cursorItemIdx > 0 && typeof slot.items[cursorItemIdx - 1] === 'string') {
+                const prevStr = slot.items[cursorItemIdx - 1];
+                slot.items[cursorItemIdx - 1] = prevStr + text;
+                cursorItemIdx = cursorItemIdx - 1;
+                cursorCharOffset = prevStr.length + text.length;
+                return;
+            }
+            slot.items.splice(cursorItemIdx, 0, text);
+            cursorCharOffset = text.length;
+        }
+
         /**
-         * Insert string token into current active slot
+         * Insert string token into current active slot at exact cursor position
          */
         function insertToken(token) {
             const slot = getActiveSlot();
             if (shouldBlockTokenInSlot(slot, token)) {
                 return false;
             }
-            const items = slot.items;
-            const last = items[items.length - 1];
-
-            // If last item is a string, append to it (unless token is an operator with space)
-            if (typeof last === 'string') {
-                items[items.length - 1] = last + token;
-            } else {
-                items.push(token);
+            let textToInsert = token;
+            const trimmed = typeof token === 'string' ? token.trim() : '';
+            if (trimmed === '-' || trimmed === '−') {
+                const ctx = getPrecedingContext(slot);
+                if (ctx.atStart || ctx.afterOpener) {
+                    textToInsert = '-';
+                }
             }
+            insertTextAtCursor(slot, textToInsert);
             render();
             notifyChange();
             return true;
+        }
+
+        function insertNodeAtCursor(slot, node, nextSlotId) {
+            mergeSlotStrings(slot);
+            if (cursorItemIdx < slot.items.length && typeof slot.items[cursorItemIdx] === 'string') {
+                const str = slot.items[cursorItemIdx];
+                const pos = Math.max(0, Math.min(str.length, cursorCharOffset));
+                const left = str.slice(0, pos);
+                const right = str.slice(pos);
+                const replacement = [];
+                if (left) replacement.push(left);
+                replacement.push(node);
+                if (right) replacement.push(right);
+                slot.items.splice(cursorItemIdx, 1, ...replacement);
+            } else {
+                slot.items.splice(cursorItemIdx, 0, node);
+            }
+            if (nextSlotId && slotsMap[nextSlotId]) {
+                setCursorToSlotEnd(nextSlotId);
+            } else {
+                const nodePos = slot.items.indexOf(node);
+                activeSlotId = slot.id;
+                cursorItemIdx = nodePos + 1;
+                cursorCharOffset = 0;
+                mergeSlotStrings(slot);
+            }
         }
 
         /**
@@ -243,6 +583,7 @@
          */
         function insertFraction() {
             const slot = getActiveSlot();
+            mergeSlotStrings(slot);
             const fracId = nextId('frac');
             const numSlot = createSlot(`${fracId}_num`, fracId, 'num');
             const denSlot = createSlot(`${fracId}_den`, fracId, 'den');
@@ -258,27 +599,33 @@
                 den: denSlot
             };
 
-            // If slot ends with a simple integer or variable, migrate it to numerator
-            const last = slot.items[slot.items.length - 1];
-            if (typeof last === 'string') {
-                const match = last.match(/([0-9.]+|[a-zA-Z_\u0370-\u03FF]+)$/);
+            // If string before cursor ends with a simple integer or variable, migrate it to numerator
+            const curStrIdx = (cursorItemIdx < slot.items.length && typeof slot.items[cursorItemIdx] === 'string')
+                ? cursorItemIdx
+                : ((cursorItemIdx > 0 && typeof slot.items[cursorItemIdx - 1] === 'string') ? cursorItemIdx - 1 : -1);
+            if (curStrIdx >= 0) {
+                const fullStr = slot.items[curStrIdx];
+                const splitPos = (curStrIdx === cursorItemIdx) ? cursorCharOffset : fullStr.length;
+                const beforeStr = fullStr.slice(0, splitPos);
+                const afterStr = fullStr.slice(splitPos);
+                const match = beforeStr.match(/([0-9.]+|[a-zA-Z_\u0370-\u03FF]+)$/);
                 if (match) {
                     const extracted = match[1];
-                    slot.items[slot.items.length - 1] = last.slice(0, -extracted.length);
-                    if (slot.items[slot.items.length - 1] === '') {
-                        slot.items.pop();
-                    }
+                    const remBefore = beforeStr.slice(0, -extracted.length);
+                    const replacement = [];
+                    if (remBefore) replacement.push(remBefore);
+                    replacement.push(node);
+                    if (afterStr) replacement.push(afterStr);
+                    slot.items.splice(curStrIdx, 1, ...replacement);
                     numSlot.items.push(extracted);
-                    slot.items.push(node);
-                    activeSlotId = denSlot.id; // move cursor to denominator
+                    setCursorToSlotEnd(denSlot.id);
                     render();
                     notifyChange();
                     return node;
                 }
             }
 
-            slot.items.push(node);
-            activeSlotId = numSlot.id; // focus numerator
+            insertNodeAtCursor(slot, node, numSlot.id);
             render();
             notifyChange();
             return node;
@@ -289,6 +636,7 @@
          */
         function insertMixedFraction() {
             const slot = getActiveSlot();
+            mergeSlotStrings(slot);
             const mixedId = nextId('mixed');
             const wholeSlot = createSlot(`${mixedId}_whole`, mixedId, 'whole');
             const numSlot = createSlot(`${mixedId}_num`, mixedId, 'num');
@@ -307,27 +655,32 @@
                 den: denSlot
             };
 
-            // If slot ends with an integer, adopt it as whole number
-            const last = slot.items[slot.items.length - 1];
-            if (typeof last === 'string') {
-                const match = last.match(/([0-9]+)$/);
+            const curStrIdx = (cursorItemIdx < slot.items.length && typeof slot.items[cursorItemIdx] === 'string')
+                ? cursorItemIdx
+                : ((cursorItemIdx > 0 && typeof slot.items[cursorItemIdx - 1] === 'string') ? cursorItemIdx - 1 : -1);
+            if (curStrIdx >= 0) {
+                const fullStr = slot.items[curStrIdx];
+                const splitPos = (curStrIdx === cursorItemIdx) ? cursorCharOffset : fullStr.length;
+                const beforeStr = fullStr.slice(0, splitPos);
+                const afterStr = fullStr.slice(splitPos);
+                const match = beforeStr.match(/([0-9]+)$/);
                 if (match) {
                     const wholeVal = match[1];
-                    slot.items[slot.items.length - 1] = last.slice(0, -wholeVal.length);
-                    if (slot.items[slot.items.length - 1] === '') {
-                        slot.items.pop();
-                    }
+                    const remBefore = beforeStr.slice(0, -wholeVal.length);
+                    const replacement = [];
+                    if (remBefore) replacement.push(remBefore);
+                    replacement.push(node);
+                    if (afterStr) replacement.push(afterStr);
+                    slot.items.splice(curStrIdx, 1, ...replacement);
                     wholeSlot.items.push(wholeVal);
-                    slot.items.push(node);
-                    activeSlotId = numSlot.id; // focus numerator
+                    setCursorToSlotEnd(numSlot.id);
                     render();
                     notifyChange();
                     return node;
                 }
             }
 
-            slot.items.push(node);
-            activeSlotId = wholeSlot.id; // focus whole number
+            insertNodeAtCursor(slot, node, wholeSlot.id);
             render();
             notifyChange();
             return node;
@@ -338,16 +691,28 @@
          */
         function insertExponent(defaultExp = null) {
             const slot = getActiveSlot();
+            const ctx = getPrecedingContext(slot);
+            if (!ctx.hasOperand) {
+                return null;
+            }
 
             // Auto-wrap negative base in parentheses if needed: e.g. -3 -> (-3)
-            const last = slot.items[slot.items.length - 1];
-            if (typeof last === 'string') {
-                const negMatch = last.match(/(^|[+*/(,]\s*)-\s*([0-9.]+(?:e[+-]?[0-9]+)?|[a-zA-Z_\u0370-\u03FF]+)$/);
-                if (negMatch && !/\(-[0-9.]+\)$/.test(last)) {
+            const curStrIdx = (cursorItemIdx < slot.items.length && typeof slot.items[cursorItemIdx] === 'string')
+                ? cursorItemIdx
+                : ((cursorItemIdx > 0 && typeof slot.items[cursorItemIdx - 1] === 'string') ? cursorItemIdx - 1 : -1);
+            if (curStrIdx >= 0) {
+                const fullStr = slot.items[curStrIdx];
+                const splitPos = (curStrIdx === cursorItemIdx) ? cursorCharOffset : fullStr.length;
+                const beforeStr = fullStr.slice(0, splitPos);
+                const afterStr = fullStr.slice(splitPos);
+                const negMatch = beforeStr.match(/(^|[+*/(,]\s*)-\s*([0-9.]+(?:e[+-]?[0-9]+)?|[a-zA-Z_\u0370-\u03FF]+)$/);
+                if (negMatch && !/\(-[0-9.]+\)$/.test(beforeStr)) {
                     const prefix = negMatch[1] || '';
                     const base = negMatch[2];
-                    const beforeMatch = last.slice(0, last.length - negMatch[0].length);
-                    slot.items[slot.items.length - 1] = beforeMatch + prefix + `(-${base})`;
+                    const beforeMatch = beforeStr.slice(0, beforeStr.length - negMatch[0].length);
+                    const wrapped = beforeMatch + prefix + `(-${base})`;
+                    slot.items[curStrIdx] = wrapped + afterStr;
+                    if (curStrIdx === cursorItemIdx) cursorCharOffset = wrapped.length;
                 }
             }
 
@@ -366,15 +731,7 @@
                 exp: expSlot
             };
 
-            slot.items.push(node);
-
-            if (defaultExp === null) {
-                activeSlotId = expSlot.id; // focus exponent
-            } else {
-                // If default exponent (like x^2), advance to parent or next slot
-                activeSlotId = slot.id;
-            }
-
+            insertNodeAtCursor(slot, node, defaultExp === null ? expSlot.id : null);
             render();
             notifyChange();
             return node;
@@ -396,8 +753,7 @@
                 radicand: radSlot
             };
 
-            slot.items.push(node);
-            activeSlotId = radSlot.id; // focus radicand
+            insertNodeAtCursor(slot, node, radSlot.id);
             render();
             notifyChange();
             return node;
@@ -427,8 +783,7 @@
                 radicand: radSlot
             };
 
-            slot.items.push(node);
-            activeSlotId = (degSlot.items.length > 0) ? radSlot.id : degSlot.id;
+            insertNodeAtCursor(slot, node, (degSlot.items.length > 0) ? radSlot.id : degSlot.id);
             render();
             notifyChange();
             return node;
@@ -452,8 +807,7 @@
                 hint: innerSlot.hint
             };
 
-            slot.items.push(node);
-            activeSlotId = innerSlot.id;
+            insertNodeAtCursor(slot, node, innerSlot.id);
             render();
             notifyChange();
             return node;
@@ -467,7 +821,7 @@
                 item => typeof item === 'object' && item !== null && item.type === 'eq'
             );
             if (existingEq) {
-                activeSlotId = existingEq.rhs.id;
+                setCursorToSlotEnd(existingEq.rhs.id);
                 render();
                 return existingEq;
             }
@@ -494,7 +848,7 @@
             };
 
             rootSlot.items = [node];
-            activeSlotId = rhsSlot.id;
+            setCursorToSlotEnd(rhsSlot.id);
             render();
             notifyChange();
             return node;
@@ -600,98 +954,102 @@
             slotsMap = { 'root': rootSlot };
             const firstEditableRef = { slotId: null };
             buildTemplateItems(rootSlot, templateItems, firstEditableRef);
-            activeSlotId = firstEditableRef.slotId || 'root';
+            setCursorToSlotEnd(firstEditableRef.slotId || 'root');
             render();
             notifyChange();
             return serialize();
         }
 
+        function deleteFromStringPrefix(before) {
+            for (const fn of ATOMIC_FUNCTIONS) {
+                if (before.endsWith(fn)) {
+                    return before.slice(0, -fn.length);
+                }
+            }
+            if (/\s[+\-*/=×÷−]\s$/.test(before)) {
+                return before.slice(0, -3);
+            }
+            const constMatch = before.match(/(^|[^a-zA-Z0-9_])(pi|ans)$/);
+            if (constMatch) {
+                return before.slice(0, -constMatch[2].length);
+            }
+            return before.slice(0, -1);
+        }
+
         /**
-         * Atomic Deletion (DEL & Backspace)
-         * Deletes multi-letter function prefixes atomically,
-         * or unwraps/removes empty nested slots without leaving orphan syntax.
+         * Atomic Deletion (DEL & Backspace) at exact cursor position
          */
         function deleteAtomic() {
             const slot = getActiveSlot();
+            mergeSlotStrings(slot);
 
-            // 1. If slot has text/items:
             if (slot.items.length > 0) {
-                const lastIdx = slot.items.length - 1;
-                const last = slot.items[lastIdx];
-
-                if (typeof last === 'string') {
-                    // Check for atomic function prefixes
-                    let matchedFn = null;
-                    for (const fn of ATOMIC_FUNCTIONS) {
-                        if (last.endsWith(fn)) {
-                            matchedFn = fn;
-                            break;
-                        }
-                    }
-
-                    if (matchedFn) {
-                        // Delete whole function token atomically in one press
-                        const newStr = last.slice(0, -matchedFn.length);
-                        if (newStr.length === 0) {
-                            slot.items.pop();
-                        } else {
-                            slot.items[lastIdx] = newStr;
-                        }
-                        render();
-                        notifyChange();
-                        return true;
-                    }
-
-                    // Check for space-padded binary operator e.g. " + " or " = "
-                    if (/\s[+\-*/=]\s$/.test(last)) {
-                        const newStr = last.slice(0, -3);
-                        if (newStr.length === 0) {
-                            slot.items.pop();
-                        } else {
-                            slot.items[lastIdx] = newStr;
-                        }
-                        render();
-                        notifyChange();
-                        return true;
-                    }
-
-                    // Default: delete 1 character from string
-                    const newStr = last.slice(0, -1);
-                    if (newStr.length === 0) {
-                        slot.items.pop();
+                // Case 1: Cursor inside a string with charOffset > 0
+                if (cursorItemIdx < slot.items.length && typeof slot.items[cursorItemIdx] === 'string' && cursorCharOffset > 0) {
+                    const str = slot.items[cursorItemIdx];
+                    const before = str.slice(0, cursorCharOffset);
+                    const after = str.slice(cursorCharOffset);
+                    const newBefore = deleteFromStringPrefix(before);
+                    const combined = newBefore + after;
+                    if (combined.length === 0) {
+                        slot.items.splice(cursorItemIdx, 1);
+                        cursorCharOffset = 0;
                     } else {
-                        slot.items[lastIdx] = newStr;
+                        slot.items[cursorItemIdx] = combined;
+                        cursorCharOffset = newBefore.length;
                     }
+                    mergeSlotStrings(slot);
                     render();
                     notifyChange();
                     return true;
-                } else if (typeof last === 'object' && last !== null) {
-                    // The last item is a child structure.
-                    // If the user presses DEL when right after it, enter the last sub-slot or remove if empty
-                    const subSlots = getChildSlotsOfNode(last);
-                    const lastSubSlot = subSlots[subSlots.length - 1];
-                    if (lastSubSlot && isSlotEmpty(lastSubSlot)) {
-                        // Remove empty structure
-                        slot.items.pop();
-                        removeSlotsFromMap(subSlots);
+                }
+
+                // Case 2: Cursor at boundary immediately after an item (cursorItemIdx > 0)
+                if (cursorItemIdx > 0) {
+                    const prevIdx = cursorItemIdx - 1;
+                    const prev = slot.items[prevIdx];
+                    if (typeof prev === 'string' && prev.length > 0) {
+                        const newPrev = deleteFromStringPrefix(prev);
+                        if (newPrev.length === 0) {
+                            slot.items.splice(prevIdx, 1);
+                            cursorItemIdx = prevIdx;
+                            cursorCharOffset = 0;
+                        } else {
+                            slot.items[prevIdx] = newPrev;
+                            cursorItemIdx = prevIdx;
+                            cursorCharOffset = newPrev.length;
+                        }
+                        mergeSlotStrings(slot);
                         render();
                         notifyChange();
                         return true;
-                    } else if (lastSubSlot) {
-                        activeSlotId = lastSubSlot.id;
-                        render();
-                        return true;
+                    } else if (typeof prev === 'object' && prev !== null) {
+                        const subSlots = getChildSlotsOfNode(prev);
+                        const lastSubSlot = subSlots[subSlots.length - 1];
+                        if (lastSubSlot && isSlotEmpty(lastSubSlot)) {
+                            slot.items.splice(prevIdx, 1);
+                            removeSlotsFromMap(subSlots);
+                            cursorItemIdx = prevIdx;
+                            cursorCharOffset = 0;
+                            mergeSlotStrings(slot);
+                            render();
+                            notifyChange();
+                            return true;
+                        } else if (lastSubSlot) {
+                            setCursorToSlotEnd(lastSubSlot.id);
+                            render();
+                            return true;
+                        }
                     }
                 }
             }
 
-            // 2. Slot is EMPTY and is NOT root: Cleanly unwrap or remove parent structure!
-            if (slot.id !== 'root') {
+            // 2. Slot is EMPTY (or cursor at start of empty non-root slot): Cleanly unwrap or remove parent structure!
+            if (slot.id !== 'root' && isSlotEmpty(slot)) {
                 const parentNodeId = slot.parentNode;
                 const parentContainerSlotId = findParentSlotIdOfNode(parentNodeId);
                 const parentContainer = slotsMap[parentContainerSlotId] || rootSlot;
 
-                // Find index of parent node in parent container
                 const nodeIdx = parentContainer.items.findIndex(
                     item => typeof item === 'object' && item !== null && item.id === parentNodeId
                 );
@@ -710,18 +1068,19 @@
                         });
                         parentContainer.items.splice(nodeIdx, 1, ...restoredItems);
                         removeSlotsFromMap(childSlots);
-                        activeSlotId = parentContainer.id;
+                        setCursorToSlotEnd(parentContainer.id);
                         render();
                         notifyChange();
                         return true;
                     }
 
-                    // Remove node from parent container items
                     parentContainer.items.splice(nodeIdx, 1);
                     removeSlotsFromMap(childSlots);
 
-                    // Focus back to parent container slot
                     activeSlotId = parentContainer.id;
+                    cursorItemIdx = nodeIdx;
+                    cursorCharOffset = 0;
+                    mergeSlotStrings(parentContainer);
                     render();
                     notifyChange();
                     return true;
@@ -773,6 +1132,8 @@
             rootSlot.items = [];
             slotsMap = { 'root': rootSlot };
             activeSlotId = 'root';
+            cursorItemIdx = 0;
+            cursorCharOffset = 0;
             render();
             notifyChange();
         }
@@ -784,6 +1145,7 @@
             const slot = getActiveSlot();
             if (slot.items.length === 0) {
                 slot.items.push('(-');
+                setCursorToSlotEnd(slot.id);
                 render();
                 notifyChange();
                 return;
@@ -806,6 +1168,7 @@
             } else {
                 slot.items.push('(-');
             }
+            setCursorToSlotEnd(slot.id);
             render();
             notifyChange();
         }
@@ -825,7 +1188,7 @@
                 if (rhsText) {
                     eqNode.rhs.items.push(rhsText);
                 }
-                activeSlotId = eqNode.rhs.id;
+                setCursorToSlotEnd(eqNode.rhs.id);
                 render();
                 notifyChange();
                 return;
@@ -837,7 +1200,7 @@
                 node.whole.items = [mixedMatch[1]];
                 node.num.items = [mixedMatch[2]];
                 node.den.items = [mixedMatch[3]];
-                activeSlotId = node.den.id;
+                setCursorToSlotEnd(node.den.id);
                 render();
                 notifyChange();
                 return;
@@ -848,7 +1211,7 @@
                 const node = insertFraction();
                 node.num.items = [fracMatch[1]];
                 node.den.items = [fracMatch[2]];
-                activeSlotId = node.den.id;
+                setCursorToSlotEnd(node.den.id);
                 render();
                 notifyChange();
                 return;
@@ -925,21 +1288,66 @@
         }
 
         /**
+         * Compute nested fraction depth across AST slots (0 = no fractions, 1 = single fraction, 2+ = nested)
+         */
+        function getFractionDepth(slot = rootSlot) {
+            if (!slot || !Array.isArray(slot.items)) return 0;
+            let maxDepth = 0;
+            for (const item of slot.items) {
+                if (typeof item === 'object' && item !== null) {
+                    if (item.type === 'frac' || item.type === 'mixed') {
+                        const childDepth = Math.max(
+                            item.whole ? getFractionDepth(item.whole) : 0,
+                            getFractionDepth(item.num),
+                            getFractionDepth(item.den)
+                        );
+                        maxDepth = Math.max(maxDepth, 1 + childDepth);
+                    } else {
+                        for (const cs of getNodeChildSlotsInOrder(item)) {
+                            maxDepth = Math.max(maxDepth, getFractionDepth(cs));
+                        }
+                    }
+                }
+            }
+            return maxDepth;
+        }
+
+        function escapeEditorText(str) {
+            return String(str)
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;');
+        }
+
+        /**
          * Render HTML structure
          */
         function renderSlotHtml(slot, isRoot = false) {
+            mergeSlotStrings(slot);
             const isActive = slot.id === activeSlotId;
+            const caretHtml = isActive ? '<span class="vmath-caret" aria-hidden="true"></span>' : '';
             let innerHtml = '';
+            let caretRendered = false;
 
-            for (const item of slot.items) {
+            for (let i = 0; i < slot.items.length; i++) {
+                const item = slot.items[i];
                 if (typeof item === 'string') {
-                    // Escape basic HTML chars
-                    const esc = item
-                        .replace(/&/g, '&amp;')
-                        .replace(/</g, '&lt;')
-                        .replace(/>/g, '&gt;');
-                    innerHtml += `<span class="vmath-text">${esc}</span>`;
+                    if (isActive && !caretRendered && cursorItemIdx === i) {
+                        const split = Math.max(0, Math.min(item.length, cursorCharOffset));
+                        const leftStr = item.slice(0, split);
+                        const rightStr = item.slice(split);
+                        if (leftStr) innerHtml += `<span class="vmath-text">${escapeEditorText(leftStr)}</span>`;
+                        innerHtml += caretHtml;
+                        if (rightStr) innerHtml += `<span class="vmath-text">${escapeEditorText(rightStr)}</span>`;
+                        caretRendered = true;
+                    } else {
+                        innerHtml += `<span class="vmath-text">${escapeEditorText(item)}</span>`;
+                    }
                 } else if (typeof item === 'object' && item !== null) {
+                    if (isActive && !caretRendered && cursorItemIdx === i && cursorCharOffset === 0) {
+                        innerHtml += caretHtml;
+                        caretRendered = true;
+                    }
                     if (item.type === 'frac') {
                         innerHtml += `
                             <span class="vmath-frac" data-node-id="${item.id}">
@@ -1002,11 +1410,15 @@
                 }
             }
 
-            const caretHtml = isActive ? '<span class="vmath-caret" aria-hidden="true"></span>' : '';
+            if (isActive && !caretRendered) {
+                innerHtml += caretHtml;
+            }
 
             if (isRoot) {
                 const activeClass = isActive ? ' is-active-slot' : '';
-                return `<div class="vmath-root-slot${activeClass}" data-slot-id="${slot.id}">${innerHtml || '<span class="vmath-placeholder">&nbsp;</span>'}${caretHtml}</div>`;
+                const fracDepth = getFractionDepth(rootSlot);
+                const depthClass = fracDepth >= 3 ? ' vmath-depth-3' : (fracDepth === 2 ? ' vmath-depth-2' : '');
+                return `<div class="vmath-root-slot${activeClass}${depthClass}" data-slot-id="${slot.id}">${innerHtml || '<span class="vmath-placeholder">&nbsp;</span>'}</div>`;
             }
 
             const slotTypeClass = ` vmath-${slot.slotType || 'box'}`;
@@ -1014,7 +1426,7 @@
             const hintAttr = (slot.hint && isSlotEmpty(slot))
                 ? ` data-hint="${String(slot.hint).replace(/"/g, '&quot;')}"`
                 : '';
-            return `<span class="vmath-slot${slotTypeClass}${activeClass}" data-slot-id="${slot.id}"${hintAttr}>${innerHtml}${caretHtml}</span>`;
+            return `<span class="vmath-slot${slotTypeClass}${activeClass}" data-slot-id="${slot.id}"${hintAttr}>${innerHtml}</span>`;
         }
 
         function renderHtml() {
@@ -1023,6 +1435,11 @@
 
         function render() {
             if (containerElement) {
+                const fracDepth = getFractionDepth(rootSlot);
+                if (containerElement.classList) {
+                    containerElement.classList.toggle('vmath-depth-2', fracDepth === 2);
+                    containerElement.classList.toggle('vmath-depth-3', fracDepth >= 3);
+                }
                 containerElement.innerHTML = renderHtml();
             }
         }
@@ -1069,6 +1486,7 @@
             renderHtml,
             render,
             setChangeCallback,
+            getFractionDepth,
             getActiveSlotId: () => activeSlotId
         };
     }
@@ -1091,10 +1509,12 @@
         insertRadical: defaultInstance.insertRadical,
         insertNthRoot: defaultInstance.insertNthRoot,
         insertParamBox: defaultInstance.insertParamBox,
+        insertEquals: defaultInstance.insertEquals,
         loadTemplate: defaultInstance.loadTemplate,
         deleteAtomic: defaultInstance.deleteAtomic,
         navigateLeft: defaultInstance.navigateLeft,
         navigateRight: defaultInstance.navigateRight,
+        getFractionDepth: defaultInstance.getFractionDepth,
         setActiveSlot: function (slotId, e) {
             if (e && typeof e.stopPropagation === 'function') e.stopPropagation();
             return defaultInstance.setActiveSlot(slotId);

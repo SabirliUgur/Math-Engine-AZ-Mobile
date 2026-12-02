@@ -1,9 +1,13 @@
 package com.sabirliugur.mathengineaz;
 
+import android.content.Context;
 import android.content.Intent;
 import android.net.Uri;
 import android.os.Build;
+import android.os.VibrationEffect;
+import android.os.Vibrator;
 import android.provider.Settings;
+import android.widget.Toast;
 import androidx.core.content.FileProvider;
 import com.getcapacitor.JSObject;
 import com.getcapacitor.Plugin;
@@ -29,6 +33,42 @@ public class ApkUpdaterPlugin extends Plugin {
     @PluginMethod
     public void cancelDownload(PluginCall call) {
         isCancelled = true;
+        call.resolve();
+    }
+
+    @PluginMethod
+    public void showSystemToast(PluginCall call) {
+        String message = call.getString("message", "");
+        if (message == null || message.trim().isEmpty()) {
+            call.resolve();
+            return;
+        }
+        final String finalMsg = message;
+        if (getActivity() != null) {
+            getActivity().runOnUiThread(() ->
+                Toast.makeText(getContext(), finalMsg, Toast.LENGTH_SHORT).show()
+            );
+        } else {
+            Toast.makeText(getContext(), finalMsg, Toast.LENGTH_SHORT).show();
+        }
+        call.resolve();
+    }
+
+    @PluginMethod
+    public void microTick(PluginCall call) {
+        try {
+            Context ctx = getContext();
+            if (ctx != null) {
+                Vibrator vibrator = (Vibrator) ctx.getSystemService(Context.VIBRATOR_SERVICE);
+                if (vibrator != null && vibrator.hasVibrator()) {
+                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                        vibrator.vibrate(VibrationEffect.createOneShot(2, 45));
+                    } else {
+                        vibrator.vibrate(2);
+                    }
+                }
+            }
+        } catch (Exception ignored) {}
         call.resolve();
     }
 

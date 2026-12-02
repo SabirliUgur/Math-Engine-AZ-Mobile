@@ -1,10 +1,10 @@
 /* ============================================================
-   ELMI KALKULYATOR — APP.JS (Mobile v1.8.1 — Capacitor Android Edition)
+   ELMI KALKULYATOR — APP.JS (Mobile v1.8.2 — Capacitor Android Edition)
    Bütün riyazi hesablamalar lokal olaraq MathCore mühərriki ilə icra olunur.
    Heç bir eval() və ya new Function() istifadə olunmur.
    ============================================================ */
 
-const APP_MOBILE_VERSION = '1.8.1';
+const APP_MOBILE_VERSION = '1.8.2';
 const GITHUB_RELEASES_API = 'https://api.github.com/repos/SabirliUgur/Math-Engine-AZ-Mobile/releases/latest';
 const GITHUB_RELEASES_URL = 'https://github.com/SabirliUgur/Math-Engine-AZ-Mobile/releases';
 const TRUSTED_OTA_APK_PREFIX = 'https://github.com/SabirliUgur/Math-Engine-AZ-Mobile/releases/download/';
@@ -328,24 +328,67 @@ function applyTheme(isDark) {
     } catch (e) {}
 }
 
-const CALC_KEYPAD_HAPTIC_MS = 4;
-const CALC_KEYPAD_SELECTION_MS = 3;
+const CALC_KEYPAD_HAPTIC_MS = 1;
+const CALC_KEYPAD_SELECTION_MS = 1;
+let appToastTimer = null;
+
+function showWebToast(message) {
+    if (typeof document === 'undefined' || !document.body) return;
+    let el = document.getElementById('appToast');
+    if (!el && typeof document.createElement === 'function') {
+        el = document.createElement('div');
+        el.id = 'appToast';
+        el.className = 'app-toast';
+        el.setAttribute('role', 'status');
+        el.setAttribute('aria-live', 'polite');
+        document.body.appendChild(el);
+    }
+    if (!el) return;
+    el.textContent = String(message || '');
+    if (el.classList && typeof el.classList.add === 'function') {
+        el.classList.add('is-visible');
+    }
+    if (appToastTimer) clearTimeout(appToastTimer);
+    appToastTimer = setTimeout(() => {
+        if (el.classList && typeof el.classList.remove === 'function') {
+            el.classList.remove('is-visible');
+        }
+    }, 2200);
+}
+
+function showAppToast(message) {
+    const msg = String(message || '').trim();
+    if (!msg) return;
+    try {
+        const apkUpdater = window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.ApkUpdater;
+        if (apkUpdater && typeof apkUpdater.showSystemToast === 'function') {
+            const p = apkUpdater.showSystemToast({ message: msg });
+            if (p && typeof p.catch === 'function') {
+                p.catch(() => showWebToast(msg));
+            }
+            return;
+        }
+    } catch (e) {}
+    showWebToast(msg);
+}
+if (typeof window !== 'undefined') window.showAppToast = showAppToast;
+
+function showInvalidFormatToast() {
+    const isEn = isEnglish();
+    const msg = window.I18n
+        ? I18n.t('errInvalidFormat', isEn ? 'Invalid format used' : 'Yanlış format istifadə edildi')
+        : (isEn ? 'Invalid format used' : 'Yanlış format istifadə edildi');
+    showAppToast(msg);
+}
 
 function triggerKeypadHaptic() {
     if (!isHapticEnabled) return;
     try {
-        const hapticsPlugin = window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.Haptics;
-        if (hapticsPlugin) {
-            if (typeof hapticsPlugin.impact === 'function') {
-                const p = hapticsPlugin.impact({ style: 'LIGHT' });
-                if (p && typeof p.catch === 'function') p.catch(() => {});
-                return;
-            }
-            if (typeof hapticsPlugin.vibrate === 'function') {
-                const p = hapticsPlugin.vibrate({ duration: CALC_KEYPAD_HAPTIC_MS });
-                if (p && typeof p.catch === 'function') p.catch(() => {});
-                return;
-            }
+        const apkUpdater = window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.ApkUpdater;
+        if (apkUpdater && typeof apkUpdater.microTick === 'function') {
+            const p = apkUpdater.microTick();
+            if (p && typeof p.catch === 'function') p.catch(() => {});
+            return;
         }
         if (typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function') {
             navigator.vibrate(CALC_KEYPAD_HAPTIC_MS);
@@ -360,18 +403,17 @@ function triggerHaptic() {
 function triggerHapticSelection() {
     if (!isHapticEnabled) return;
     try {
+        const apkUpdater = window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.ApkUpdater;
+        if (apkUpdater && typeof apkUpdater.microTick === 'function') {
+            const p = apkUpdater.microTick();
+            if (p && typeof p.catch === 'function') p.catch(() => {});
+            return;
+        }
         const hapticsPlugin = window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.Haptics;
-        if (hapticsPlugin) {
-            if (typeof hapticsPlugin.selectionChanged === 'function') {
-                const p = hapticsPlugin.selectionChanged();
-                if (p && typeof p.catch === 'function') p.catch(() => {});
-                return;
-            }
-            if (typeof hapticsPlugin.impact === 'function') {
-                const p = hapticsPlugin.impact({ style: 'LIGHT' });
-                if (p && typeof p.catch === 'function') p.catch(() => {});
-                return;
-            }
+        if (hapticsPlugin && typeof hapticsPlugin.selectionChanged === 'function') {
+            const p = hapticsPlugin.selectionChanged();
+            if (p && typeof p.catch === 'function') p.catch(() => {});
+            return;
         }
         if (typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function') {
             navigator.vibrate(CALC_KEYPAD_SELECTION_MS);
@@ -678,8 +720,11 @@ function refreshLocalizedUI() {
                     }
                 }
             } catch (err) {
-                calcState.result = err.message || (window.I18n ? I18n.t('errorGeneric', 'Error') : 'Error');
-                updateCalcDisplay(true);
+                const errMsg = (err && err.message) || (window.I18n ? I18n.t('errorGeneric', 'Error') : 'Error');
+                calcState.justCalculated = false;
+                calcState.result = '';
+                updateCalcDisplay(false);
+                showAppToast(errMsg);
             }
         } else {
             calcState.result = '';
@@ -1612,7 +1657,7 @@ window.checkAndroidReleaseUpdate = async function() {
 
         if (res.status === 404) {
             statusEl.classList.add('is-success');
-            statusEl.textContent = tr('updateNoRelease', isEn ? 'No GitHub .apk releases published yet — running Mobile v1.8.1' : 'Hələ GitHub .apk buraxılışı dərc olunmayıb — Mobile v1.8.1 aktivdir.');
+            statusEl.textContent = tr('updateNoRelease', isEn ? 'No GitHub .apk releases published yet — running Mobile v1.8.2' : 'Hələ GitHub .apk buraxılışı dərc olunmayıb — Mobile v1.8.2 aktivdir.');
             return;
         }
         if (!res.ok) {
@@ -1659,7 +1704,7 @@ window.checkAndroidReleaseUpdate = async function() {
             }
         } else {
             statusEl.classList.add('is-success');
-            statusEl.textContent = tr('updateLatest', isEn ? 'You are using the latest version (Mobile v1.8.1).' : 'Ən son versiyadan istifadə edirsiniz (Mobile v1.8.1).');
+            statusEl.textContent = tr('updateLatest', isEn ? 'You are using the latest version (Mobile v1.8.2).' : 'Ən son versiyadan istifadə edirsiniz (Mobile v1.8.2).');
         }
     } catch (err) {
         statusEl.classList.add('is-error');
@@ -3092,7 +3137,9 @@ function handleCalcButton(action, value) {
                 break;
             case 'op':
                 calcState.justCalculated = false;
-                VisualMathEditor.insertToken(' ' + value + ' ');
+                if (!VisualMathEditor.insertToken(' ' + value + ' ')) {
+                    showInvalidFormatToast();
+                }
                 break;
             case 'openParen':
                 if (calcState.justCalculated) { VisualMathEditor.clear(); calcState.justCalculated = false; }
@@ -3144,11 +3191,15 @@ function handleCalcButton(action, value) {
                 break;
             case 'square':
                 calcState.justCalculated = false;
-                VisualMathEditor.insertExponent('2');
+                if (!VisualMathEditor.insertExponent('2')) {
+                    showInvalidFormatToast();
+                }
                 break;
             case 'pow':
                 calcState.justCalculated = false;
-                VisualMathEditor.insertExponent();
+                if (!VisualMathEditor.insertExponent()) {
+                    showInvalidFormatToast();
+                }
                 break;
             case 'fraction':
                 calcState.justCalculated = false;
@@ -3180,7 +3231,9 @@ function handleCalcButton(action, value) {
                 break;
             case 'percent':
                 calcState.justCalculated = false;
-                VisualMathEditor.insertToken('%');
+                if (!VisualMathEditor.insertToken('%')) {
+                    showInvalidFormatToast();
+                }
                 break;
             case 'var':
                 if (calcState.justCalculated) { VisualMathEditor.clear(); calcState.justCalculated = false; }
@@ -3639,17 +3692,17 @@ function updateCalcDisplay(isError = false) {
 
     if (isError) {
         if (chassisEl) {
-            chassisEl.classList.remove('is-result-mode');
-            chassisEl.classList.add('is-error-mode');
+            chassisEl.classList.remove('is-result-mode', 'is-error-mode');
         }
         exprEl.classList.remove('hidden');
-        resEl.classList.remove('hidden', 'text-medium', 'text-long');
-        resEl.classList.add('is-error');
-        resEl.textContent = calcState.result || '';
+        resEl.classList.remove('is-error', 'text-medium', 'text-long');
+        resEl.classList.add('hidden');
+        resEl.textContent = '';
+        if (calcState.result) showAppToast(calcState.result);
         return;
     }
 
-    // Result mode (after ↵): hide expression and show ONLY final result in large typography
+    // Result mode (after ↵): hide expression and show ONLY decimal/text result in large typography (never vulgar fraction)
     if (chassisEl) {
         chassisEl.classList.remove('is-error-mode');
         chassisEl.classList.add('is-result-mode');
@@ -3657,21 +3710,16 @@ function updateCalcDisplay(isError = false) {
     exprEl.classList.add('hidden');
     resEl.classList.remove('hidden', 'is-error', 'text-medium', 'text-long');
 
-    const plainResult = calcState.result || '';
-    let visualResultHtml = null;
-    if (plainResult && window.MathCore && typeof MathCore.toVisualHtml === 'function'
-        && /^[−-]?[\d.,\u202F]+$/.test(plainResult)) {
-        const numeric = Number(plainResult.replace(/\u202F/g, '').replace('−', '-').replace(',', '.'));
-        if (isFinite(numeric)) {
-            const html = MathCore.toVisualHtml(numeric);
-            if (html && html !== plainResult) visualResultHtml = html;
+    let plainResult = calcState.result || '';
+    const fracOnlyMatch = plainResult.match(/^\s*([−-]?\s*\d+)\s*\/\s*(\d+)\s*$/);
+    if (fracOnlyMatch) {
+        const num = Number(fracOnlyMatch[1].replace('−', '-').replace(/\s+/g, ''));
+        const den = Number(fracOnlyMatch[2]);
+        if (isFinite(num) && isFinite(den) && den !== 0) {
+            plainResult = formatNumber(num / den);
         }
     }
-    if (visualResultHtml) {
-        resEl.innerHTML = visualResultHtml;
-    } else {
-        resEl.textContent = plainResult;
-    }
+    resEl.textContent = plainResult;
 
     const len = plainResult.length;
     if (len > 18) {
@@ -3731,11 +3779,13 @@ function evaluateCalc() {
         updateCalcDisplay(false);
         updateSolverOrGraph(calcState.expression);
     } catch (err) {
-        calcState.result = err.message || (window.I18n ? I18n.t('errorGeneric', isEn ? 'Error' : 'Xəta') : (isEn ? 'Error' : 'Xəta'));
+        const errMsg = (err && err.message) || (window.I18n ? I18n.t('errorGeneric', isEn ? 'Error' : 'Xəta') : (isEn ? 'Error' : 'Xəta'));
+        calcState.result = '';
         calcState.justCalculated = false;
         calcState.stepsRevealed = false;
-        updateCalcDisplay(true);
+        updateCalcDisplay(false);
         updateSolverOrGraph(calcState.expression);
+        showAppToast(errMsg);
     }
 }
 
@@ -3764,14 +3814,13 @@ function formatNumber(n) {
         n = MathCore.cleanPrecision(n);
     }
     if (!isFinite(n)) return n > 0 ? '∞' : '-∞';
+    if (Math.abs(n) < 1e-12) return '0';
     if (Number.isInteger(n) && Math.abs(n) < 1e15) return n.toString();
 
-    let s = n.toPrecision(10);
-    if (s.includes('.')) s = s.replace(/\.?0+$/, '');
     if (Math.abs(n) > 1e15 || (Math.abs(n) < 1e-6 && n !== 0)) {
-        return n.toExponential(6);
+        return n.toExponential(6).replace(/\.?0+e/, 'e');
     }
-    return s;
+    return n.toFixed(10).replace(/\.?0+$/, '');
 }
 
 function formatExprDisplay(expr) {

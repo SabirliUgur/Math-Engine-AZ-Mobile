@@ -1196,7 +1196,7 @@ body.dark-theme .calc-key:active {
     border: 1px solid var(--border);
     overflow: hidden;
     display: flex;
-    align-items: center;
+    align-items: stretch;
     justify-content: center;
 }
 
@@ -2735,6 +2735,8 @@ body.dark-theme .geo-sym-btn:active {
 .solver-container {
     width: 100%;
     height: 100%;
+    flex: 1 1 auto;
+    min-height: 0;
     display: flex;
     flex-direction: column;
     overflow-y: auto;
@@ -2748,7 +2750,7 @@ body.dark-theme .geo-sym-btn:active {
     align-items: center;
     justify-content: center;
     text-align: center;
-    height: 100%;
+    flex: 1 1 auto;
     min-height: 220px;
     padding: 2rem 1rem;
 }
@@ -2768,6 +2770,7 @@ body.dark-theme .geo-sym-btn:active {
     display: flex;
     flex-direction: column;
     gap: 0.55rem;
+    overflow: visible;
     transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.28s ease, border-color 0.15s ease;
 }
 
@@ -2786,7 +2789,7 @@ body.dark-theme .geo-sym-btn:active {
 .step-deck-stage {
     position: relative;
     width: 100%;
-    padding-bottom: 16px;
+    padding-bottom: 18px;
     touch-action: pan-y;
     overflow: hidden;
 }
@@ -2805,6 +2808,8 @@ body.dark-theme .geo-sym-btn:active {
     transform: translateY(0) scale(1);
     opacity: 1;
     pointer-events: auto;
+    background: var(--bg-card);
+    overflow: visible;
     box-shadow: 0 10px 26px rgba(0, 0, 0, 0.22);
 }
 
@@ -2813,9 +2818,10 @@ body.dark-theme .geo-sym-btn:active {
     inset: 0 0 auto 0;
     z-index: 2;
     transform: translateY(10px) scale(0.96);
-    opacity: 0.55;
+    opacity: 0.45;
     pointer-events: none;
-    max-height: 100%;
+    height: calc(100% - 16px);
+    max-height: calc(100% - 16px);
     overflow: hidden;
 }
 
@@ -3282,6 +3288,7 @@ body.dark-theme .step-deck-nav-btn:active:not(:disabled) {
 
 /* ---------- Expandable Sub-Steps Accordion ---------- */
 .step-substeps-wrap {
+    position: relative;
     margin-top: 0.55rem;
     border-top: 1px dashed var(--border-subtle);
     padding-top: 0.45rem;
@@ -3290,7 +3297,7 @@ body.dark-theme .step-deck-nav-btn:active:not(:disabled) {
 .substeps-toggle-btn {
     display: inline-flex;
     align-items: center;
-    gap: 0.35rem;
+    gap: 8px;
     background: none;
     border: none;
     color: var(--accent);
@@ -3316,12 +3323,18 @@ body.dark-theme .step-deck-nav-btn:active:not(:disabled) {
 }
 
 .substeps-body {
+    position: relative;
     margin-top: 0.45rem;
     padding-left: 0.75rem;
     border-left: 2px solid var(--accent);
     display: flex;
     flex-direction: column;
     gap: 0.45rem;
+    overflow: visible;
+}
+
+.substeps-body.hidden {
+    display: none !important;
 }
 
 .substep-row {
@@ -4841,7 +4854,7 @@ body.dark-theme .unit-swap-btn:active {
 .calc-display-chassis {
     flex: 1 1 auto;
     height: auto;
-    min-height: 132px;
+    min-height: 148px;
     max-height: none;
     margin-bottom: 0;
     overflow: hidden;
@@ -4850,6 +4863,7 @@ body.dark-theme .unit-swap-btn:active {
 .calc-readout-wrap {
     flex: 1 1 auto;
     height: auto;
+    min-height: 0;
     display: flex;
     flex-direction: column;
     justify-content: flex-end;
@@ -4858,9 +4872,64 @@ body.dark-theme .unit-swap-btn:active {
 
 .calc-expression-text {
     font-size: 1.3rem;
-    max-height: 92px;
+    max-height: 140px;
     overflow-x: auto;
-    overflow-y: hidden;
+    overflow-y: auto;
+}
+
+/* Auto-scaling for nested fractions (depth >= 2) */
+.vmath-root-slot.vmath-depth-2,
+.calc-expression-text.vmath-depth-2 {
+    font-size: 0.78em;
+    line-height: 1.12;
+}
+
+.vmath-depth-2 .vmath-slot {
+    min-width: 1.05rem;
+    min-height: 1.18rem;
+    padding: 0.05rem 0.2rem;
+    font-size: 0.9em;
+}
+
+.vmath-depth-2 .vmath-frac {
+    padding: 0 0.14rem;
+    margin: 0 1px;
+}
+
+.vmath-depth-2 .vmath-frac-bar {
+    height: 1.25px;
+    margin: 1.5px 0;
+}
+
+.vmath-depth-2 .vmath-caret {
+    height: 1.05em;
+}
+
+.vmath-root-slot.vmath-depth-3,
+.calc-expression-text.vmath-depth-3 {
+    font-size: 0.62em;
+    line-height: 1.06;
+}
+
+.vmath-depth-3 .vmath-slot {
+    min-width: 0.85rem;
+    min-height: 0.96rem;
+    padding: 0.03rem 0.14rem;
+    font-size: 0.85em;
+}
+
+.vmath-depth-3 .vmath-frac {
+    padding: 0 0.1rem;
+    margin: 0 1px;
+}
+
+.vmath-depth-3 .vmath-frac-bar {
+    height: 1px;
+    margin: 1px 0;
+}
+
+.vmath-depth-3 .vmath-caret {
+    height: 0.95em;
 }
 
 .calc-result-text {
@@ -5101,6 +5170,7 @@ body.dark-theme .unit-swap-btn:active {
     display: flex;
     flex-direction: column;
     gap: 10px;
+    overflow-y: auto;
 }
 
 .visual-viewport.is-graph-mode .visual-canvas-container {
@@ -5114,4 +5184,34 @@ body.dark-theme .unit-swap-btn:active {
 .visual-viewport.is-graph-mode .solver-container {
     position: relative;
     inset: auto;
+    height: auto;
+    overflow-y: visible;
+}
+
+/* Dark capsule Web Toast fallback */
+.app-toast {
+    position: fixed;
+    left: 50%;
+    bottom: calc(28px + env(safe-area-inset-bottom, 0px));
+    transform: translate(-50%, 16px);
+    z-index: 4000;
+    background: rgba(15, 23, 42, 0.94);
+    color: #f8fafc;
+    padding: 0.6rem 1.15rem;
+    border-radius: 9999px;
+    font-size: 0.85rem;
+    font-weight: 500;
+    line-height: 1.35;
+    box-shadow: 0 10px 28px rgba(0, 0, 0, 0.28);
+    border: 1px solid rgba(148, 163, 184, 0.22);
+    max-width: min(90vw, 420px);
+    text-align: center;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.18s ease, transform 0.18s ease;
+}
+
+.app-toast.is-visible {
+    opacity: 1;
+    transform: translate(-50%, 0);
 }

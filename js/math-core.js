@@ -4571,23 +4571,25 @@
         return (negative ? '−' : '') + parts.join('.');
     }
 
+    function formatDecimalResult(value) {
+        let n = typeof value === 'number' ? value : parseFloat(value);
+        if (!isFinite(n)) return n > 0 ? '∞' : (n < 0 ? '-∞' : escapeHtmlText(value));
+        n = cleanPrecision(n);
+        if (Math.abs(n) < 1e-12) return '0';
+        if (Number.isInteger(n) && Math.abs(n) < 1e15) return String(n);
+        if (Math.abs(n) > 1e15 || Math.abs(n) < 1e-6) {
+            return n.toExponential(6).replace(/\.?0+e/, 'e');
+        }
+        return n.toFixed(10).replace(/\.?0+$/, '');
+    }
+
     /**
-     * Render a numeric result as clean visual HTML: stacked fraction, radical or grouped number.
+     * Render a numeric result as clean decimal text (fractions remain in StepSolver only).
      */
     function toVisualHtml(value) {
         const n = typeof value === 'number' ? value : parseFloat(value);
         if (!isFinite(n)) return escapeHtmlText(value);
-        const frac = toFraction(n);
-        if (frac && frac.d > 1 && frac.d <= 100 && Math.abs(frac.n) <= 100000) {
-            return `<span class="vmath-frac"><span class="vmath-slot">${frac.n}</span><span class="vmath-frac-bar"></span><span class="vmath-slot">${frac.d}</span></span>`;
-        }
-        if (n > 0 && !Number.isInteger(n)) {
-            const root = Math.sqrt(n);
-            if (Math.abs(root - Math.round(root)) < 1e-10) {
-                return `√${formatGroupedNumber(n)}`;
-            }
-        }
-        return formatGroupedNumber(n);
+        return formatDecimalResult(n);
     }
 
     // Auto-init ans from existing storage if available
@@ -4643,6 +4645,7 @@
         detectExpressionKind,
         simplifySymbolic,
         formatGroupedNumber,
+        formatDecimalResult,
         toVisualHtml,
         escapeHtml,
         HistoryStore,

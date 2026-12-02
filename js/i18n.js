@@ -1,5 +1,5 @@
 /**
- * i18n Translation Engine for Math EA (Mobile v1.8.1)
+ * i18n Translation Engine for Math EA (Mobile v1.8.2)
  * Zero-dependency bilingual support: Azerbaijani ('az') & English ('en')
  */
 
@@ -117,6 +117,8 @@
             stepWord: "Addım",
             errorGeneric: "Xəta",
             errorBadge: "Xəta",
+            errInvalidFormat: "Yanlış format istifadə edildi",
+            errInvalidSyntax: "Hesablana bilmədi",
 
             // Settings Hub
             settingsTitle: "Parametrlər",
@@ -141,7 +143,7 @@
             hapticEnabled: "Aktiv",
             hapticDisabled: "Deaktiv",
             hapticNote: "Vibrasiya dəstəklənən mobil brauzerlərdə (Android Chrome, Samsung Internet) işləyir, masaüstü və iOS Safari cihazlarında nəzərə alınmır.",
-            versionInfo: "Mobile v1.8.1 · Android Tətbiqi (Capacitor)",
+            versionInfo: "Mobile v1.8.2 · Android Tətbiqi (Capacitor)",
 
             // Advanced Features Section
             labsSectionTitle: "Təkmilləşmiş Xüsusiyyətlər",
@@ -155,18 +157,18 @@
             sysInfoSubtitle: "Android mobil mühərriki və cihaz konfiqurasiyası",
             appVersionLabel: "Tətbiq Versiyası",
             appVersion: "Tətbiq Versiyası",
-            appVersionVal: "Mobile v1.8.1 (Android Capacitor)",
+            appVersionVal: "Mobile v1.8.2 (Android Capacitor)",
             pwaCacheLabel: "Oflayn Keş Statusu",
             pwaCacheStatus: "Oflayn Keş Statusu",
-            pwaCacheActive: "Oflayn Hazır (Mobile v1.8.1)",
-            mobileUpdatesNote: "Veb-only yeniləmələr dayandırılıb — müstəqil Android tətbiqi (Mobile v1.8.1).",
+            pwaCacheActive: "Oflayn Hazır (Mobile v1.8.2)",
+            mobileUpdatesNote: "Veb-only yeniləmələr dayandırılıb — müstəqil Android tətbiqi (Mobile v1.8.2).",
             updateCheckerTitle: "Android Yeniləmə Yoxlayıcısı",
             updateCheckerDesc: "Onlayn olduqda GitHub Releases üzərindən yeni .apk buraxılışlarını yoxlayın",
             updateCheckBtn: "Yeniləməni yoxla",
             updateChecking: "Yoxlanılır...",
             updateOffline: "Şəbəkə bağlantısı yoxdur (Oflayn).",
-            updateNoRelease: "Hələ GitHub .apk buraxılışı dərc olunmayıb — Mobile v1.8.1 aktivdir.",
-            updateLatest: "Ən son versiyadan istifadə edirsiniz (Mobile v1.8.1).",
+            updateNoRelease: "Hələ GitHub .apk buraxılışı dərc olunmayıb — Mobile v1.8.2 aktivdir.",
+            updateLatest: "Ən son versiyadan istifadə edirsiniz (Mobile v1.8.2).",
             updateAvailable: "Yeni versiya mövcuddur:",
             updateDownloadApk: "İndi Yenilə",
             otaUpdateTitle: "Tətbiq Yenilənir",
@@ -530,6 +532,8 @@
             stepWord: "Step",
             errorGeneric: "Error",
             errorBadge: "Error",
+            errInvalidFormat: "Invalid format used",
+            errInvalidSyntax: "Evaluation failed",
 
             // Settings Hub
             settingsTitle: "Settings",
@@ -554,7 +558,7 @@
             hapticEnabled: "Enabled",
             hapticDisabled: "Disabled",
             hapticNote: "Haptic feedback works on supported mobile browsers (Android Chrome, Samsung Internet) and is safely ignored on desktop and iOS Safari.",
-            versionInfo: "Mobile v1.8.1 · Standalone Android App (Capacitor)",
+            versionInfo: "Mobile v1.8.2 · Standalone Android App (Capacitor)",
 
             // Advanced Features Section
             labsSectionTitle: "Advanced Features",
@@ -568,18 +572,18 @@
             sysInfoSubtitle: "Android mobile runtime and device configuration",
             appVersionLabel: "Application Version",
             appVersion: "Application Version",
-            appVersionVal: "Mobile v1.8.1 (Android Capacitor)",
+            appVersionVal: "Mobile v1.8.2 (Android Capacitor)",
             pwaCacheLabel: "Offline Cache Status",
             pwaCacheStatus: "Offline Cache Status",
-            pwaCacheActive: "Offline Ready (Mobile v1.8.1)",
-            mobileUpdatesNote: "Web-only updates paused — standalone Android App (Mobile v1.8.1).",
+            pwaCacheActive: "Offline Ready (Mobile v1.8.2)",
+            mobileUpdatesNote: "Web-only updates paused — standalone Android App (Mobile v1.8.2).",
             updateCheckerTitle: "Android Release Checker",
             updateCheckerDesc: "Check GitHub Releases for newer .apk builds when online",
             updateCheckBtn: "Check for Updates",
             updateChecking: "Checking...",
             updateOffline: "No internet connection (Offline).",
-            updateNoRelease: "No GitHub .apk releases published yet — running Mobile v1.8.1.",
-            updateLatest: "You are using the latest version (Mobile v1.8.1).",
+            updateNoRelease: "No GitHub .apk releases published yet — running Mobile v1.8.2.",
+            updateLatest: "You are using the latest version (Mobile v1.8.2).",
             updateAvailable: "New version available:",
             updateDownloadApk: "Update Now",
             otaUpdateTitle: "Updating App",

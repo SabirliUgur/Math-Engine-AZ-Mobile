@@ -256,30 +256,30 @@ it('Smooth page transitions and mobile safe-area rules exist in CSS & HTML', () 
 // -------------------------------------------------------------
 console.log('\n[5] Capacitor Config & Mobile v1.0.0 Metadata');
 
-it('package.json & capacitor.config.json match Mobile v1.8.1 Android specs', () => {
+it('package.json & capacitor.config.json match Mobile v1.8.2 Android specs', () => {
     const pkg = JSON.parse(fs.readFileSync(path.join(ROOT, 'package.json'), 'utf8'));
     const cap = JSON.parse(fs.readFileSync(path.join(ROOT, 'capacitor.config.json'), 'utf8'));
-    assert.strictEqual(pkg.version, '1.8.1');
+    assert.strictEqual(pkg.version, '1.8.2');
     assert.strictEqual(cap.appId, 'com.sabirliugur.mathengineaz');
     assert.strictEqual(cap.appName, 'Math EA');
     assert.strictEqual(cap.webDir, 'www');
     assert.ok(fs.existsSync(path.join(ROOT, 'scripts/build-www.js')), 'scripts/build-www.js must exist');
 });
 
-it('Version metadata across index.html, i18n.js, README.md, CHANGELOG.md reflects Mobile v1.8.1 & Update Checker targets Math-Engine-AZ-Mobile', () => {
+it('Version metadata across index.html, i18n.js, README.md, CHANGELOG.md reflects Mobile v1.8.2 & Update Checker targets Math-Engine-AZ-Mobile', () => {
     const readme = fs.readFileSync(path.join(ROOT, 'README.md'), 'utf8');
     const changelog = fs.readFileSync(path.join(ROOT, 'CHANGELOG.md'), 'utf8');
     const pkg = JSON.parse(fs.readFileSync(path.join(ROOT, 'package.json'), 'utf8'));
-    assert.ok(html.includes('Mobile v1.8.1'), 'index.html should show Mobile v1.7.1');
+    assert.ok(html.includes('Mobile v1.8.2'), 'index.html should show Mobile v1.7.1');
     assert.ok(html.includes('id="checkUpdateBtn"') && appJs.includes('checkAndroidReleaseUpdate'), 'GitHub Release checker must be present');
-    assert.ok(appJs.includes("const APP_MOBILE_VERSION = '1.8.1'"), 'APP_MOBILE_VERSION must be 1.8.1');
+    assert.ok(appJs.includes("const APP_MOBILE_VERSION = '1.8.2'"), 'APP_MOBILE_VERSION must be 1.8.2');
     assert.ok(appJs.includes('https://api.github.com/repos/SabirliUgur/Math-Engine-AZ-Mobile/releases/latest'), 'Update API must point to Math-Engine-AZ-Mobile');
     assert.ok(appJs.includes('https://github.com/SabirliUgur/Math-Engine-AZ-Mobile/releases'), 'Releases URL must point to Math-Engine-AZ-Mobile');
     assert.ok(!appJs.includes('repos/SabirliUgur/Math-Engine-AZ/releases'), 'Old web repo release endpoint must not be referenced');
     assert.strictEqual(pkg.repository.url, 'git+https://github.com/SabirliUgur/Math-Engine-AZ-Mobile.git');
     assert.ok(!html.includes('class="settings-info-title"') && !html.includes('class="settings-info-desc"'), 'Duplicate inner Sistem Məlumatı heading/subtitle must be removed');
-    assert.ok(I18n.TRANSLATIONS.az.appVersionVal.includes('Mobile v1.8.1'));
-    assert.ok(I18n.TRANSLATIONS.en.appVersionVal.includes('Mobile v1.8.1'));
+    assert.ok(I18n.TRANSLATIONS.az.appVersionVal.includes('Mobile v1.8.2'));
+    assert.ok(I18n.TRANSLATIONS.en.appVersionVal.includes('Mobile v1.8.2'));
     assert.ok(readme.includes('Mobile v1.7.1') && readme.includes('SabirliUgur/Math-Engine-AZ-Mobile'));
     assert.ok(changelog.includes('Mobile v1.7.1'));
 });
@@ -289,8 +289,8 @@ it('Capacitor android/ project is initialized with com.sabirliugur.mathengineaz 
     const strings = fs.readFileSync(path.join(ROOT, 'android/app/src/main/res/values/strings.xml'), 'utf8');
     const manifest = fs.readFileSync(path.join(ROOT, 'android/app/src/main/AndroidManifest.xml'), 'utf8');
     assert.ok(gradle.includes('applicationId "com.sabirliugur.mathengineaz"'));
-    assert.ok(gradle.includes('versionCode 19'));
-    assert.ok(gradle.includes('versionName "1.8.1"'));
+    assert.ok(gradle.includes('versionCode 20'));
+    assert.ok(gradle.includes('versionName "1.8.2"'));
     assert.ok(strings.includes('<string name="app_name">Math EA</string>'));
     assert.ok(manifest.includes('android:windowSoftInputMode="adjustResize"'));
     assert.ok(fs.existsSync(path.join(ROOT, 'android/app/src/main/assets/public/index.html')), 'Synced public/index.html must exist in Android assets');
@@ -821,14 +821,15 @@ it('Conditional Həll Addımları, bilingual placeholder, Capacitor/navigator ha
     assert.strictEqual(els.rightWorkspaceCard.classList.contains('hidden'), true, 'Həll Addımları must hide on C');
     assert.strictEqual(els.calcResult.classList.contains('is-placeholder'), true);
 
-    // 5. Haptics fallback & Capacitor Haptics plugin support (restricted to calculator keypad)
+    // 5. Micro-haptics fallback & Capacitor ApkUpdater.microTick support (restricted to calculator keypad)
     sb.triggerHaptic();
     assert.strictEqual(vibrateCount, 0, 'Non-keypad triggerHaptic() must not vibrate');
     sb.triggerKeypadHaptic();
-    assert.ok(vibrateCount >= 1 && lastVibrateMs >= 3 && lastVibrateMs <= 4, 'Fallback navigator.vibrate(~3-4ms) must fire on keypad');
-    sb.Capacitor = { Plugins: { Haptics: { impact: () => { capImpactCalls++; return Promise.resolve(); } } } };
+    assert.ok(vibrateCount >= 1 && lastVibrateMs === 1, 'Fallback navigator.vibrate(1ms) must fire on keypad');
+    let microTickCalls = 0;
+    sb.Capacitor = { Plugins: { ApkUpdater: { microTick: () => { microTickCalls++; return Promise.resolve(); } } } };
     sb.triggerKeypadHaptic();
-    assert.strictEqual(capImpactCalls, 1, 'Capacitor Haptics.impact must be invoked when available');
+    assert.strictEqual(microTickCalls, 1, 'Capacitor ApkUpdater.microTick must be invoked when available');
 
     // 6. Display swipe cursor navigation (18px horizontal threshold)
     let leftCount = 0;
@@ -992,10 +993,18 @@ it('VisualMathEditor supports editable parameter boxes (loadTemplate) and AST ev
 
     // Fill b = 5, a = 1, c = 6 in b^2 - 4*a*c => 25 - 24 = 1
     ed.insertToken('5');
-    ed.navigateRight(); // pow exp (already '2') -> navigateRight into 'a' box
-    ed.navigateRight(); // now in box 'a'
+    const stepRightToSlot = (targetHint) => {
+        const re = new RegExp(`vmath-slot vmath-box is-active-slot"[^>]*data-hint="${targetHint}"`);
+        for (let k = 0; k < 25; k++) {
+            ed.navigateRight();
+            if (re.test(ed.renderHtml())) {
+                break;
+            }
+        }
+    };
+    stepRightToSlot('a');
     ed.insertToken('1');
-    ed.navigateRight(); // now in box 'c'
+    stepRightToSlot('c');
     ed.insertToken('6');
     const expr = ed.serialize();
     assert.strictEqual(MathCore.evaluate(expr), 1, `Filled discriminant AST (${expr}) must evaluate to 1`);
@@ -1337,9 +1346,9 @@ it('Formula Hub contains b² superscript and Pythagorean Identity query isolates
     assert.ok(!pythMatches.formulas.some(f => f.id === 'alg_diff_squares'), 'Must not match Difference of Squares');
 });
 
-it('English up-to-date banner is localized as "You are using the latest version (Mobile v1.8.1)."', () => {
-    assert.strictEqual(I18n.TRANSLATIONS.en.updateLatest, 'You are using the latest version (Mobile v1.8.1).');
-    assert.ok(appJs.includes('You are using the latest version (Mobile v1.8.1).'), 'app.js must include v1.7.1 latest version string');
+it('English up-to-date banner is localized as "You are using the latest version (Mobile v1.8.2)."', () => {
+    assert.strictEqual(I18n.TRANSLATIONS.en.updateLatest, 'You are using the latest version (Mobile v1.8.2).');
+    assert.ok(appJs.includes('You are using the latest version (Mobile v1.8.2).'), 'app.js must include v1.7.1 latest version string');
 });
 
 // -------------------------------------------------------------
@@ -1619,13 +1628,17 @@ it('VisualMathEditor supports inline "=", ←/→ navigation across "=", and ato
     ed.insertToken('10');
     assert.strictEqual(ed.serialize(), 'x + 7 = 10');
 
-    // Navigate left across '=' to LHS and append ' + 1'
-    assert.strictEqual(ed.navigateLeft(), true);
+    // Navigate left char-by-char across RHS ('10') and '=' to LHS and append ' + 1'
+    assert.strictEqual(ed.navigateLeft(), true); // 1|0
+    assert.strictEqual(ed.navigateLeft(), true); // |10
+    assert.strictEqual(ed.navigateLeft(), true); // x + 7| = 10
     ed.insertToken(' + 1');
     assert.strictEqual(ed.serialize(), 'x + 7 + 1 = 10');
 
-    // Navigate right across '=' back to RHS and delete RHS + '=' atomically
-    assert.strictEqual(ed.navigateRight(), true);
+    // Navigate right across '=' back to end of RHS and delete RHS + '=' atomically
+    assert.strictEqual(ed.navigateRight(), true); // |10
+    assert.strictEqual(ed.navigateRight(), true); // 1|0
+    assert.strictEqual(ed.navigateRight(), true); // 10|
     ed.deleteAtomic(); // deletes '0'
     ed.deleteAtomic(); // deletes '1'
     assert.strictEqual(ed.serialize(), 'x + 7 + 1 =');
@@ -2037,6 +2050,135 @@ it('Removes all Google Fonts links and Material icon classes in favor of offline
     assert.ok(html.includes('class="app-svg-icon'), 'index.html must render offline inline SVG icons');
     assert.ok(css.includes('.app-svg-icon'), 'style.css must style .app-svg-icon alignment');
     assert.ok(css.includes('gap: 8px;'), 'style.css must ensure 8px gap between icons and adjacent labels');
+});
+
+// =========================================================================
+// 23. Mobile v1.8.1 UX & Engine Refinements (6 Fixes)
+// =========================================================================
+console.log('\n[23] Mobile v1.8.1 UX & Engine Refinements: Decimal Result, Nested Fractions, Char Cursor, Input Guards, Native Toast & MicroTick');
+
+it('Main display shows decimal results only (39/7 -> 5.5714285714, 5/8 -> 0.625) and substeps CSS prevents accordion overlap', () => {
+    assert.strictEqual(MathCore.formatDecimalResult(39 / 7), '5.5714285714');
+    assert.strictEqual(MathCore.formatDecimalResult(5 / 8), '0.625');
+    assert.strictEqual(MathCore.toVisualHtml(5 / 8), '0.625', 'toVisualHtml must no longer convert decimals into stacked fractions');
+    assert.ok(css.includes('.substeps-body.hidden') && css.includes('display: none !important;'), 'Substeps hidden class must cleanly collapse');
+    assert.ok(css.includes('.step-deck-stage .deck-card.is-deck-next') && css.includes('max-height: calc(100% - 16px)'), 'Peeking next card must not bleed over expanded substeps');
+});
+
+it('VisualMathEditor computes nested fraction depth and applies vmath-depth-2 / vmath-depth-3 scaling classes', () => {
+    const ed = VisualMathEditor.create();
+    assert.strictEqual(ed.getFractionDepth(), 0);
+    ed.insertFraction(); // depth 1
+    assert.strictEqual(ed.getFractionDepth(), 1);
+    assert.strictEqual(ed.renderHtml().includes('vmath-depth-2'), false);
+    ed.insertFraction(); // depth 2
+    assert.strictEqual(ed.getFractionDepth(), 2);
+    assert.ok(ed.renderHtml().includes('vmath-depth-2'), 'Depth 2 nested fraction must render vmath-depth-2');
+    ed.insertFraction(); // depth 3
+    assert.strictEqual(ed.getFractionDepth(), 3);
+    assert.ok(ed.renderHtml().includes('vmath-depth-3'), 'Depth 3 nested fraction must render vmath-depth-3');
+    assert.ok(css.includes('.vmath-root-slot.vmath-depth-2') && css.includes('.vmath-root-slot.vmath-depth-3'), 'CSS must define nested fraction scaling classes');
+});
+
+it('VisualMathEditor supports character-by-character cursor movement and mid-number insertion/deletion (12345| -> 123|45)', () => {
+    const ed = VisualMathEditor.create();
+    ed.insertToken('12345');
+    assert.strictEqual(ed.navigateLeft(), true); // 1234|5
+    assert.strictEqual(ed.navigateLeft(), true); // 123|45
+    assert.ok(ed.renderHtml().includes('123</span><span class="vmath-caret"'), 'Caret must visually render between 3 and 4');
+    ed.insertToken('9');
+    assert.strictEqual(ed.serialize(), '123945', 'Inserting at cursor must place digit in middle of number');
+    ed.deleteAtomic();
+    assert.strictEqual(ed.serialize(), '12345', 'Backspace at cursor must delete only digit before caret');
+    assert.strictEqual(ed.navigateRight(), true); // 1234|5
+    assert.strictEqual(ed.navigateRight(), true); // 12345|
+    ed.deleteAtomic();
+    assert.strictEqual(ed.serialize(), '1234', 'Backspace at end deletes last char');
+});
+
+it('VisualMathEditor blocks invalid leading/consecutive operators while allowing a single unary minus', () => {
+    const ed = VisualMathEditor.create();
+    assert.strictEqual(ed.insertToken(' + '), false, 'Leading + on empty editor must be blocked');
+    assert.strictEqual(ed.insertToken(' * '), false, 'Leading * on empty editor must be blocked');
+    assert.strictEqual(ed.insertToken(' / '), false, 'Leading / on empty editor must be blocked');
+    assert.strictEqual(ed.insertToken('%'), false, 'Leading % on empty editor must be blocked');
+    assert.strictEqual(ed.insertExponent(), null, 'Leading ^ / exponent on empty editor must be blocked');
+    assert.strictEqual(ed.insertToken('-'), true, 'Single unary minus at start must be allowed');
+    assert.strictEqual(ed.serialize(), '-');
+    assert.strictEqual(ed.insertToken('-'), false, 'Consecutive -- must be blocked');
+    assert.strictEqual(ed.insertToken(' + '), false, 'Operator immediately after unary - must be blocked');
+    ed.insertToken('5');
+    assert.strictEqual(ed.serialize(), '-5');
+    assert.strictEqual(ed.insertToken(' + '), true, 'Binary + after valid operand must succeed');
+    assert.strictEqual(ed.insertToken(' * '), false, 'Consecutive +* must be blocked');
+    assert.strictEqual(ed.insertToken('-'), false, 'Operator - right after + must be blocked');
+
+    // Inside opening '('
+    ed.clear();
+    ed.insertToken('(');
+    assert.strictEqual(ed.insertToken(' * '), false, '* right after ( must be blocked');
+    assert.strictEqual(ed.insertToken('-'), true, 'Single unary - right after ( must be allowed');
+    assert.strictEqual(ed.insertToken('-'), false, 'Double -- after ( must be blocked');
+});
+
+it('Android ApkUpdaterPlugin & app.js implement showSystemToast (keeping calc expression intact on error) and 70% lighter microTick', () => {
+    const javaPlugin = fs.readFileSync(path.join(ROOT, 'android/app/src/main/java/com/sabirliugur/mathengineaz/ApkUpdaterPlugin.java'), 'utf8');
+    assert.ok(javaPlugin.includes('public void showSystemToast(PluginCall call)') && javaPlugin.includes('Toast.makeText'), 'Android plugin must expose showSystemToast');
+    assert.ok(javaPlugin.includes('public void microTick(PluginCall call)') && javaPlugin.includes('VibrationEffect.createOneShot(2, 45)'), 'Android plugin must expose microTick(2ms, 45)');
+    assert.strictEqual(appJs.includes('Haptics.impact'), false, 'Legacy strong Haptics.impact calls must be removed');
+    assert.ok(I18n.TRANSLATIONS.az.errInvalidFormat === 'Yanlış format istifadə edildi' && I18n.TRANSLATIONS.en.errInvalidFormat === 'Invalid format used');
+
+    // Runtime check: division by zero keeps expression visible in Writing mode and triggers native Toast
+    const els = {};
+    const makeEl = (id) => ({
+        id, value: '', textContent: '', innerHTML: '', style: {}, dataset: {},
+        classList: {
+            _set: new Set(),
+            add(...c) { c.forEach(x => this._set.add(x)); },
+            remove(...c) { c.forEach(x => this._set.delete(x)); },
+            toggle(c, f) { if (f === undefined) { if (this._set.has(c)) this._set.delete(c); else this._set.add(c); } else if (f) this._set.add(c); else this._set.delete(c); },
+            contains(c) { return this._set.has(c); }
+        },
+        querySelector: () => null, querySelectorAll: () => [], addEventListener: () => {}, setAttribute: () => {}, appendChild: () => {}
+    });
+    const docListeners = {};
+    const toastCalls = [];
+    const sb = {
+        console, Math, Number, String, Boolean, Array, Object, JSON, Date, RegExp, Error,
+        setTimeout, clearTimeout, requestAnimationFrame: (cb) => setTimeout(cb, 0),
+        addEventListener: () => {}, dispatchEvent: () => {},
+        localStorage: { _s: {}, getItem(k) { return this._s[k] || null; }, setItem(k, v) { this._s[k] = String(v); }, removeItem(k) { delete this._s[k]; } },
+        MathCore, I18n, VisualMathEditor: VisualMathEditor.create(),
+        StepSolver: require(path.join(ROOT, 'js/step-solver.js')),
+        Capacitor: { Plugins: { ApkUpdater: { showSystemToast: ({ message }) => { toastCalls.push(message); return Promise.resolve(); }, microTick: () => Promise.resolve() } } },
+        navigator: { onLine: true, vibrate: () => {} },
+        matchMedia: () => ({ matches: false, addEventListener: () => {} }),
+        document: {
+            documentElement: makeEl('html'), body: makeEl('body'),
+            createElement: (t) => makeEl(t),
+            getElementById: (id) => els[id] || (els[id] = makeEl(id)),
+            querySelector: () => null, querySelectorAll: () => [],
+            addEventListener: (ev, cb) => { docListeners[ev] = docListeners[ev] || []; docListeners[ev].push(cb); }
+        },
+        getComputedStyle: () => ({ getPropertyValue: () => '#4F46E5' })
+    };
+    sb.window = sb; sb.self = sb;
+    vm.runInNewContext(appJs, sb, { filename: 'app.js' });
+    (docListeners.DOMContentLoaded || []).forEach(fn => fn());
+
+    // 1. Blocked '+' on empty display fires Toast without altering expression
+    sb.handleCalcButton('op', '+');
+    assert.strictEqual(toastCalls.length, 1);
+    assert.strictEqual(toastCalls[0], 'Yanlış format istifadə edildi');
+
+    // 2. Division by zero on '5 / 0' triggers Toast while keeping expression visible (not replaced with red error)
+    sb.handleCalcButton('num', '5');
+    sb.handleCalcButton('op', '/');
+    sb.handleCalcButton('num', '0');
+    sb.handleCalcButton('equals');
+    assert.strictEqual(toastCalls.length, 2, 'Evaluation error must trigger Toast');
+    assert.strictEqual(els.calcExpression.classList.contains('hidden'), false, 'Expression must remain visible on evaluation error');
+    assert.strictEqual(els.calcResult.classList.contains('is-error'), false, 'Main screen must not show red inline error text');
 });
 
 console.log(`\n========================================`);
