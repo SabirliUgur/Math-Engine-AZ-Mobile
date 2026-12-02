@@ -191,9 +191,7 @@
             if (eqSplit.length !== 2 || !eqSplit[0].trim() || !eqSplit[1].trim()) {
                 return {
                     hasVariable: false,
-                    error: isEn
-                        ? 'Equation must have both left and right sides.'
-                        : 'Bərabərliyin həm sol, həm də sağ tərəfi daxil edilməlidir.'
+                    error: I18n.t('step1')
                 };
             }
             const lhs = eqSplit[0].trim();
@@ -276,17 +274,13 @@
 
                 // Step 1: Convert mixed number to improper fraction
                 steps.push({
-                    title: isEn ? "1. Convert mixed number to improper fraction" : "1. Qarışıq kəsri düzgün olmayan kəsrə çevirin",
+                    title: I18n.t('step2'),
                     formula: `${renderMixedHtml(whole, num, den)} = ${renderFracHtml(impNum, den)}`,
-                    explanation: isEn
-                        ? `Multiply the whole number ${whole} by denominator ${den} and add the numerator ${num}: ${whole} × ${den} + ${num} = ${impNum}.`
-                        : `Tam hissəni (${whole}) məxrəcə (${den}) vurun və sürəti (${num}) əlavə edin: ${whole} × ${den} + ${num} = ${impNum}.`,
+                    explanation: I18n.t('step3', { whole, den, num, whole, den, num, impNum }),
                     substeps: [
                         {
                             formula: `${renderMixedHtml(whole, num, den)} → ${renderFracHtml(`${whole} × ${den} + ${num}`, den)} → ${renderFracHtml(`${whole * den} + ${num}`, den)} → ${renderFracHtml(impNum, den)}`,
-                            explanation: isEn
-                                ? `Intermediate steps: ${whole} × ${den} = ${whole * den}, then ${whole * den} + ${num} = ${impNum}.`
-                                : `Aralıq addımlar: ${whole} × ${den} = ${whole * den}, sonra ${whole * den} + ${num} = ${impNum}.`
+                            explanation: I18n.t('step4', { whole, den, p3: (whole * den), p3: (whole * den), num, impNum })
                         }
                     ]
                 });
@@ -305,19 +299,17 @@
                     const simpD = den / g;
 
                     steps.push({
-                        title: isEn ? "2. Simplify the expression" : "2. İfadəni sadələşdirin",
+                        title: I18n.t('step5'),
                         formula: `${factor} × ${renderFracHtml(impNum, den)} = ${renderFracHtml(`${factor} × ${impNum}`, den)} = ${renderFracHtml(prodNum, den)}${g > 1 ? ` = ${renderFracHtml(simpN, simpD)}` : ''}`,
-                        explanation: isEn
-                            ? `Multiply the factor ${factor} by the numerator ${impNum}: ${factor} × ${impNum} = ${prodNum}.`
-                            : `${factor} vuruğunu kəsrin sürətinə (${impNum}) vurun: ${factor} × ${impNum} = ${prodNum}.`,
+                        explanation: I18n.t('step6', { factor, impNum, factor, impNum, prodNum }),
                         substeps: [
                             {
                                 formula: `${renderFracHtml(factor, 1)} × ${renderFracHtml(impNum, den)} = ${renderFracHtml(`${factor} × ${impNum}`, `1 × ${den}`)} = ${renderFracHtml(prodNum, den)}`,
-                                explanation: isEn ? "Multiply numerators and denominators." : "Sürətləri və məxrəcləri ayrı-ayrılıqda vurun."
+                                explanation: I18n.t('step7')
                             },
                             ...(g > 1 ? [{
                                 formula: `${renderFracHtml(prodNum, den)} = ${renderFracHtml(`${prodNum} ÷ ${g}`, `${den} ÷ ${g}`)} = ${renderFracHtml(simpN, simpD)}`,
-                                explanation: isEn ? `Simplify fraction by GCD(${prodNum}, ${den}) = ${g}.` : `Sürət və məxrəci ƏBOB(${prodNum}, ${den}) = ${g} ədədinə bölün.`
+                                explanation: I18n.t('step8', { prodNum, den, g })
                             }] : [])
                         ]
                     });
@@ -329,15 +321,13 @@
                     const simpD = newDen / g;
 
                     steps.push({
-                        title: isEn ? "2. Perform division by reciprocal" : "2. Bölmə əməlini tərs kəsrə vurma ilə əvəz edin",
+                        title: I18n.t('step9'),
                         formula: `${renderFracHtml(impNum, den)} ÷ ${divisor} = ${renderFracHtml(impNum, den)} × ${renderFracHtml(1, divisor)} = ${renderFracHtml(impNum, newDen)}${g > 1 ? ` = ${renderFracHtml(simpN, simpD)}` : ''}`,
-                        explanation: isEn
-                            ? `Dividing by ${divisor} is equivalent to multiplying by ${renderFracHtml(1, divisor)}.`
-                            : `${divisor} ədədinə bölmək ${renderFracHtml(1, divisor)} kəsrinə vurmaq deməkdir.`,
+                        explanation: I18n.t('step10', { divisor, p2: (renderFracHtml(1, divisor)) }),
                         substeps: [
                             {
                                 formula: `${renderFracHtml(impNum, den)} × ${renderFracHtml(1, divisor)} = ${renderFracHtml(impNum, newDen)}`,
-                                explanation: isEn ? "Multiply across." : "Sürətləri və məxrəcləri vurun."
+                                explanation: I18n.t('step11')
                             }
                         ]
                     });
@@ -346,15 +336,13 @@
                     if (isStandaloneMixed) {
                         // Only standalone mixed number
                         steps.push({
-                            title: isEn ? "2. Decimal equivalent" : "2. Onluq kəsr qarşılığı",
+                            title: I18n.t('step12'),
                             formula: `${renderFracHtml(impNum, den)} = ${finalVal}`,
-                            explanation: isEn
-                                ? `Divide numerator ${impNum} by denominator ${den} to obtain decimal form.`
-                                : `Sürəti (${impNum}) məxrəcə (${den}) bölərək onluq kəsr qiymətini əldə edin.`,
+                            explanation: I18n.t('step13', { impNum, den }),
                             substeps: [
                                 {
                                     formula: `${impNum} ÷ ${den} = ${finalVal}`,
-                                    explanation: isEn ? "Long division calculation." : "Bölmə əməliyyatının nəticəsi."
+                                    explanation: I18n.t('step14')
                                 }
                             ]
                         });
@@ -363,15 +351,13 @@
                         const replacedHtml = raw.replace(mixedMatch[0], renderFracHtml(impNum, den));
                         const replacedText = raw.replace(mixedMatch[0], `(${impNum}/${den})`);
                         steps.push({
-                            title: isEn ? "2. Substitute improper fraction & evaluate" : "2. Düzgün olmayan kəsri yerinə qoyun və hesablayın",
+                            title: I18n.t('step15'),
                             formula: `${replacedHtml} = ${finalVal}`,
-                            explanation: isEn
-                                ? `Substitute ${impNum}/${den} back into the full expression and evaluate.`
-                                : `${impNum}/${den} kəsrini tam ifadədə yerinə qoyub hesablayın.`,
+                            explanation: I18n.t('step16', { impNum, den }),
                             substeps: [
                                 {
                                     formula: `${replacedText} = ${finalVal}`,
-                                    explanation: isEn ? "Full expression context preserved." : "Tam ifadə konteksti qorunaraq hesablandı."
+                                    explanation: I18n.t('step17')
                                 }
                             ]
                         });
@@ -380,11 +366,9 @@
 
                 // Final Step: Result
                 steps.push({
-                    title: isEn ? `${steps.length + 1}. Final Result` : `${steps.length + 1}. Yekun nəticə`,
+                    title: I18n.t('step18', { p1: (steps.length + 1) }),
                     formula: `= ${finalVal}`,
-                    explanation: isEn
-                        ? "Calculated with exact precision arithmetic."
-                        : "Dəqiq arifmetik hesablama ilə tamamlandı."
+                    explanation: I18n.t('step19')
                 });
 
                 return {
@@ -422,13 +406,13 @@
                 if (d1 === 1 || d2 === 1) {
                     const intVal = d1 === 1 ? n1 : n2;
                     steps.push({
-                        title: isEn ? `${stepNum++}. Convert integer to fraction` : `${stepNum++}. Tam ədədi kəsr şəklinə gətirin`,
+                        title: I18n.t('step20', { p1: (stepNum++) }),
                         formula: `${intVal} = ${renderFracHtml(intVal, 1)}`,
-                        explanation: isEn ? `Any integer a can be written as ${renderFracHtml('a', 1)}.` : `İstənilən tam a ədədi ${renderFracHtml('a', 1)} şəklində yazıla bilər.`,
+                        explanation: I18n.t('step21', { p1: (renderFracHtml('a', 1)) }),
                         substeps: [
                             {
                                 formula: `${intVal} = ${renderFracHtml(intVal, 1)}`,
-                                explanation: isEn ? "Place the integer over denominator 1." : "Tam ədədi 1 məxrəci üzərinə qoyun."
+                                explanation: I18n.t('step22')
                             }
                         ]
                     });
@@ -442,47 +426,47 @@
                 const simpDen = rawDen / g;
 
                 steps.push({
-                    title: isEn ? `${stepNum++}. Multiply numerators and denominators` : `${stepNum++}. Sürətləri və məxrəcləri ayrı-ayrılıqda vurun`,
+                    title: I18n.t('step23', { p1: (stepNum++) }),
                     formula: `${renderFracHtml(n1, d1)} × ${renderFracHtml(n2, d2)} = ${renderFracHtml(`${n1} × ${n2}`, `${d1} × ${d2}`)} = ${renderFracHtml(rawNum, rawDen)}`,
-                    explanation: isEn ? "Multiply top numbers together and bottom numbers together." : "Sürətlər öz aralarında, məxrəclər isə öz aralarında vurulur.",
+                    explanation: I18n.t('step24'),
                     substeps: [
                         {
-                            formula: `${isEn ? 'Numerator' : 'Sürət'}: ${n1} × ${n2} = ${rawNum}`,
-                            explanation: isEn ? "Multiply numerators." : "Sürətlərin hasili hesablanır."
+                            formula: `${I18n.t('step25')}: ${n1} × ${n2} = ${rawNum}`,
+                            explanation: I18n.t('step26')
                         },
                         {
-                            formula: `${isEn ? 'Denominator' : 'Məxrəc'}: ${d1} × ${d2} = ${rawDen}`,
-                            explanation: isEn ? "Multiply denominators." : "Məxrəclərin hasili hesablanır."
+                            formula: `${I18n.t('step27')}: ${d1} × ${d2} = ${rawDen}`,
+                            explanation: I18n.t('step28')
                         },
                         {
                             formula: `${renderFracHtml(rawNum, rawDen)}`,
-                            explanation: isEn ? "Combine into single fraction." : "Vurulmuş nəticə tək bir kəsr şəklinə gətirilir."
+                            explanation: I18n.t('step29')
                         }
                     ]
                 });
 
                 if (g > 1) {
                     steps.push({
-                        title: isEn ? `${stepNum++}. Simplify fraction by Greatest Common Divisor` : `${stepNum++}. ƏBOB ilə ixtisar edin`,
+                        title: I18n.t('step30', { p1: (stepNum++) }),
                         formula: `${renderFracHtml(rawNum, rawDen)} = ${renderFracHtml(`${rawNum} ÷ ${g}`, `${rawDen} ÷ ${g}`)} = ${renderFracHtml(simpNum, simpDen)}`,
-                        explanation: isEn ? `Divide numerator and denominator by gcd(${rawNum}, ${rawDen}) = ${g}.` : `Sürət və məxrəci ƏBOB(${rawNum}, ${rawDen}) = ${g} ədədinə bölün.`,
+                        explanation: I18n.t('step31', { rawNum, rawDen, g }),
                         substeps: [
                             {
-                                formula: `${isEn ? 'GCD' : 'ƏBOB'}(${rawNum}, ${rawDen}) = ${g}`,
-                                explanation: isEn ? `Greatest common divisor is ${g}.` : `Ən böyük ortaq bölən ${g}-dir.`
+                                formula: `${I18n.t('step32')}(${rawNum}, ${rawDen}) = ${g}`,
+                                explanation: I18n.t('step33', { g })
                             },
                             {
                                 formula: `${rawNum} ÷ ${g} = ${simpNum}, &nbsp; ${rawDen} ÷ ${g} = ${simpDen}`,
-                                explanation: isEn ? "Divide both parts." : "Hər iki hissə ixtisar olunur."
+                                explanation: I18n.t('step34')
                             }
                         ]
                     });
                 }
 
                 steps.push({
-                    title: isEn ? `${stepNum++}. Final Result` : `${stepNum++}. Yekun nəticə`,
+                    title: I18n.t('step18', { p1: (stepNum++) }),
                     formula: `= ${finalVal}`,
-                    explanation: isEn ? "Evaluation complete." : "Hesablama tamamlandı."
+                    explanation: I18n.t('step35')
                 });
 
                 return {
@@ -513,33 +497,33 @@
                 const adjN2 = n2 * mult2;
 
                 steps.push({
-                    title: isEn ? "1. Find Common Denominator (LCM)" : "1. Ortaq Məxrəc Tapın (ƏKOB)",
-                    formula: `${isEn ? 'LCM' : 'ƏKOB'}(${d1}, ${d2}) = ${commonDen}`,
-                    explanation: isEn ? `Find least common multiple of denominators ${d1} and ${d2}.` : `${d1} və ${d2} məxrəclərinin Ən Kiçik Ortaq Bölünənini (ƏKOB) tapın.`,
+                    title: I18n.t('step36'),
+                    formula: `${I18n.t('step37')}(${d1}, ${d2}) = ${commonDen}`,
+                    explanation: I18n.t('step38', { d1, d2 }),
                     substeps: [
                         {
-                            formula: `${isEn ? 'Factor 1' : 'Vuruq 1'}: ${commonDen} ÷ ${d1} = ${mult1}`,
-                            explanation: isEn ? `Multiplier for fraction 1 is ${mult1}.` : `Birinci kəsr üçün tamamlayıcı vuruq ${mult1}-dir.`
+                            formula: `${I18n.t('step39')}: ${commonDen} ÷ ${d1} = ${mult1}`,
+                            explanation: I18n.t('step40', { mult1 })
                         },
                         {
-                            formula: `${isEn ? 'Factor 2' : 'Vuruq 2'}: ${commonDen} ÷ ${d2} = ${mult2}`,
-                            explanation: isEn ? `Multiplier for fraction 2 is ${mult2}.` : `İkinci kəsr üçün tamamlayıcı vuruq ${mult2}-dir.`
+                            formula: `${I18n.t('step41')}: ${commonDen} ÷ ${d2} = ${mult2}`,
+                            explanation: I18n.t('step42', { mult2 })
                         }
                     ]
                 });
 
                 steps.push({
-                    title: isEn ? "2. Rewrite fractions with common denominator" : "2. Kəsrləri ortaq məxrəcə gətirin",
+                    title: I18n.t('step43'),
                     formula: `${renderFracHtml(n1, d1)} ${op} ${renderFracHtml(n2, d2)} = ${renderFracHtml(adjN1, commonDen)} ${op} ${renderFracHtml(adjN2, commonDen)}`,
-                    explanation: isEn ? "Expand each fraction by its corresponding factor." : "Hər bir kəsri uyğun tamamlayıcı vuruğa vurun.",
+                    explanation: I18n.t('step44'),
                     substeps: [
                         {
                             formula: `${renderFracHtml(`${n1} × ${mult1}`, `${d1} × ${mult1}`)} = ${renderFracHtml(adjN1, commonDen)}`,
-                            explanation: isEn ? "Expanded fraction 1." : "Birinci kəsrin genişləndirilmiş forması."
+                            explanation: I18n.t('step45')
                         },
                         {
                             formula: `${renderFracHtml(`${n2} × ${mult2}`, `${d2} × ${mult2}`)} = ${renderFracHtml(adjN2, commonDen)}`,
-                            explanation: isEn ? "Expanded fraction 2." : "İkinci kəsrin genişləndirilmiş forması."
+                            explanation: I18n.t('step46')
                         }
                     ]
                 });
@@ -550,35 +534,35 @@
                 const simpD = commonDen / g;
 
                 steps.push({
-                    title: isEn ? "3. Combine numerators" : "3. Sürətləri hesablayın",
+                    title: I18n.t('step47'),
                     formula: `${renderFracHtml(`${adjN1} ${op} ${adjN2}`, commonDen)} = ${renderFracHtml(resN, commonDen)}`,
-                    explanation: isEn ? `Add or subtract numerators over the common denominator ${commonDen}.` : `Ortaq ${commonDen} məxrəcində sürətləri hesablayın.`,
+                    explanation: I18n.t('step48', { commonDen }),
                     substeps: [
                         {
                             formula: `${adjN1} ${op} ${adjN2} = ${resN}`,
-                            explanation: isEn ? "Numerator operation." : "Sürətlərin hesablanması."
+                            explanation: I18n.t('step49')
                         }
                     ]
                 });
 
                 if (g > 1) {
                     steps.push({
-                        title: isEn ? "4. Simplify by GCD" : "4. ƏBOB ilə ixtisar edin",
+                        title: I18n.t('step50'),
                         formula: `${renderFracHtml(resN, commonDen)} = ${renderFracHtml(simpN, simpD)}`,
-                        explanation: isEn ? `Divide top and bottom by ${g}.` : `Sürət və məxrəci ${g} ədədinə bölün.`,
+                        explanation: I18n.t('step51', { g }),
                         substeps: [
                             {
-                                formula: `${isEn ? 'GCD' : 'ƏBOB'}(${resN}, ${commonDen}) = ${g}`,
-                                explanation: isEn ? `Divide both by ${g}.` : `Hər iki ədədi ${g}-yə bölün.`
+                                formula: `${I18n.t('step32')}(${resN}, ${commonDen}) = ${g}`,
+                                explanation: I18n.t('step52', { g })
                             }
                         ]
                     });
                 }
 
                 steps.push({
-                    title: isEn ? `${steps.length + 1}. Final Result` : `${steps.length + 1}. Yekun nəticə`,
+                    title: I18n.t('step18', { p1: (steps.length + 1) }),
                     formula: `= ${finalVal}`,
-                    explanation: isEn ? "Calculation complete." : "Hesablama tamamlandı."
+                    explanation: I18n.t('step53')
                 });
 
                 return {
@@ -601,29 +585,29 @@
             const pctVal = (base * pct) / 100;
 
             steps.push({
-                title: isEn ? "1. Calculate percentage value" : "1. Faiz miqdarını hesablayın",
-                formula: `${isEn ? `${pct}% of ${base}` : `${base}-in ${pct}%-i`} = ${base} × ${renderFracHtml(pct, 100)} = ${pctVal}`,
-                explanation: isEn ? `Multiply base ${base} by ${pct} over 100.` : `${base} əsas qiymətini ${pct}/100 nisbətinə vurun.`,
+                title: I18n.t('step54'),
+                formula: `${I18n.t('step55', { pct, base })} = ${base} × ${renderFracHtml(pct, 100)} = ${pctVal}`,
+                explanation: I18n.t('step56', { base, pct }),
                 substeps: [
                     {
                         formula: `${renderFracHtml(pct, 100)} = ${pct / 100}`,
-                        explanation: isEn ? "Convert percentage to decimal." : "Faizi onluq kəsrə çevirin."
+                        explanation: I18n.t('step57')
                     },
                     {
                         formula: `${base} × ${pct / 100} = ${pctVal}`,
-                        explanation: isEn ? "Multiply by base value." : "Əsas qiymətə vurun."
+                        explanation: I18n.t('step58')
                     }
                 ]
             });
 
             steps.push({
-                title: isEn ? (op === '+' ? "2. Add to base value" : "2. Subtract from base value") : (op === '+' ? "2. Əsas qiymətə əlavə edin" : "2. Əsas qiymətdən çıxın"),
+                title: op === '+' ? I18n.t('stepPctAddBase') : I18n.t('stepPctSubBase'),
                 formula: `${base} ${op} ${pctVal} = ${finalVal}`,
-                explanation: isEn ? `Perform final operation.` : `Yekun əməliyyatı icra edin.`,
+                explanation: I18n.t('step59'),
                 substeps: [
                     {
                         formula: `${base} ${op} ${pctVal} = ${finalVal}`,
-                        explanation: isEn ? "Final arithmetic result." : "Yekun arifmetik nəticə."
+                        explanation: I18n.t('step60')
                     }
                 ]
             });
@@ -648,39 +632,39 @@
             if (isParen) {
                 const innerNum = parseFloat(baseStr.replace(/[()]/g, ''));
                 steps.push({
-                    title: isEn ? "1. Base is negative inside parentheses" : "1. Əsas mötərizə daxilində mənfidir",
+                    title: I18n.t('step61'),
                     formula: `(${innerNum})<sup>${expVal}</sup> = ${Array(Math.min(expVal, 5)).fill(`(${innerNum})`).join(' × ')}`,
-                    explanation: isEn ? `Even powers of a negative base result in a positive number.` : `Mənfi ədədin cüt dərəcədən qüvvəti müsbət nəticə verir.`,
+                    explanation: I18n.t('step62'),
                     substeps: [
                         {
                             formula: `(${innerNum}) × (${innerNum}) = ${innerNum * innerNum}`,
-                            explanation: isEn ? "Multiply negative numbers (negative × negative = positive)." : "Mənfi ədədlərin vurulması (mənfi × mənfi = müsbət)."
+                            explanation: I18n.t('step63')
                         }
                     ]
                 });
             } else {
                 const innerNum = parseFloat(baseStr.replace('-', ''));
                 steps.push({
-                    title: isEn ? "1. Order of precedence: Exponentiation before Negation" : "1. Əməllər sırası: Qüvvətə yüksəltmə mənfi işarədən əvvəl icra olunur",
+                    title: I18n.t('step64'),
                     formula: `-${innerNum}<sup>${expVal}</sup> = -(${innerNum}<sup>${expVal}</sup>) = -(${Math.pow(innerNum, expVal)}) = ${finalVal}`,
-                    explanation: isEn ? `Only the base ${innerNum} is raised to power ${expVal}, then negated.` : `Yalnız ${innerNum} əsası qüvvətə yüksəlir, sonra mənfi işarəsi tətbiq olunur.`,
+                    explanation: I18n.t('stepNegPower', { innerNum, expVal }),
                     substeps: [
                         {
                             formula: `${innerNum}<sup>${expVal}</sup> = ${Math.pow(innerNum, expVal)}`,
-                            explanation: isEn ? "Raise base to exponent." : "Əsası qüvvətə yüksəldin."
+                            explanation: I18n.t('step65')
                         },
                         {
                             formula: `-(${Math.pow(innerNum, expVal)}) = ${finalVal}`,
-                            explanation: isEn ? "Apply leading negative sign." : "Mənfi işarəsini tətbiq edin."
+                            explanation: I18n.t('step66')
                         }
                     ]
                 });
             }
 
             steps.push({
-                title: isEn ? "2. Final Result" : "2. Yekun nəticə",
+                title: I18n.t('step67'),
                 formula: `= ${finalVal}`,
-                explanation: isEn ? "Evaluated successfully." : "Uğurla hesablandı."
+                explanation: I18n.t('step68')
             });
 
             return {
@@ -699,23 +683,23 @@
             const fn = trigMatch[1].toLowerCase();
             const arg = trigMatch[2];
             steps.push({
-                title: isEn ? `1. Trigonometric function: ${fn}` : `1. Triqonometrik funksiya: ${fn}`,
+                title: I18n.t('step69', { fn }),
                 formula: `${fn}(${arg}${angleMode === 'DEG' && !arg.includes('pi') ? '°' : ''}) = ${finalVal}`,
-                explanation: isEn ? `Evaluated respecting ${angleMode} angle mode.` : `${angleMode} bucaq rejiminə uyğun olaraq hesablandı.`,
+                explanation: I18n.t('step70', { angleMode }),
                 substeps: [
                     {
                         formula: angleMode === 'DEG'
-                            ? (isEn ? 'Angle mode: Degree (°)' : 'Bucaq rejimi: Dərəcə (°)')
-                            : (isEn ? 'Angle mode: Radian (rad)' : 'Bucaq rejimi: Radian (rad)'),
-                        explanation: isEn ? `Angle evaluation mode is ${angleMode}.` : `Bucaq vahidi ${angleMode} olaraq təyin olunub.`
+                            ? (I18n.t('step71'))
+                            : (I18n.t('step72')),
+                        explanation: I18n.t('step73', { angleMode })
                     }
                 ]
             });
 
             steps.push({
-                title: isEn ? "2. Final Result" : "2. Yekun nəticə",
+                title: I18n.t('step67'),
                 formula: `= ${finalVal}`,
-                explanation: isEn ? "Exact numerical value." : "Dəqiq ədədi qiymət."
+                explanation: I18n.t('step74')
             });
 
             return {
@@ -743,27 +727,23 @@
             const supDeg = String(degExpr).replace(/[0-9]/g, d => ({ '0':'⁰','1':'¹','2':'²','3':'³','4':'⁴','5':'⁵','6':'⁶','7':'⁷','8':'⁸','9':'⁹' }[d] || d));
 
             steps.push({
-                title: isEn ? `1. ${degExpr}-th Root Definition` : `1. ${degExpr}-ci Dərəcədən Kök Tərifi`,
+                title: I18n.t('step75', { degExpr }),
                 formula: `${supDeg}√(${radExpr}) = (${radExpr})<sup>1/${degExpr}</sup>`,
                 explanation: isOddNeg
-                    ? (isEn
-                        ? `Because the root degree (${degExpr}) is odd, the real root of a negative number (${radExpr}) is negative.`
-                        : `Kökün dərəcəsi (${degExpr}) tək ədəd olduğu üçün mənfi ədədin (${radExpr}) həqiqi kökü mənfidir.`)
-                    : (isEn
-                        ? `Find a real number y such that y<sup>${degExpr}</sup> = ${radExpr}.`
-                        : `y<sup>${degExpr}</sup> = ${radExpr} şərtini ödəyən həqiqi y ədədini tapın.`),
+                    ? (I18n.t('step76', { degExpr, radExpr }))
+                    : (I18n.t('step77', { degExpr, radExpr })),
                 substeps: [
                     {
                         formula: `(${finalVal})<sup>${degExpr}</sup> = ${isFinite(radVal) ? radVal : radExpr}`,
-                        explanation: isEn ? `Verify by raising ${finalVal} to power ${degExpr}.` : `${finalVal} ədədini ${degExpr} dərəcəsinə yüksəltməklə yoxlayın.`
+                        explanation: I18n.t('step78', { finalVal, degExpr })
                     }
                 ]
             });
 
             steps.push({
-                title: isEn ? "2. Final Result" : "2. Yekun nəticə",
+                title: I18n.t('step67'),
                 formula: `${supDeg}√(${radExpr}) = ${finalVal}`,
-                explanation: isEn ? "Exact real n-th root computed." : "Dəqiq həqiqi n-ci dərəcədən kök hesablandı."
+                explanation: I18n.t('step79')
             });
 
             return {
@@ -784,28 +764,26 @@
             intermediateSteps.forEach(s => steps.push(s));
         } else {
             steps.push({
-                title: isEn ? "1. Expression structure" : "1. İfadənin strukturu",
+                title: I18n.t('step80'),
                 formula: formatHumanMath(raw),
-                explanation: isEn
-                    ? "Evaluate following standard mathematical order of operations (PEMDAS)."
-                    : "Standart riyazi əməliyyat ardıcıllığı (mötərizələr, qüvvətlər, vurma/bölmə, toplama/çıxma) ilə icra olunur.",
+                explanation: I18n.t('step81'),
                 substeps: [
                     {
                         formula: 'PEMDAS: P → E → MD → AS',
-                        explanation: isEn ? "Parentheses → Exponents → Multiplication/Division → Addition/Subtraction." : "Mötərizələr → Qüvvətlər → Vurma/Bölmə → Toplama/Çıxma."
+                        explanation: I18n.t('step82')
                     }
                 ]
             });
 
             if (finalVal !== null) {
                 steps.push({
-                    title: isEn ? "2. Evaluated result" : "2. Yekun nəticə",
+                    title: I18n.t('step83'),
                     formula: `= ${finalVal}`,
-                    explanation: isEn ? "Cleaned of floating-point precision artifacts." : "IEEE-754 üzən nöqtə dəqiqlik təmizləyicisi ilə hesablandı.",
+                    explanation: I18n.t('step84'),
                     substeps: [
                         {
                             formula: `${formatHumanMath(raw)} = ${finalVal}`,
-                            explanation: isEn ? "Final value verified." : "Yekun qiymət təsdiqləndi."
+                            explanation: I18n.t('step85')
                         }
                     ]
                 });
@@ -842,15 +820,13 @@
             let stepNum = 1;
 
             steps.push({
-                title: isEn ? `${stepNum++}. Expression structure` : `${stepNum++}. İfadənin strukturu`,
+                title: I18n.t('step86', { p1: (stepNum++) }),
                 formula: formatHumanMath(raw),
-                explanation: isEn
-                    ? "Identify each factor in the expression and evaluate them following PEMDAS."
-                    : "İfadədəki hər bir vuruğu müəyyən edin və PEMDAS qaydasına uyğun hesablayın.",
+                explanation: I18n.t('step87'),
                 substeps: [
                     {
                         formula: 'PEMDAS: P → E → MD → AS',
-                        explanation: isEn ? "Parentheses → Exponents → Multiplication/Division → Addition/Subtraction." : "Mötərizələr → Qüvvətlər → Vurma/Bölmə → Toplama/Çıxma."
+                        explanation: I18n.t('step82')
                     }
                 ]
             });
@@ -864,14 +840,14 @@
                 let factorVal;
                 try {
                     factorVal = MC && typeof MC.evaluate === 'function'
-                        ? MC.evaluate(factor, { angleMode, lang: isEn ? 'en' : 'az' })
+                        ? MC.evaluate(factor, { angleMode, lang: (typeof I18n !== 'undefined' && I18n.getLanguage ? I18n.getLanguage() : (isEn ? 'en' : 'az')) })
                         : null;
                 } catch (e) { factorVal = null; }
 
                 if (factorVal !== null && factor !== String(factorVal)) {
                     substepsDetail.push({
                         formula: `${formatHumanMath(factor)} = ${factorVal}`,
-                        explanation: isEn ? `Evaluate factor: ${formatHumanMath(factor)}` : `Vuruğu hesablayın: ${formatHumanMath(factor)}`
+                        explanation: I18n.t('step89', { p1: (formatHumanMath(factor)) })
                     });
                     partialParts.push(String(factorVal));
                 } else {
@@ -885,23 +861,21 @@
 
             if (substepsDetail.length > 0) {
                 steps.push({
-                    title: isEn ? `${stepNum++}. Evaluate individual factors` : `${stepNum++}. Hər bir vuruğu hesablayın`,
+                    title: I18n.t('step90', { p1: (stepNum++) }),
                     formula: `${formatHumanMath(raw)} → ${formatHumanMath(partialExpr)}`,
-                    explanation: isEn
-                        ? "Evaluate each sub-expression while preserving the full expression context."
-                        : "Tam ifadə kontekstini qoruyaraq hər bir alt-ifadəni hesablayın.",
+                    explanation: I18n.t('step91'),
                     substeps: substepsDetail
                 });
             }
 
             steps.push({
-                title: isEn ? `${stepNum++}. Final Result` : `${stepNum++}. Yekun nəticə`,
+                title: I18n.t('step18', { p1: (stepNum++) }),
                 formula: `${formatHumanMath(raw)} = ${finalVal}`,
-                explanation: isEn ? "Full expression evaluated with exact precision." : "Tam ifadə dəqiq arifmetik ilə hesablandı.",
+                explanation: I18n.t('step92'),
                 substeps: [
                     {
                         formula: `= ${finalVal}`,
-                        explanation: isEn ? "Final value verified." : "Yekun qiymət təsdiqləndi."
+                        explanation: I18n.t('step85')
                     }
                 ]
             });
@@ -914,15 +888,13 @@
         let stepNum = 1;
 
         steps.push({
-            title: isEn ? `${stepNum++}. Expression structure` : `${stepNum++}. İfadənin strukturu`,
+            title: I18n.t('step86', { p1: (stepNum++) }),
             formula: formatHumanMath(raw),
-            explanation: isEn
-                ? "Evaluate following standard mathematical order of operations (PEMDAS)."
-                : "Standart riyazi əməliyyat ardıcıllığı ilə icra olunur.",
+            explanation: I18n.t('step93'),
             substeps: [
                 {
                     formula: 'PEMDAS: P → E → MD → AS',
-                    explanation: isEn ? "Parentheses → Exponents → Multiplication/Division → Addition/Subtraction." : "Mötərizələr → Qüvvətlər → Vurma/Bölmə → Toplama/Çıxma."
+                    explanation: I18n.t('step82')
                 }
             ]
         });
@@ -933,35 +905,35 @@
             let termVal;
             try {
                 termVal = MC && typeof MC.evaluate === 'function'
-                    ? MC.evaluate(term, { angleMode, lang: isEn ? 'en' : 'az' })
+                    ? MC.evaluate(term, { angleMode, lang: (typeof I18n !== 'undefined' && I18n.getLanguage ? I18n.getLanguage() : (isEn ? 'en' : 'az')) })
                     : null;
             } catch (e) { termVal = null; }
 
             if (termVal !== null && term !== String(termVal)) {
                 termDetails.push({
                     formula: `${formatHumanMath(term)} = ${termVal}`,
-                    explanation: isEn ? `Evaluate term: ${formatHumanMath(term)}` : `Həddi hesablayın: ${formatHumanMath(term)}`
+                    explanation: I18n.t('step94', { p1: (formatHumanMath(term)) })
                 });
             }
         }
 
         if (termDetails.length > 0) {
             steps.push({
-                title: isEn ? `${stepNum++}. Evaluate each term` : `${stepNum++}. Hər bir həddi hesablayın`,
+                title: I18n.t('step95', { p1: (stepNum++) }),
                 formula: formatHumanMath(raw),
-                explanation: isEn ? "Compute sub-expressions preserving full expression context." : "Tam ifadə kontekstini qoruyaraq alt-ifadələri hesablayın.",
+                explanation: I18n.t('step96'),
                 substeps: termDetails
             });
         }
 
         steps.push({
-            title: isEn ? `${stepNum++}. Final Result` : `${stepNum++}. Yekun nəticə`,
+            title: I18n.t('step18', { p1: (stepNum++) }),
             formula: `${formatHumanMath(raw)} = ${finalVal}`,
-            explanation: isEn ? "Cleaned of floating-point precision artifacts." : "IEEE-754 üzən nöqtə dəqiqlik təmizləyicisi ilə hesablandı.",
+            explanation: I18n.t('step84'),
             substeps: [
                 {
                     formula: `= ${finalVal}`,
-                    explanation: isEn ? "Final value verified." : "Yekun qiymət təsdiqləndi."
+                    explanation: I18n.t('step85')
                 }
             ]
         });
@@ -1056,29 +1028,23 @@
         const normNoSpace = String(res.normalized || '').replace(/\s+/g, '').replace(/−/g, '-');
         if (rawNoSpace && rawNoSpace !== normNoSpace) {
             steps.push({
-                title: isEn ? `${stepNum++}. Evaluate numeric expression` : `${stepNum++}. Ədədi ifadəni hesablayın`,
+                title: I18n.t('step97', { p1: (stepNum++) }),
                 formula: `${formatHumanMath(res.input)} = ${res.normalized}`,
-                explanation: isEn
-                    ? 'Simplify the numeric expression to an integer before prime factorization.'
-                    : 'Sadə vuruqlara ayırmadan əvvəl ifadəni tam ədəd şəklinə gətirin.'
+                explanation: I18n.t('step98')
             });
         }
 
         if (res.isPrime) {
             const absN = Math.abs(parseInt(normNoSpace, 10));
             steps.push({
-                title: isEn ? `${stepNum++}. Primality check` : `${stepNum++}. Sadə ədədin yoxlanması`,
+                title: I18n.t('step99', { p1: (stepNum++) }),
                 formula: `${res.normalized} = ${res.factored}`,
-                explanation: isEn
-                    ? `${absN} has no positive divisors other than 1 and itself, so it is a prime number.`
-                    : `${absN} ədədinin 1-dən və özündən başqa müsbət böləni yoxdur, yəni sadə ədəddir.`
+                explanation: I18n.t('step100', { absN })
             });
             steps.push({
-                title: isEn ? `${stepNum++}. Final factored form` : `${stepNum++}. Yekun vuruqlara ayrılış`,
+                title: I18n.t('step101', { p1: (stepNum++) }),
                 formula: `${res.normalized} = ${res.factored}`,
-                explanation: isEn
-                    ? 'A prime number cannot be decomposed into smaller prime factors.'
-                    : 'Sadə ədəd daha kiçik sadə vuruqlara ayrılmır.'
+                explanation: I18n.t('step102')
             });
             return steps;
         }
@@ -1088,11 +1054,9 @@
 
         if (t.value < 0) {
             steps.push({
-                title: isEn ? `${stepNum++}. Factor out −1` : `${stepNum++}. Mənfi işarəsini (−1) ayırın`,
+                title: I18n.t('step103', { p1: (stepNum++) }),
                 formula: `${res.normalized} = −1 × ${t.absValue}`,
-                explanation: isEn
-                    ? `Separate the negative sign and factor the positive integer ${t.absValue}.`
-                    : `Mənfi işarəsini −1 vuruğu kimi ayırıb ${t.absValue} müsbət tam ədədini sadə vuruqlara ayırın.`
+                explanation: I18n.t('step104', { p1: (t.absValue) })
             });
         }
 
@@ -1100,9 +1064,7 @@
         if (Array.isArray(t.divisionSteps) && t.divisionSteps.length <= 16) {
             divSubsteps = t.divisionSteps.map(d => ({
                 formula: `${d.dividend} ÷ ${d.divisor} = ${d.quotient}`,
-                explanation: isEn
-                    ? `${d.dividend} is divisible by prime factor ${d.divisor}.`
-                    : `${d.dividend} ədədi ${d.divisor} sadə vuruğuna qalıqsız bölünür.`
+                explanation: I18n.t('step105', { p1: (d.dividend), p2: (d.divisor) })
             }));
         } else {
             divSubsteps = [];
@@ -1112,44 +1074,38 @@
                 const next = Math.trunc(cur / Math.pow(f.prime, f.power));
                 divSubsteps.push({
                     formula: `${cur} ÷ ${divisorDisp} = ${next}`,
-                    explanation: isEn
-                        ? `Divide by prime ${f.prime} (${f.power} time${f.power > 1 ? 's' : ''}).`
-                        : `${f.prime} sadə vuruğuna ${f.power} dəfə bölün.`
+                    explanation: f.power > 1
+                        ? I18n.t('stepDivPrimePlural', { prime: f.prime, power: f.power })
+                        : I18n.t('stepDivPrimeSingle', { prime: f.prime, power: f.power })
                 });
                 cur = next;
             }
         }
 
         steps.push({
-            title: isEn ? `${stepNum++}. Trial division by prime factors` : `${stepNum++}. Sadə vuruqlara ardıcıl bölmə`,
+            title: I18n.t('step106', { p1: (stepNum++) }),
             formula: t.expandedProduct ? `${t.absValue} = ${t.expandedProduct}` : `${t.absValue} = ${t.groupedProduct}`,
-            explanation: isEn
-                ? 'Divide successively by the smallest prime divisors (2, 3, 5, ...) until the quotient reaches 1.'
-                : 'Ədədi ən kiçik sadə bölənlərdən (2, 3, 5, ...) başlayaraq qismət 1 alınana qədər ardıcıl bölün.',
+            explanation: I18n.t('step107'),
             substeps: divSubsteps
         });
 
         if (t.hasRepeatedPower) {
             const powerSummary = t.factors
                 .map(f => f.power > 1
-                    ? (isEn ? `${f.prime} (${f.power} times)` : `${f.prime} (${f.power} dəfə)`)
-                    : (isEn ? `${f.prime} (1 time)` : `${f.prime} (1 dəfə)`))
+                    ? (I18n.t('step108', { p1: (f.prime), p2: (f.power) }))
+                    : (I18n.t('step109', { p1: (f.prime) })))
                 .join(', ');
             steps.push({
-                title: isEn ? `${stepNum++}. Write repeated factors as powers` : `${stepNum++}. Təkrarlanan vuruqları qüvvət şəklində yazın`,
+                title: I18n.t('step110', { p1: (stepNum++) }),
                 formula: t.expandedProduct ? `${t.expandedProduct} = ${t.groupedProduct}` : t.groupedProduct,
-                explanation: isEn
-                    ? `Combine identical prime factors using exponents: ${powerSummary}.`
-                    : `Eyni sadə vuruqları qüvvət üstü ilə qruplaşdırın: ${powerSummary}.`
+                explanation: I18n.t('step111', { powerSummary })
             });
         }
 
         steps.push({
-            title: isEn ? `${stepNum++}. Final prime factorization` : `${stepNum++}. Yekun sadə vuruqlara ayrılış`,
+            title: I18n.t('step112', { p1: (stepNum++) }),
             formula: `${res.normalized} = ${res.factored}`,
-            explanation: isEn
-                ? 'Complete prime factorization verified.'
-                : 'Tam sadə vuruqlara ayrılış təsdiqləndi.'
+            explanation: I18n.t('step113')
         });
 
         return steps;
@@ -1169,7 +1125,7 @@
         if (!MathCore || typeof MathCore.factorPolynomial !== 'function') {
             return {
                 empty: false,
-                error: isEn ? 'Factorization engine unavailable.' : 'Vuruqlara ayırma mühərriki tapılmadı.'
+                error: I18n.t('step114')
             };
         }
 
@@ -1178,7 +1134,7 @@
             return {
                 empty: false,
                 expression: typeof input === 'string' ? input.trim() : '',
-                error: (res && res.error) || (isEn ? 'Invalid polynomial expression.' : 'Yanlış çoxhədli ifadəsi.')
+                error: (res && res.error) || (I18n.t('step115'))
             };
         }
 
@@ -1210,15 +1166,13 @@
         const cleanNormCheck = res.normalized.replace(/\s+/g, '').replace(/−/g, '-');
         if (res.trace.length > 0 && rawNormCheck !== cleanNormCheck && res.input.includes('(')) {
             steps.push({
-                title: isEn ? `${stepNum++}. Expand to standard form` : `${stepNum++}. İfadəni standart çoxhədli şəklinə gətirin`,
+                title: I18n.t('step116', { p1: (stepNum++) }),
                 formula: `${formatHumanMath(res.input)} = ${res.normalized}`,
-                explanation: isEn
-                    ? 'Expand brackets and combine like terms in descending degree order.'
-                    : 'Mötərizələri açın və oxşar hədləri azalan dərəcə sırası ilə islah edin.',
+                explanation: I18n.t('step117'),
                 substeps: [
                     {
                         formula: res.normalized,
-                        explanation: isEn ? `Degree: ${res.degree}` : `Çoxhədlinin dərəcəsi: ${res.degree}`
+                        explanation: I18n.t('step118', { p1: (res.degree) })
                     }
                 ]
             });
@@ -1228,50 +1182,42 @@
             if (t.stage === 'common_factor') {
                 const divisorDisp = t.commonFactor === '−1' ? '−1' : t.commonFactor;
                 steps.push({
-                    title: isEn ? `${stepNum++}. Extract common factor` : `${stepNum++}. Ortaq vuruğu mötərizə xaricinə çıxarın`,
+                    title: I18n.t('step119', { p1: (stepNum++) }),
                     formula: t.formula,
-                    explanation: isEn
-                        ? `Identify the greatest common factor (${divisorDisp}) across all terms and factor it out.`
-                        : `Bütün hədlər üçün ortaq olan "${divisorDisp}" vuruğunu müəyyən edib mötərizə xaricinə çıxarın.`,
+                    explanation: I18n.t('step120', { divisorDisp }),
                     substeps: [
                         {
-                            formula: `${isEn ? 'GCF' : 'Ortaq vuruq'} = ${divisorDisp}`,
-                            explanation: isEn
-                                ? `Divide each term by ${divisorDisp} to get (${t.quotient}).`
-                                : `Hər bir həddi ${divisorDisp} vuruğuna böldükdə (${t.quotient}) alınır.`
+                            formula: `${I18n.t('step121')} = ${divisorDisp}`,
+                            explanation: I18n.t('step122', { divisorDisp, p2: (t.quotient) })
                         }
                     ]
                 });
             } else if (t.stage === 'diff_squares') {
                 steps.push({
-                    title: isEn ? `${stepNum++}. Difference of squares identity` : `${stepNum++}. Kvadratlar fərqi düsturu (a² − b²)`,
+                    title: I18n.t('step123', { p1: (stepNum++) }),
                     formula: t.formula,
-                    explanation: isEn
-                        ? `Apply a² − b² = (a − b)(a + b) with a = ${t.aTerm} and b = ${t.bTerm}.`
-                        : `Müxtəsər vurma düsturu a² − b² = (a − b)(a + b) tətbiq olunur: a = ${t.aTerm}, b = ${t.bTerm}.`,
+                    explanation: I18n.t('step124', { p1: (t.aTerm), p2: (t.bTerm) }),
                     substeps: [
                         {
                             formula: `a = ${t.aTerm},  b = ${t.bTerm}`,
-                            explanation: isEn ? 'Take principal square roots of both squared terms.' : 'Hər iki kvadrat həddin kvadrat kökünü tapın.'
+                            explanation: I18n.t('step125')
                         },
                         {
                             formula: `a² − b² = (a − b)(a + b) = ${t.after}`,
-                            explanation: isEn ? 'Write product of sum and difference.' : 'Fərq və cəm vuruqlarının hasilini yazın.'
+                            explanation: I18n.t('step126')
                         }
                     ]
                 });
             } else if (t.stage === 'diff_squares_irrational') {
                 const vName = t.v1 || 'x';
                 steps.push({
-                    title: isEn ? `${stepNum++}. Difference of squares (over ℝ)` : `${stepNum++}. Kvadratlar fərqi (həqiqi ədədlər çoxluğunda)`,
+                    title: I18n.t('step127', { p1: (stepNum++) }),
                     formula: t.formula,
-                    explanation: isEn
-                        ? `Express the constant as a square of ${t.irr.radDisplay} and apply a² − b² = (a − b)(a + b).`
-                        : `Sabit həddi (${t.irr.radDisplay})² kimi göstərib a² − b² = (a − b)(a + b) düsturunu tətbiq edin.`,
+                    explanation: I18n.t('step128', { p1: (t.irr.radDisplay) }),
                     substeps: [
                         {
                             formula: `${vName}₁,₂ = ${t.irr.r1Display},  ${t.irr.r2Display}`,
-                            explanation: isEn ? 'Exact radical roots over ℝ.' : 'Həqiqi ədədlər çoxluğunda dəqiq irrasional köklər.'
+                            explanation: I18n.t('step129')
                         }
                     ]
                 });
@@ -1279,45 +1225,39 @@
                 const isSum = t.stage === 'sum_cubes';
                 steps.push({
                     title: isSum
-                        ? (isEn ? `${stepNum++}. Sum of cubes identity (a³ + b³)` : `${stepNum++}. Kublar cəmi düsturu (a³ + b³)`)
-                        : (isEn ? `${stepNum++}. Difference of cubes identity (a³ − b³)` : `${stepNum++}. Kublar fərqi düsturu (a³ − b³)`),
+                        ? (I18n.t('step130', { p1: (stepNum++) }))
+                        : (I18n.t('step131', { p1: (stepNum++) })),
                     formula: t.formula,
                     explanation: isSum
-                        ? (isEn
-                            ? `Apply a³ + b³ = (a + b)(a² − ab + b²) with a = ${t.aTerm} and b = ${t.bTerm}.`
-                            : `Kublar cəmi düsturu a³ + b³ = (a + b)(a² − ab + b²) tətbiq edilir: a = ${t.aTerm}, b = ${t.bTerm}.`)
-                        : (isEn
-                            ? `Apply a³ − b³ = (a − b)(a² + ab + b²) with a = ${t.aTerm} and b = ${t.bTerm}.`
-                            : `Kublar fərqi düsturu a³ − b³ = (a − b)(a² + ab + b²) tətbiq edilir: a = ${t.aTerm}, b = ${t.bTerm}.`),
+                        ? (I18n.t('step132', { p1: (t.aTerm), p2: (t.bTerm) }))
+                        : (I18n.t('step133', { p1: (t.aTerm), p2: (t.bTerm) })),
                     substeps: [
                         {
                             formula: `a = ${t.aTerm},  b = ${t.bTerm}`,
-                            explanation: isEn ? 'Take cube roots of both terms.' : 'Hər iki həddin kub kökünü tapın.'
+                            explanation: I18n.t('step134')
                         },
                         {
                             formula: isSum
                                 ? `a³ + b³ = (a + b)(a² − ab + b²)`
                                 : `a³ − b³ = (a − b)(a² + ab + b²)`,
-                            explanation: isEn ? 'Substitute a and b into the cubic factorization identity.' : 'a və b ifadələrini uyğun düsturda yerinə yazın.'
+                            explanation: I18n.t('step135')
                         }
                     ]
                 });
             } else if (t.stage === 'perfect_square') {
                 const subSign = t.sign;
                 steps.push({
-                    title: isEn ? `${stepNum++}. Perfect square trinomial (D = 0)` : `${stepNum++}. Tam kvadrat üçhədlisi (D = 0)`,
+                    title: I18n.t('step136', { p1: (stepNum++) }),
                     formula: t.formula,
-                    explanation: isEn
-                        ? `Because D = b² − 4ac = 0, the trinomial collapses into a squared binomial (a ${subSign} b)².`
-                        : `Diskriminant D = b² − 4ac = 0 olduğu üçün üçhədli tam kvadrat (a ${subSign} b)² düsturuna yığılır.`,
+                    explanation: I18n.t('step137', { subSign }),
                     substeps: [
                         {
                             formula: `D = (${t.b})² − 4 × (${t.a}) × (${t.c}) = 0`,
-                            explanation: isEn ? 'Discriminant equals zero (double root).' : 'Diskriminant sıfıra bərabərdir (təkrarlanan kök).'
+                            explanation: I18n.t('step138')
                         },
                         {
                             formula: `(${t.aTerm})² ${subSign} 2·(${t.aTerm})·(${t.bTerm}) + (${t.bTerm})² = ${t.after}`,
-                            explanation: isEn ? `Verify middle term ±2ab.` : `Orta həddin ±2ab şərtini ödədiyini yoxlayın.`
+                            explanation: I18n.t('step139')
                         }
                     ]
                 });
@@ -1333,62 +1273,54 @@
                 const v1Lead = t.k === 1 ? `${t.v1}²` : `${t.v1}^${2 * t.k}`;
                 const ratioLabel = v2Pow ? `(${vPow}/${v2Pow})` : vPow;
                 steps.push({
-                    title: isEn ? `${stepNum++}. Quadratic trinomial factorization` : `${stepNum++}. Kvadrat üçhədlinin vuruqlara ayrılması`,
+                    title: I18n.t('step140', { p1: (stepNum++) }),
                     formula: t.formula,
-                    explanation: isEn
-                        ? `Compute discriminant D = ${t.D} (√D = ${t.sqrtD}) and split into linear factors.`
-                        : `Diskriminant D = ${t.D} (√D = ${t.sqrtD}) hesablanır və vuruqlara ayrılır.`,
+                    explanation: I18n.t('step141', { p1: (t.D), p2: (t.sqrtD) }),
                     substeps: [
                         {
                             formula: `D = (${t.b})² − 4 × (${t.a}) × (${t.c}) = ${t.D},  √${t.D} = ${t.sqrtD}`,
-                            explanation: isEn ? 'Calculate discriminant D = b² − 4ac.' : 'Diskriminant D = b² − 4ac düsturu ilə hesablanır.'
+                            explanation: I18n.t('step142')
                         },
                         {
                             formula: `${ratioLabel}₁ = ${r1Disp},  ${ratioLabel}₂ = ${r2Disp}`,
-                            explanation: isEn ? 'Compute roots using (−b ± √D) / (2a).' : 'Kökləri (−b ± √D) / (2a) düsturu ilə tapın.'
+                            explanation: I18n.t('step143')
                         },
                         {
                             formula: `${t.a === 1 ? '' : t.a}${v1Lead} ${formatSignedIntTerm(t.mSplit, midVar)} ${formatSignedIntTerm(t.nSplit, midVar)} ${formatSignedIntTerm(t.c, endVar)} = ${t.after}`,
-                            explanation: isEn
-                                ? `Split middle term ${t.b}${midVar} into ${t.mSplit}${midVar} and ${t.nSplit}${midVar} (product a·c = ${t.a * t.c}) and group.`
-                                : `Orta həddi ${t.mSplit}${midVar} + (${t.nSplit}${midVar}) kimi parçalayıb (hasil a·c = ${t.a * t.c}) qruplaşdırın.`
+                            explanation: I18n.t('stepSplitMiddle', { b: t.b, midVar, mSplit: t.mSplit, nSplit: t.nSplit, ac: t.a * t.c })
                         }
                     ]
                 });
             } else if (t.stage === 'quadratic_irrational') {
                 const vName = t.v1 || 'x';
                 steps.push({
-                    title: isEn ? `${stepNum++}. Quadratic factorization over ℝ` : `${stepNum++}. Kvadrat üçhədli (həqiqi köklərlə, ℝ üzərində)`,
+                    title: I18n.t('step144', { p1: (stepNum++) }),
                     formula: t.formula,
-                    explanation: isEn
-                        ? `D = ${t.D} > 0 is not a rational square; factor using exact radical roots a(${vName} − ${vName}₁)(${vName} − ${vName}₂).`
-                        : `D = ${t.D} > 0 tam kvadrat olmadığından dəqiq kökaltı köklərlə a(${vName} − ${vName}₁)(${vName} − ${vName}₂) şəklində yazılır.`,
+                    explanation: I18n.t('step145', { p1: (t.D), vName, vName, vName, vName }),
                     substeps: [
                         {
                             formula: `D = (${t.b})² − 4 × (${t.a}) × (${t.c}) = ${t.D}`,
-                            explanation: isEn ? 'Compute discriminant D = b² − 4ac.' : 'Diskriminantı hesablayın.'
+                            explanation: I18n.t('step146')
                         },
                         {
                             formula: `${vName}₁ = ${t.irr.r1Display},  ${vName}₂ = ${t.irr.r2Display}`,
-                            explanation: isEn ? 'Simplify quadratic formula roots.' : 'Kvadrat tənlik köklərini sadələşdirin.'
+                            explanation: I18n.t('step147')
                         }
                     ]
                 });
             } else if (t.stage === 'grouping') {
                 steps.push({
-                    title: isEn ? `${stepNum++}. Factor by grouping` : `${stepNum++}. Qruplaşdırma üsulu`,
+                    title: I18n.t('step148', { p1: (stepNum++) }),
                     formula: t.formula,
-                    explanation: isEn
-                        ? 'Pair terms with a common factor and extract the shared binomial factor.'
-                        : 'Oxşar ortaq vuruğu olan hədləri cüt-cüt qruplaşdırıb ortaq ikihədlini mötərizə xaricinə çıxarın.',
+                    explanation: I18n.t('step149'),
                     substeps: [
                         {
                             formula: `${t.before} = ${t.grouped}`,
-                            explanation: isEn ? 'Factor GCF from each pair.' : 'Hər cütdən ortaq vuruğu çıxarın.'
+                            explanation: I18n.t('step150')
                         },
                         {
                             formula: t.after,
-                            explanation: isEn ? 'Pull out the common binomial factor.' : 'Ortaq mötərizə ifadəsini xaricə çıxarın.'
+                            explanation: I18n.t('step151')
                         }
                     ]
                 });
@@ -1399,27 +1331,21 @@
         if (res.irreducible || res.irreducibleRemainder) {
             const hasNegD = typeof res.discriminant === 'number' && res.discriminant < 0;
             steps.push({
-                title: isEn
-                    ? `${stepNum++}. ${res.irreducible ? 'Irreducible polynomial' : 'Remaining quadratic factor'}`
-                    : `${stepNum++}. ${res.irreducible ? 'Vuruqlara ayrılmayan ifadə' : 'Qalıq kvadratik vuruq'}`,
+                title: I18n.t('step152', { p1: (stepNum++), p2: (res.irreducible ? 'Irreducible polynomial' : 'Remaining quadratic factor') }),
                 formula: hasNegD ? `D = ${res.discriminant} < 0` : res.factored,
                 explanation: hasNegD
-                    ? (isEn
-                        ? `The discriminant is negative (D = ${res.discriminant} < 0), so it has no real roots and cannot be factored further over ℝ.`
-                        : `Diskriminant mənfi olduğu üçün (D = ${res.discriminant} < 0) həqiqi kökü yoxdur və həqiqi ədədlər çoxluğunda daha kiçik vuruqlara ayrılmır.`)
-                    : (isEn
-                        ? 'The expression is already in its simplest irreducible polynomial form.'
-                        : 'İfadə artıq ən sadə, vuruqlara ayrılmayan şəkildədir.')
+                    ? (I18n.t('step153', { p1: (res.discriminant) }))
+                    : (I18n.t('step154'))
             });
         }
 
         // Final Summary Step
         steps.push({
-            title: isEn ? `${stepNum++}. Final factored form` : `${stepNum++}. Yekun vuruqlara ayrılış`,
+            title: I18n.t('step101', { p1: (stepNum++) }),
             formula: `${res.normalized} = ${res.factored}`,
             explanation: res.irreducible
-                ? (isEn ? 'Polynomial cannot be factored non-trivially over ℝ.' : 'Çoxhədli həqiqi ədədlər çoxluğunda vuruqlara ayrılmır.')
-                : (isEn ? 'Complete factorization verified.' : 'Tam vuruqlara ayrılış təsdiqləndi.')
+                ? (I18n.t('step155'))
+                : (I18n.t('step156'))
         });
 
         return {
@@ -1452,7 +1378,7 @@
         if (!MathCore || typeof MathCore.convertUnit !== 'function') {
             return {
                 empty: false,
-                error: isEn ? 'Unit converter unavailable.' : 'Vahid çeviricisi tapılmadı.'
+                error: I18n.t('step157')
             };
         }
 
@@ -1460,7 +1386,7 @@
         if (!res || !res.ok) {
             return {
                 empty: false,
-                error: (res && res.error) || (isEn ? 'Invalid unit conversion.' : 'Yanlış vahid çevirməsi.')
+                error: (res && res.error) || (I18n.t('step158'))
             };
         }
 
@@ -1477,27 +1403,23 @@
                 const p = res.parsedDms;
                 const sgnPrefix = p.sign < 0 ? '−' : '';
                 steps.push({
-                    title: isEn ? `${stepNum++}. Convert DMS to decimal degrees` : `${stepNum++}. DMS-i onluq dərəcəyə çevirin`,
+                    title: I18n.t('step159', { p1: (stepNum++) }),
                     formula: `${res.value} = ${sgnPrefix}(${p.deg} + ${p.min}/60 + ${p.sec}/3600)° = ${res.baseValue}°`,
-                    explanation: isEn
-                        ? 'Convert minutes by dividing by 60 and seconds by dividing by 3600.'
-                        : 'Dəqiqələri 60-a, saniyələri isə 3600-a bölüb dərəcəyə əlavə edin.',
+                    explanation: I18n.t('step160'),
                     substeps: [
                         {
                             formula: `1° = 60′,  1′ = 60″  →  1° = 3600″`,
-                            explanation: isEn ? 'Sexagesimal degree relation.' : 'Altmışlıq bucaq dərəcəsi münasibəti.'
+                            explanation: I18n.t('step161')
                         }
                     ]
                 });
             } else if (res.fromUnit !== 'DEG') {
                 steps.push({
-                    title: isEn ? `${stepNum++}. Convert to degrees (DEG)` : `${stepNum++}. Dərəcəyə (DEG) çevirin`,
+                    title: I18n.t('step162', { p1: (stepNum++) }),
                     formula: res.fromUnit === 'RAD'
                         ? `${res.value} rad × 180 / π = ${res.baseValue}°`
                         : `${res.value} grad × 0.9 = ${res.baseValue}°`,
-                    explanation: isEn
-                        ? `First convert ${res.fromUnit} to decimal degrees as the intermediate angle unit.`
-                        : `Əvvəlcə ${res.fromUnit} vahidini aralıq olaraq onluq dərəcəyə (DEG) çevirin.`
+                    explanation: I18n.t('step163', { p1: (res.fromUnit) })
                 });
             }
 
@@ -1506,32 +1428,30 @@
                 const dPart = res.dms.deg;
                 const remMin = (absDeg - dPart) * 60;
                 steps.push({
-                    title: isEn ? `${stepNum++}. Split decimal degrees into D° M′ S″` : `${stepNum++}. Onluq dərəcəni D° M′ S″ hissələrinə ayırın`,
+                    title: I18n.t('step164', { p1: (stepNum++) }),
                     formula: `${res.baseValue}° → ${res.dms.formatted}`,
-                    explanation: isEn
-                        ? 'Take whole part as degrees D, multiply fractional remainder by 60 for minutes M, and again by 60 for seconds S.'
-                        : 'Tam hissəni dərəcə (D), kəsr hissəni 60-a vuraraq dəqiqəni (M), qalan kəsri yenidən 60-a vuraraq saniyəni (S) tapın.',
+                    explanation: I18n.t('step165'),
                     substeps: [
                         {
                             formula: `D = ${dPart}°,  (|deg| − D) × 60 = ${MathCore.cleanPrecision(remMin, 6)}′ → M = ${res.dms.min}′`,
-                            explanation: isEn ? 'Extract whole degrees and minutes.' : 'Tam dərəcə və dəqiqə hissəsini ayırın.'
+                            explanation: I18n.t('step166')
                         },
                         {
                             formula: `S = ${res.dms.sec}″`,
-                            explanation: isEn ? 'Multiply remaining fractional minute by 60 for seconds.' : 'Qalıq dəqiqə hissəsini 60-a vurun.'
+                            explanation: I18n.t('step167')
                         }
                     ]
                 });
             } else if (res.toUnit !== 'DEG') {
                 const piNote = res.angleSummary && res.angleSummary.piMultiple ? ` (${res.angleSummary.piMultiple})` : '';
                 steps.push({
-                    title: isEn ? `${stepNum++}. Convert degrees to ${res.toUnit}` : `${stepNum++}. Dərəcədən ${res.toUnit} vahidinə çevirin`,
+                    title: I18n.t('step168', { p1: (stepNum++), p2: (res.toUnit) }),
                     formula: res.toUnit === 'RAD'
                         ? `${res.baseValue}° × π / 180 = ${res.formattedResult} rad${piNote}`
                         : `${res.baseValue}° × 400 / 360 = ${res.formattedResult} grad`,
                     explanation: res.toUnit === 'RAD'
-                        ? (isEn ? 'Multiply degrees by π / 180.' : 'Dərəcəni π / 180 nisbətinə vurun.')
-                        : (isEn ? 'Multiply degrees by 10 / 9 (400 grad = 360°).' : 'Dərəcəni 10 / 9 əmsalına vurun (400 grad = 360°).')
+                        ? (I18n.t('step169'))
+                        : (I18n.t('step170'))
                 });
             }
         } else {
@@ -1540,18 +1460,14 @@
                 : res.formula;
 
             steps.push({
-                title: isEn ? `${stepNum++}. Conversion ratio` : `${stepNum++}. Çevirmə əmsalı`,
+                title: I18n.t('step171', { p1: (stepNum++) }),
                 formula: directFormula,
-                explanation: isEn
-                    ? `Multiply input value by conversion factor (${res.factor}).`
-                    : `Daxil edilən qiyməti çevirmə əmsalına (${res.factor}) vurun.`,
+                explanation: I18n.t('step172', { p1: (res.factor) }),
                 substeps: (res.fromUnit !== res.baseUnit && res.toUnit !== res.baseUnit)
                     ? [
                         {
                             formula: `${fromDisplay} = ${res.baseValue} ${baseSym} → ${toDisplay}`,
-                            explanation: isEn
-                                ? `Via SI/base unit (${baseSym}).`
-                                : `Əsas baza vahidi (${baseSym}) üzərindən aralıq keçid.`
+                            explanation: I18n.t('step173', { baseSym })
                         }
                     ]
                     : undefined
@@ -1559,9 +1475,9 @@
         }
 
         steps.push({
-            title: isEn ? `${stepNum++}. Converted result` : `${stepNum++}. Yekun nəticə`,
+            title: I18n.t('step174', { p1: (stepNum++) }),
             formula: `${fromDisplay} = ${toDisplay}`,
-            explanation: isEn ? 'Scientific precision preserved.' : 'Elmi dəqiqlik qorunmaqla hesablandı.'
+            explanation: I18n.t('step175')
         });
 
         return {
@@ -1629,14 +1545,10 @@
         const formattedDef = `${formatHumanMath(lhs)} = ${formatHumanMath(rhs)}`;
         const steps = [
             {
-                title: isEn ? '1. Function definition & 2D graph' : '1. Funksiya təyini və 2D qrafik',
+                title: I18n.t('step176'),
                 formula: formattedDef,
-                explanation: isEn
-                    ? `${formatHumanMath(lhs)} defines y as a function of x; its curve is plotted on the 2D graph.`
-                    : `${formatHumanMath(lhs)} yazılışı x arqumentindən asılı funksiyanı ifadə edir və 2D qrafik müstəvisində çəkilir.`,
-                rule: isEn
-                    ? 'Rule: each input x maps to y = f(x) on the coordinate plane.'
-                    : 'Qayda: koordinat müstəvisində hər x arqumentinə uyğun y = f(x) nöqtəsi qurulur.'
+                explanation: I18n.t('step177', { p1: (formatHumanMath(lhs)) }),
+                rule: I18n.t('step178')
             }
         ];
 
@@ -1677,24 +1589,22 @@
                     const isTrue = Math.abs(lhsVal - rhsVal) <= 1e-9 * Math.max(1, Math.abs(lhsVal), Math.abs(rhsVal));
                     const steps = [
                         {
-                            title: isEn ? '1. Evaluate the left-hand side' : '1. Sol tərəfi hesablayın',
+                            title: I18n.t('step179'),
                             formula: `${formatHumanMath(lhs)} = ${lhsVal}`,
-                            explanation: isEn ? `Compute the numerical value of the left expression.` : `Sol tərəfdəki ifadənin ədədi qiymətini hesablayırıq.`
+                            explanation: I18n.t('step180')
                         },
                         {
-                            title: isEn ? '2. Evaluate the right-hand side' : '2. Sağ tərəfi hesablayın',
+                            title: I18n.t('step181'),
                             formula: `${formatHumanMath(rhs)} = ${rhsVal}`,
-                            explanation: isEn ? `Compute the numerical value of the right expression.` : `Sağ tərəfdəki ifadənin ədədi qiymətini hesablayırıq.`
+                            explanation: I18n.t('step182')
                         },
                         {
-                            title: isEn ? '3. Verify the equality' : '3. Bərabərliyi yoxlayın',
+                            title: I18n.t('step183'),
                             formula: `${lhsVal} ${isTrue ? '=' : '≠'} ${rhsVal}`,
                             explanation: isTrue
-                                ? (isEn ? 'Both sides are equal, so the equality is true.' : 'Sol və sağ tərəf bərabər olduğu üçün bərabərlik doğrudur.')
-                                : (isEn ? 'The two sides are unequal, so the equality is false.' : 'Sol və sağ tərəf fərqli olduğu üçün bərabərlik yanlışdır.'),
-                            rule: isEn
-                                ? 'Rule: a numeric equality is true when both sides evaluate to the same number.'
-                                : 'Qayda: ədədi bərabərlik sol və sağ tərəfin qiymətləri eyni olduqda doğrudur.'
+                                ? (I18n.t('step184'))
+                                : (I18n.t('step185')),
+                            rule: I18n.t('step186')
                         }
                     ];
                     return {
@@ -1705,8 +1615,8 @@
                         rhsVal,
                         expression: raw,
                         finalResult: isTrue
-                            ? (isEn ? `True (${lhsVal} = ${rhsVal})` : `Doğrudur (${lhsVal} = ${rhsVal})`)
-                            : (isEn ? `False (${lhsVal} ≠ ${rhsVal})` : `Yanlışdır (${lhsVal} ≠ ${rhsVal})`),
+                            ? (I18n.t('step187', { lhsVal, rhsVal }))
+                            : (I18n.t('step188', { lhsVal, rhsVal })),
                         steps
                     };
                 }
@@ -1730,28 +1640,24 @@
         const normalized = formatPolyTerms(poly) || '0';
 
         steps.push({
-            title: isEn ? '1. Move every term to one side' : '1. Bütün hədləri bir tərəfə keçirin',
+            title: I18n.t('step189'),
             formula: `${formatHumanMath(lhs)} = ${formatHumanMath(rhs)} → ${formatHumanMath(normalized)} = 0`,
-            explanation: isEn
-                ? `Subtract the right-hand side from both sides: (${lhs}) − (${rhs}) = 0.`
-                : `Sağ tərəfi hər iki tərəfdən çıxırıq: (${lhs}) − (${rhs}) = 0.`,
-            rule: isEn
-                ? 'Rule: adding or subtracting the same expression on both sides keeps the equality.'
-                : 'Qayda: bərabərliyin hər iki tərəfinə eyni ifadə əlavə etdikdə və ya çıxdıqda bərabərlik pozulmur.'
+            explanation: I18n.t('step190', { lhs, rhs }),
+            rule: I18n.t('step191')
         });
 
         if (vars.length === 0) {
             const constant = polyCoeffMap(poly, 'x')[0] || 0;
             const truth = Math.abs(constant) < 1e-12;
             steps.push({
-                title: isEn ? '2. Check the constant equality' : '2. Sabit bərabərliyi yoxlayın',
+                title: I18n.t('step192'),
                 formula: `${formatHumanMath(normalized)} = 0`,
                 explanation: truth
-                    ? (isEn ? 'Both sides are equal, so the equality is true.' : 'Hər iki tərəf eynidir, bərabərlik doğrudur.')
-                    : (isEn ? 'The two sides are not equal, so the equality is false.' : 'Tərəflər bərabər deyil, bərabərlik yanlışdır.'),
-                rule: isEn ? 'Rule: a constant equality is either always true or always false.' : 'Qayda: sabit bərabərlik ya həmişə doğrudur, ya da həmişə yanlışdır.'
+                    ? (I18n.t('step193'))
+                    : (I18n.t('step194')),
+                rule: I18n.t('step195')
             });
-            return { empty: false, expression: raw, finalResult: truth ? (isEn ? 'True' : 'Doğrudur') : (isEn ? 'False' : 'Yanlışdır'), steps };
+            return { empty: false, expression: raw, finalResult: truth ? (I18n.t('step196')) : (I18n.t('step197')), steps };
         }
 
         if (vars.length >= 2) {
@@ -1770,14 +1676,10 @@
             const solved = coeff === 1 ? negated : `(${negated}) / ${MathCore.cleanPrecision(coeff)}`;
 
             steps.push({
-                title: isEn ? `2. Isolate ${target}` : `2. ${target} dəyişənini təcrid edin`,
+                title: I18n.t('step198', { target }),
                 formula: `${formatHumanMath(normalized)} = 0 → ${target} = ${formatHumanMath(solved)}`,
-                explanation: isEn
-                    ? `Keep ${target} alone on the left and move the remaining terms (${restStr}) to the right.`
-                    : `${target} dəyişənini solda tək saxlayırıq, qalan hədləri (${restStr}) sağ tərəfə keçiririk.`,
-                rule: isEn
-                    ? 'Rule: a two-variable linear equation has infinitely many solutions; one variable is expressed through the other.'
-                    : 'Qayda: iki dəyişənli xətti tənliyin sonsuz sayda həlli var; bir dəyişən digəri ilə ifadə olunur.'
+                explanation: I18n.t('step199', { target, restStr }),
+                rule: I18n.t('step200')
             });
 
             // Integer solution examples for two-variable linear equations
@@ -1806,16 +1708,12 @@
                         }
                         if (pairs.length > 0) {
                             steps.push({
-                                title: isEn ? '3. Integer solution examples' : '3. Tam ədədli həll nümunələri',
+                                title: I18n.t('step201'),
                                 formula: `(${v1}, ${v2}) = ${pairs.map(p => `(${p[0]}, ${p[1]})`).join(', ')}`,
-                                explanation: isEn
-                                    ? `Substitute sample integers for ${v2} to obtain integer pairs (${v1}, ${v2}).`
-                                    : `${v2} üçün tam qiymətlər verərək uyğun (${v1}, ${v2}) tam ədədli həll cütlərini alırıq.`,
+                                explanation: I18n.t('step202', { v2, v1, v2 }),
                                 substeps: pairs.map(p => ({
                                     formula: `${v2} = ${p[1]} → ${v1} = ${p[0]}`,
-                                    explanation: isEn
-                                        ? `Check: (${v1}, ${v2}) = (${p[0]}, ${p[1]}) satisfies the equation.`
-                                        : `Yoxlama: (${v1}, ${v2}) = (${p[0]}, ${p[1]}) cütü tənliyi ödəyir.`
+                                    explanation: I18n.t('step203', { v1, v2, p3: (p[0]), p4: (p[1]) })
                                 }))
                             });
                         }
@@ -1841,20 +1739,16 @@
             const b = coeffs[0] || 0;
             const root = -b / a;
             steps.push({
-                title: isEn ? `2. Isolate the ${varName} term` : `2. ${varName} həddini təcrid edin`,
+                title: I18n.t('step204', { varName }),
                 formula: `${MathCore.cleanPrecision(a)}${varName} = ${MathCore.cleanPrecision(-b)}`,
-                explanation: isEn
-                    ? `Move the constant ${MathCore.cleanPrecision(b)} to the right side.`
-                    : `Sabit həddi (${MathCore.cleanPrecision(b)}) sağ tərəfə keçiririk.`,
-                rule: isEn ? 'Rule: the same number added to both sides keeps the balance.' : 'Qayda: hər iki tərəfə eyni ədədi əlavə etdikdə tarazlıq qorunur.'
+                explanation: I18n.t('step205', { p1: (MathCore.cleanPrecision(b)) }),
+                rule: I18n.t('step206')
             });
             steps.push({
-                title: isEn ? '3. Divide both sides by the coefficient' : '3. Hər iki tərəfi əmsala bölün',
+                title: I18n.t('step207'),
                 formula: `${varName} = ${MathCore.cleanPrecision(-b)} / ${MathCore.cleanPrecision(a)} = ${MathCore.cleanPrecision(root)}`,
-                explanation: isEn
-                    ? `Divide by ${MathCore.cleanPrecision(a)} to leave ${varName} alone.`
-                    : `${varName} tək qalsın deyə ${MathCore.cleanPrecision(a)} əmsalına bölürük.`,
-                rule: isEn ? 'Rule: dividing both sides by the same non-zero number keeps the equality.' : 'Qayda: hər iki tərəfi sıfırdan fərqli eyni ədədə böldükdə bərabərlik pozulmur.'
+                explanation: I18n.t('step208', { p1: (MathCore.cleanPrecision(a)), varName }),
+                rule: I18n.t('step209')
             });
             return { empty: false, expression: raw, finalResult: `${varName} = ${MathCore.cleanPrecision(root)}`, steps };
         }
@@ -1865,58 +1759,52 @@
             const c = coeffs[0] || 0;
             const disc = b * b - 4 * a * c;
             steps.push({
-                title: isEn ? '2. Identify the coefficients' : '2. Əmsalları müəyyən edin',
+                title: I18n.t('step210'),
                 formula: `a = ${MathCore.cleanPrecision(a)}, b = ${MathCore.cleanPrecision(b)}, c = ${MathCore.cleanPrecision(c)}`,
-                explanation: isEn
-                    ? `Compare with the standard form a${varName}² + b${varName} + c = 0.`
-                    : `a${varName}² + b${varName} + c = 0 standart forması ilə müqayisə edirik.`,
-                rule: isEn ? 'Rule: every quadratic can be written as a·x² + b·x + c = 0.' : 'Qayda: hər kvadrat tənlik a·x² + b·x + c = 0 şəklində yazıla bilər.'
+                explanation: I18n.t('step211', { varName, varName }),
+                rule: I18n.t('step212')
             });
             steps.push({
-                title: isEn ? '3. Compute the discriminant' : '3. Diskriminantı hesablayın',
+                title: I18n.t('step213'),
                 formula: `D = b² − 4ac = (${MathCore.cleanPrecision(b)})² − 4·${MathCore.cleanPrecision(a)}·${MathCore.cleanPrecision(c)} = ${MathCore.cleanPrecision(disc)}`,
-                explanation: isEn
-                    ? 'The sign of D decides how many real roots the equation has.'
-                    : 'D-nin işarəsi tənliyin neçə həqiqi kökü olduğunu müəyyən edir.',
-                rule: isEn ? 'Rule: D > 0 gives two roots, D = 0 gives one, D < 0 gives no real roots.' : 'Qayda: D > 0 iki kök, D = 0 bir kök, D < 0 həqiqi kök yoxdur.'
+                explanation: I18n.t('step214'),
+                rule: I18n.t('step215')
             });
 
             if (disc < 0) {
                 steps.push({
-                    title: isEn ? '4. No real roots' : '4. Həqiqi kök yoxdur',
+                    title: I18n.t('step216'),
                     formula: `D = ${MathCore.cleanPrecision(disc)} < 0`,
-                    explanation: isEn ? 'The parabola does not cross the x-axis.' : 'Parabola x oxunu kəsmir.',
-                    rule: isEn ? 'Rule: a negative discriminant means the roots are complex.' : 'Qayda: mənfi diskriminant köklərin kompleks olduğunu bildirir.'
+                    explanation: I18n.t('step217'),
+                    rule: I18n.t('step218')
                 });
-                return { empty: false, expression: raw, finalResult: isEn ? 'No real roots' : 'Həqiqi kök yoxdur', steps };
+                return { empty: false, expression: raw, finalResult: I18n.t('step219'), steps };
             }
 
             const sqrtD = Math.sqrt(disc);
             const r1 = (-b + sqrtD) / (2 * a);
             const r2 = (-b - sqrtD) / (2 * a);
             steps.push({
-                title: isEn ? '4. Apply the quadratic formula' : '4. Kvadrat köklər düsturunu tətbiq edin',
+                title: I18n.t('step220'),
                 formula: `${varName}₁,₂ = (−b ± √D) / 2a = (${MathCore.cleanPrecision(-b)} ± ${MathCore.cleanPrecision(sqrtD)}) / ${MathCore.cleanPrecision(2 * a)}`,
-                explanation: isEn
-                    ? `Substitute a, b and D into x = (−b ± √D) / 2a.`
-                    : `a, b və D-ni x = (−b ± √D) / 2a düsturunda yerinə qoyuruq.`,
-                rule: isEn ? 'Rule: the quadratic formula always produces both roots.' : 'Qayda: kvadrat köklər düsturu hər iki kökü verir.'
+                explanation: I18n.t('step221'),
+                rule: I18n.t('step222')
             });
             steps.push({
-                title: isEn ? '5. Write both roots' : '5. Hər iki kökü yazın',
+                title: I18n.t('step223'),
                 formula: `${varName}₁ = ${MathCore.cleanPrecision(r1)}, ${varName}₂ = ${MathCore.cleanPrecision(r2)}`,
-                explanation: isEn ? 'One root uses +√D, the other uses −√D.' : 'Bir kök +√D, digəri −√D ilə hesablanır.',
-                rule: isEn ? 'Rule: a quadratic has at most two real roots.' : 'Qayda: kvadrat tənliyin ən çoxu iki həqiqi kökü olur.'
+                explanation: I18n.t('step224'),
+                rule: I18n.t('step225')
             });
 
             try {
                 const factored = MathCore.factorPolynomial(normalized, { lang });
                 if (factored && factored.ok && factored.factored) {
                     steps.push({
-                        title: isEn ? '6. Factored form' : '6. Vuruqlara ayrılmış forma',
+                        title: I18n.t('step226'),
                         formula: `${formatHumanMath(factored.factored)} = 0`,
-                        explanation: isEn ? 'Each factor set to zero gives one of the roots.' : 'Hər vuruğu sıfıra bərabər tutsaq, köklərdən birini alırıq.',
-                        rule: isEn ? 'Rule: if a·b = 0 then a = 0 or b = 0.' : 'Qayda: a·b = 0 olarsa, a = 0 və ya b = 0 olur.'
+                        explanation: I18n.t('step227'),
+                        rule: I18n.t('step228')
                     });
                 }
             } catch (e) {}
@@ -1933,10 +1821,10 @@
             const factored = MathCore.factorPolynomial(normalized, { lang });
             if (factored && factored.ok && factored.factored) {
                 steps.push({
-                    title: isEn ? '2. Factor the polynomial' : '2. Çoxhədini vuruqlara ayırın',
+                    title: I18n.t('step229'),
                     formula: `${formatHumanMath(normalized)} = ${formatHumanMath(factored.factored)}`,
-                    explanation: isEn ? 'Set every factor to zero to read the roots.' : 'Kökləri oxumaq üçün hər vuruğu sıfıra bərabər tuturuq.',
-                    rule: isEn ? 'Rule: a product is zero only when one of its factors is zero.' : 'Qayda: hasil yalnız vuruqlardan biri sıfır olduqda sıfırdır.'
+                    explanation: I18n.t('step230'),
+                    rule: I18n.t('step231')
                 });
             }
         } catch (e) {}
@@ -1944,7 +1832,7 @@
         return {
             empty: false,
             expression: raw,
-            finalResult: isEn ? 'See factored form' : 'Vuruqlara ayrılmış formaya baxın',
+            finalResult: I18n.t('step232'),
             steps
         };
     }
@@ -1960,12 +1848,10 @@
         if (Array.isArray(sym.appliedRules) && sym.appliedRules.length > 0) {
             sym.appliedRules.forEach((ruleItem) => {
                 steps.push({
-                    title: isEn ? `${stepNum++}. Apply trigonometric identity` : `${stepNum++}. Triqonometrik eyniliyi tətbiq edin`,
+                    title: I18n.t('step233', { p1: (stepNum++) }),
                     formula: ruleItem.formula,
-                    explanation: isEn
-                        ? `Simplify using the standard trigonometric identity for ${ruleItem.arg}.`
-                        : `${ruleItem.arg} dəyişəni üçün əsas triqonometrik eyniliyi tətbiq edirik.`,
-                    rule: isEn ? ruleItem.ruleEn : ruleItem.ruleAz
+                    explanation: I18n.t('step234', { p1: (ruleItem.arg) }),
+                    rule: I18n.t(ruleItem.ruleKey, ruleItem.ruleParams)
                 });
             });
         }
@@ -1973,20 +1859,16 @@
         if (sym.isConstant) {
             if (steps.length === 0 || sym.probedConstant) {
                 steps.push({
-                    title: isEn ? `${stepNum++}. Evaluate constant identity` : `${stepNum++}. Eynilik sabitinin təyini`,
+                    title: I18n.t('step235', { p1: (stepNum++) }),
                     formula: `${formatHumanMath(raw)} = ${sym.finalResult}`,
-                    explanation: isEn
-                        ? 'The expression evaluates identically to the same constant across multiple distinct variable values.'
-                        : 'İfadə dəyişənlərin müxtəlif sınaq nöqtələrində eyni sabit ədədə bərabər çıxır.',
-                    rule: isEn
-                        ? 'Rule: an identity holds identically for every valid value of its variables.'
-                        : 'Qayda: eynilik dəyişənlərin bütün mümkün qiymətlərində eyni sabit nəticəni verir.'
+                    explanation: I18n.t('step236'),
+                    rule: I18n.t('step237')
                 });
             }
             steps.push({
-                title: isEn ? `${stepNum++}. Final Result` : `${stepNum++}. Yekun nəticə`,
+                title: I18n.t('step18', { p1: (stepNum++) }),
                 formula: `= ${sym.finalResult}`,
-                explanation: isEn ? 'Identity simplified to a constant.' : 'Eynilik sabit ədədə sadələşdirildi.'
+                explanation: I18n.t('step238')
             });
             return {
                 empty: false,
@@ -2013,20 +1895,16 @@
             }
         } else if (steps.length > 0) {
             steps.push({
-                title: isEn ? `${stepNum++}. Simplified form` : `${stepNum++}. Sadələşdirilmiş ifadə`,
+                title: I18n.t('step239', { p1: (stepNum++) }),
                 formula: `${formatHumanMath(raw)} = ${sym.finalResult}`,
-                explanation: isEn ? 'Expression simplified using symbolic identities.' : 'İfadə simvolik eyniliklərlə sadələşdirildi.'
+                explanation: I18n.t('step240')
             });
         } else {
             steps.push({
-                title: isEn ? `${stepNum++}. Symbolic expression` : `${stepNum++}. Simvolik ifadə`,
+                title: I18n.t('step241', { p1: (stepNum++) }),
                 formula: sym.finalResult,
-                explanation: isEn
-                    ? `Contains free variable(s): ${sym.variables.join(', ')}.`
-                    : `Dəyişən(lər) daxildir: ${sym.variables.join(', ')}.`,
-                rule: isEn
-                    ? 'Rule: unlike terms with different variables cannot be combined further.'
-                    : 'Qayda: müxtəlif dəyişənli və ya oxşar olmayan hədlər daha artıq islah olunmur.'
+                explanation: I18n.t('step242', { p1: (sym.variables.join(', ')) }),
+                rule: I18n.t('step243')
             });
         }
 
@@ -2063,14 +1941,10 @@
             const factored = MathCore.factorPolynomial(expr, { lang });
             if (factored && factored.ok && factored.factored) {
                 steps.push({
-                    title: isEn ? '1. Factor the polynomial' : '1. Çoxhədini vuruqlara ayırın',
+                    title: I18n.t('step244'),
                     formula: `${formatHumanMath(expr)} = ${formatHumanMath(factored.factored)}`,
-                    explanation: isEn
-                        ? `Method used: ${factored.method || 'common factor'}.`
-                        : `İstifadə olunan üsul: ${factored.method || 'ortaq vuruq'}.`,
-                    rule: isEn
-                        ? 'Rule: common factors, difference of squares and the quadratic trinomial cover most school polynomials.'
-                        : 'Qayda: ortaq vuruq, kvadratlar fərqi və kvadrat üçhədli məktəb çoxhədlilərinin əksəriyyətini əhatə edir.'
+                    explanation: I18n.t('step245', { p1: (factored.method || 'common factor') }),
+                    rule: I18n.t('step246')
                 });
             }
         } catch (e) {}
@@ -2079,14 +1953,10 @@
             const deriv = MathCore.derivative(expr, varName);
             if (deriv) {
                 steps.push({
-                    title: isEn ? '2. Derivative' : '2. Törəmə',
+                    title: I18n.t('step247'),
                     formula: `d/d${varName} (${formatHumanMath(expr)}) = ${formatHumanMath(String(deriv))}`,
-                    explanation: isEn
-                        ? 'Apply the power rule term by term.'
-                        : 'Qüvvət qaydasını hər həd üzrə tətbiq edirik.',
-                    rule: isEn
-                        ? 'Rule: d/dx (xⁿ) = n·xⁿ⁻¹ and the derivative of a constant is zero.'
-                        : 'Qayda: d/dx (xⁿ) = n·xⁿ⁻¹, sabitin törəməsi isə sıfırdır.'
+                    explanation: I18n.t('step248'),
+                    rule: I18n.t('step249')
                 });
             }
         } catch (e) {}
@@ -2115,14 +1985,10 @@
                     return term.coeff < 0 ? ` − ${coeffStr}${body}` : ` + ${coeffStr}${body}`;
                 }).join('');
                 steps.push({
-                    title: isEn ? '3. Indefinite integral' : '3. Qeyri-müəyyən inteqral',
+                    title: I18n.t('step250'),
                     formula: `∫ ${formatHumanMath(expr)} d${varName} = ${formatHumanMath(integralStr)} + C`,
-                    explanation: isEn
-                        ? 'Raise each power by one and divide by the new power.'
-                        : 'Hər qüvvəti bir vahid artırıb yeni qüvvətə bölürük.',
-                    rule: isEn
-                        ? 'Rule: ∫ xⁿ dx = xⁿ⁺¹ / (n + 1) + C for n ≠ −1.'
-                        : 'Qayda: n ≠ −1 olduqda ∫ xⁿ dx = xⁿ⁺¹ / (n + 1) + C.'
+                    explanation: I18n.t('step251'),
+                    rule: I18n.t('step252')
                 });
             }
         } catch (e) {}

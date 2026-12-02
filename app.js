@@ -1,10 +1,10 @@
 /* ============================================================
-   ELMI KALKULYATOR — APP.JS (Mobile v1.8.6 — Capacitor Android Edition)
+   ELMI KALKULYATOR — APP.JS (Mobile v1.8.7 — Capacitor Android Edition)
    Bütün riyazi hesablamalar lokal olaraq MathCore mühərriki ilə icra olunur.
    Heç bir eval() və ya new Function() istifadə olunmur.
    ============================================================ */
 
-const APP_MOBILE_VERSION = '1.8.6';
+const APP_MOBILE_VERSION = '1.8.7';
 const GITHUB_RELEASES_API = 'https://api.github.com/repos/SabirliUgur/Math-Engine-AZ-Mobile/releases/latest';
 const GITHUB_RELEASES_URL = 'https://github.com/SabirliUgur/Math-Engine-AZ-Mobile/releases';
 const TRUSTED_OTA_APK_PREFIX = 'https://github.com/SabirliUgur/Math-Engine-AZ-Mobile/releases/download/';
@@ -1196,8 +1196,8 @@ function renderSolutionSteps(data) {
         ? I18n.getLanguage()
         : ((typeof localStorage !== 'undefined' && localStorage.getItem('math_engine_az_lang')) || 'az');
     const isEn = lang === 'en';
-    const errorBadgeText = isEn ? 'Error' : 'Xəta';
-    const stepWord = isEn ? 'Step' : 'Addım';
+    const errorBadgeText = I18n.t('errorBadge');
+    const stepWord = I18n.t('stepWord');
 
     if (data.error) {
         html += `
@@ -1221,7 +1221,7 @@ function renderSolutionSteps(data) {
             const subStepsHtml = hasSubsteps ? `
                 <div class="step-substeps-wrap">
                     <button class="substeps-toggle-btn" type="button">
-                        <span class="substeps-toggle-label">${isEn ? 'Show detailed steps' : 'Ətraflı addımları göstər'}</span>
+                        <span class="substeps-toggle-label">${I18n.t('substepsShow')}</span>
                         <svg class="app-svg-icon substeps-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"></polyline></svg>
                     </button>
                     <div class="substeps-body hidden">
@@ -1577,7 +1577,7 @@ window.shareSolutionImage = async function() {
 
         ctx.fillStyle = accentCol;
         ctx.font = 'bold 11px Inter, sans-serif';
-        ctx.fillText(`${isEn ? 'STEP' : 'ADDIM'} ${idx + 1} · ${String(step.title || '').slice(0, 36)}`, 28, y + 20);
+        ctx.fillText(`${I18n.t('stepWord').toUpperCase()} ${idx + 1} · ${String(step.title || '').slice(0, 36)}`, 28, y + 20);
 
         ctx.fillStyle = textCol;
         ctx.font = '600 13px JetBrains Mono, monospace';
@@ -1606,13 +1606,14 @@ window.toggleStepSubsteps = function(btn) {
     if (!btn) return;
     const body = btn.nextElementSibling;
     if (!body) return;
-    const isEn = (window.I18n && typeof I18n.getLanguage === 'function') ? I18n.getLanguage() === 'en' : false;
     body.classList.toggle('hidden');
     btn.classList.toggle('is-expanded');
     const isExp = btn.classList.contains('is-expanded');
     const label = btn.querySelector('.substeps-toggle-label');
     if (label) {
-        label.textContent = isExp ? (isEn ? 'Hide detailed steps' : 'Ətraflı addımları gizlət') : (isEn ? 'Show detailed steps' : 'Ətraflı addımları göstər');
+        label.textContent = window.I18n
+            ? I18n.t(isExp ? 'substepsHide' : 'substepsShow')
+            : (isExp ? 'Hide detailed steps' : 'Show detailed steps');
     }
 };
 
@@ -1714,7 +1715,7 @@ window.checkAndroidReleaseUpdate = async function() {
 
         if (res.status === 404) {
             statusEl.classList.add('is-success');
-            statusEl.textContent = tr('updateNoRelease', isEn ? 'No GitHub .apk releases published yet — running Mobile v1.8.6' : 'Hələ GitHub .apk buraxılışı dərc olunmayıb — Mobile v1.8.6 aktivdir.');
+            statusEl.textContent = tr('updateNoRelease', isEn ? 'No GitHub .apk releases published yet — running Mobile v1.8.7' : 'Hələ GitHub .apk buraxılışı dərc olunmayıb — Mobile v1.8.7 aktivdir.');
             return;
         }
         if (!res.ok) {
@@ -1761,7 +1762,7 @@ window.checkAndroidReleaseUpdate = async function() {
             }
         } else {
             statusEl.classList.add('is-success');
-            statusEl.textContent = tr('updateLatest', isEn ? 'You are using the latest version (Mobile v1.8.6).' : 'Ən son versiyadan istifadə edirsiniz (Mobile v1.8.6).');
+            statusEl.textContent = tr('updateLatest', isEn ? 'You are using the latest version (Mobile v1.8.7).' : 'Ən son versiyadan istifadə edirsiniz (Mobile v1.8.7).');
         }
     } catch (err) {
         statusEl.classList.add('is-error');
@@ -1877,9 +1878,7 @@ window.startInAppApkUpdate = async function(downloadUrl, tagName = '', expectedS
         } catch (err) {
             if (cancelled) return;
             if (statusTextEl) {
-                statusTextEl.textContent = isEn
-                    ? `Update failed: ${err.message || 'Unknown error'}`
-                    : `Yeniləmə xətası: ${err.message || 'Naməlum xəta'}`;
+                statusTextEl.textContent = I18n.t('errUpdateFailed', { msg: err.message || I18n.t('errUnknownError') });
             }
             return;
         }
@@ -1965,9 +1964,7 @@ window.startInAppApkUpdate = async function(downloadUrl, tagName = '', expectedS
     } catch (err) {
         if (cancelled || (err && err.name === 'AbortError')) return;
         if (statusTextEl) {
-            statusTextEl.textContent = isEn
-                ? `Download failed: ${err.message || 'Unknown error'}`
-                : `Yükləmə xətası: ${err.message || 'Naməlum xəta'}`;
+            statusTextEl.textContent = I18n.t('errDownloadFailed', { msg: err.message || I18n.t('errUnknownError') });
         }
     }
 };
@@ -3808,7 +3805,7 @@ function evaluateCalc() {
                 ? StepSolver.solve(calcState.expression, calcState.angleMode)
                 : null;
             if (!solved || solved.error) {
-                throw new Error((solved && solved.error) || (isEn ? 'Could not solve' : 'Həll edilə bilmədi'));
+                throw new Error((solved && solved.error) || I18n.t('errCouldNotSolve'));
             }
             const summary = solved.finalResult || calcState.expression;
             addToHistory(window.I18n ? I18n.t('tabCalculator', 'Kalkulyator') : 'Kalkulyator', calcState.expression, summary);
@@ -3823,7 +3820,7 @@ function evaluateCalc() {
 
         const result = evalMathExpr(calcState.expression);
         if (result === null || result === undefined || isNaN(result)) {
-            throw new Error(window.I18n ? I18n.t('errInvalidSyntax', isEn ? 'Evaluation failed' : 'Hesablana bilmədi') : (isEn ? 'Evaluation failed' : 'Hesablana bilmədi'));
+            throw new Error(window.I18n ? I18n.t('errInvalidSyntax') : (isEn ? 'Evaluation failed' : 'Hesablana bilmədi'));
         }
         const display = formatNumber(result);
         addToHistory(window.I18n ? I18n.t('tabCalculator', 'Kalkulyator') : 'Kalkulyator', calcState.expression, display);
@@ -3837,7 +3834,7 @@ function evaluateCalc() {
         updateCalcDisplay(false);
         updateSolverOrGraph(calcState.expression);
     } catch (err) {
-        const errMsg = (err && err.message) || (window.I18n ? I18n.t('errorGeneric', isEn ? 'Error' : 'Xəta') : (isEn ? 'Error' : 'Xəta'));
+        const errMsg = (err && err.message) || (window.I18n ? I18n.t('errorGeneric') : (isEn ? 'Error' : 'Xəta'));
         calcState.result = '';
         calcState.justCalculated = false;
         calcState.stepsRevealed = false;
@@ -3859,7 +3856,7 @@ function evalMathExpr(expr) {
         });
     }
     const isEn = (window.I18n && typeof I18n.getLanguage === 'function') ? I18n.getLanguage() === 'en' : false;
-    throw new Error(isEn ? 'MathCore engine not found' : 'MathCore mühərriki tapılmadı');
+    throw new Error(I18n.t('errMathCoreMissing'));
 }
 
 function formatNumber(n) {
@@ -4145,7 +4142,7 @@ function calculateGeometry() {
                 : parseFloat(rawVal);
         } catch (e) {
             valid = false;
-            errorMsg = (isEn ? 'Error' : 'Xəta') + ' (' + lbl + '): ' + (e.message || (isEn ? 'Please enter a valid mathematical expression' : 'Düzgün riyazi ifadə daxil edin'));
+            errorMsg = I18n.t('errorGeneric') + ' (' + lbl + '): ' + (e.message || I18n.t('errInvalidExpression'));
             return;
         }
         if (inp.isPolygonN) {
@@ -4222,7 +4219,7 @@ function calculateGeometry() {
             } else if (currentMode === 'right_hyp') {
                 const a = vals.a, c = vals.c;
                 if (a >= c) {
-                    showGeoResult('<span class="error">' + (isEn ? 'Error: Hypotenuse must be greater than leg (c > a)' : 'Xəta: Hipotenuz katetdən böyük olmalıdır (c > a)') + '</span>');
+                    showGeoResult('<span class="error">' + I18n.t('errHypotenuse') + '</span>');
                     return;
                 }
                 const b = clean(Math.sqrt(c * c - a * a));
@@ -4757,7 +4754,7 @@ function calcDerivative() {
         } else if (typeof math !== 'undefined' && math.derivative) {
             simplified = math.derivative(expr, 'x').toString();
         } else {
-            throw new Error(isEn ? 'Derivative engine not found' : 'Törəmə mühərriki tapılmadı');
+            throw new Error(I18n.t('errDerivativeEngine'));
         }
 
         out.innerHTML = `<div><span class="label">f(x) = </span>${escHtml(expr)}</div>
@@ -4765,7 +4762,7 @@ function calcDerivative() {
                          <span class="formula">d/dx [${expr}] = ${escHtml(simplified)}</span>`;
         addToHistory(isEn ? 'Calculus' : 'Analiz', `d/dx [${expr}]`, simplified);
     } catch (err) {
-        out.innerHTML = `<span class="error">${isEn ? 'Error' : 'Xəta'}: ${escHtml(err.message)}</span>`;
+        out.innerHTML = `<span class="error">${I18n.t('errorGeneric')}: ${escHtml(err.message)}</span>`;
     }
 }
 
@@ -4785,7 +4782,7 @@ function calcIntegral() {
         if (window.MathCore && typeof MathCore.definiteIntegral === 'function') {
             result = MathCore.definiteIntegral(expr, a, b, 1000);
         } else {
-            throw new Error(isEn ? 'Integral engine not found' : 'İnteqral mühərriki tapılmadı');
+            throw new Error(I18n.t('errIntegralEngine'));
         }
 
         out.innerHTML = `<div><span class="label">∫ f(x) dx = </span><span class="value">${formatNumber(result)}</span></div>
@@ -4793,7 +4790,7 @@ function calcIntegral() {
                          <div style="color:var(--text-muted);font-size:.82rem;margin-top:.4rem">${isEn ? "Via Simpson's rule (n=1000)" : 'Simpson qaydası ilə (n=1000)'}</div>`;
         addToHistory(isEn ? 'Calculus' : 'Analiz', `∫[${a},${b}] ${expr} dx`, formatNumber(result));
     } catch (err) {
-        out.innerHTML = `<span class="error">${isEn ? 'Error' : 'Xəta'}: ${escHtml(err.message)}</span>`;
+        out.innerHTML = `<span class="error">${I18n.t('errorGeneric')}: ${escHtml(err.message)}</span>`;
     }
 }
 
@@ -4837,7 +4834,7 @@ function calcLimit() {
 
     try {
         if (!window.MathCore || typeof MathCore.computeLimit !== 'function') {
-            throw new Error(isEn ? 'Limit engine not found' : 'Limit mühərriki tapılmadı');
+            throw new Error(I18n.t('errLimitEngine'));
         }
         const res = MathCore.computeLimit(expr, targetStr);
         const targetDisp = res.isInfinity ? (res.target > 0 ? '+∞' : '−∞') : formatNumber(res.target);
@@ -4896,7 +4893,7 @@ function calcLimit() {
             }
         });
     } catch (err) {
-        if (out) out.innerHTML = `<span class="error">${isEn ? 'Error' : 'Xəta'}: ${escHtml(err.message)}</span>`;
+        if (out) out.innerHTML = `<span class="error">${I18n.t('errorGeneric')}: ${escHtml(err.message)}</span>`;
     }
 }
 
@@ -5361,7 +5358,7 @@ function readNumericExprPair(ids, lang) {
             }
             out[item.key] = val;
         } catch (e) {
-            return { error: `${isEn ? 'Error' : 'Xəta'} (${item.label}): ${e.message || (isEn ? 'Invalid expression' : 'Yanlış ifadə')}` };
+            return { error: `${I18n.t('errorGeneric')} (${item.label}): ${e.message || I18n.t('errInvalidExpression')}` };
         }
     }
     return { vals: out };

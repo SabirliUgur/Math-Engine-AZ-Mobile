@@ -65,8 +65,36 @@
         return currentLang || 'az';
     }
 
+    const ERROR_KEYS = {
+        DIV_ZERO: 'errDivZero',
+        UNBALANCED_PARENS: 'errUnbalancedParens',
+        INVALID_SYNTAX: 'errInvalidSyntax',
+        SQRT_NEGATIVE: 'errSqrtNegative',
+        LOG_NON_POSITIVE: 'errLogNonPositive',
+        ASIN_DOMAIN: 'errAsinDomain',
+        ACOS_DOMAIN: 'errAcosDomain',
+        TAN_ASYMPTOTE: 'errTanAsymptote',
+        COT_ASYMPTOTE: 'errCotAsymptote',
+        FACTORIAL_INVALID: 'errFactorialInvalid',
+        UNKNOWN_IDENTIFIER: 'errUnknownIdentifier',
+        MISSING_OPERAND: 'errMissingOperand',
+        EMPTY_EXPRESSION: 'errEmptyExpression'
+    };
+
+    function getI18n() {
+        if (typeof window !== 'undefined' && window.I18n) return window.I18n;
+        if (typeof globalThis !== 'undefined' && globalThis.I18n) return globalThis.I18n;
+        return null;
+    }
+
     const ERRORS = new Proxy({}, {
         get: function (target, prop) {
+            const key = ERROR_KEYS[prop];
+            const i18n = getI18n();
+            if (key && i18n && typeof i18n.t === 'function') {
+                const translated = i18n.t(key);
+                if (translated && translated !== key) return translated;
+            }
             const lang = getActiveLang();
             const dict = ERRORS_MAP[lang] || ERRORS_MAP.az;
             return dict[prop] || ERRORS_MAP.az[prop] || prop;
@@ -4259,8 +4287,8 @@
                                 type: 'tan_cot',
                                 arg: uDisp,
                                 formula: `tan(${uDisp}) · cot(${uDisp}) = 1`,
-                                ruleAz: `Triqonometrik eynilik: tan(${uDisp}) · cot(${uDisp}) = 1`,
-                                ruleEn: `Trigonometric identity: tan(${uDisp}) · cot(${uDisp}) = 1`
+                                ruleKey: 'stepRuleTanCot',
+                                ruleParams: { arg: uDisp }
                             });
                             factors.splice(j, 1);
                             factors.splice(i, 1, { type: 'num', value: 1 });
@@ -4327,8 +4355,8 @@
                                 type: 'pythagorean_sum',
                                 arg: uDisp,
                                 formula: `sin²(${uDisp}) + cos²(${uDisp}) = 1`,
-                                ruleAz: `Əsas triqonometrik eynilik: sin²(${uDisp}) + cos²(${uDisp}) = 1`,
-                                ruleEn: `Fundamental trigonometric identity: sin²(${uDisp}) + cos²(${uDisp}) = 1`
+                                ruleKey: 'stepRuleSinCos',
+                                ruleParams: { arg: uDisp }
                             });
                             terms.splice(j, 1);
                             terms.splice(i, 1, { sign: ti.sign, node: { type: 'num', value: 1 } });
@@ -4349,8 +4377,8 @@
                                 type: oneSide.sq.fn === 'sin' ? 'one_minus_sin2' : 'one_minus_cos2',
                                 arg: uDisp,
                                 formula: `1 − ${oneSide.sq.fn}²(${uDisp}) = ${targetFn}²(${uDisp})`,
-                                ruleAz: `Əsas triqonometrik eynilik: 1 − ${oneSide.sq.fn}²(${uDisp}) = ${targetFn}²(${uDisp})`,
-                                ruleEn: `Fundamental trigonometric identity: 1 − ${oneSide.sq.fn}²(${uDisp}) = ${targetFn}²(${uDisp})`
+                                ruleKey: 'stepRuleOneMinus',
+                                ruleParams: { fn: oneSide.sq.fn, arg: uDisp, target: targetFn }
                             });
                             const replacement = {
                                 sign: 1,
