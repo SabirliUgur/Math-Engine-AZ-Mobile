@@ -38,7 +38,7 @@ jobs:
       - name: Set up Android SDK
         uses: android-actions/setup-android@v3
         with:
-          packages: 'platform-tools platforms;android-34 build-tools;34.0.0'
+          packages: 'platform-tools platforms;android-35 build-tools;35.0.0'
 
       - name: Install dependencies
         run: npm ci
@@ -71,32 +71,32 @@ jobs:
             echo "SIGNING_CONFIGURED=false" >> "$GITHUB_ENV"
           fi
 
-      - name: Build Release APK & Play Store AAB
+      - name: Build GitHub OTA APK & Play Store AAB
         working-directory: android
         run: |
           chmod +x gradlew
-          ./gradlew assembleRelease bundleRelease --no-daemon
+          ./gradlew assembleGithubRelease bundlePlayRelease --no-daemon
 
       - name: Prepare release binaries
         run: |
           mkdir -p release-artifacts
-          APK_RELEASE="android/app/build/outputs/apk/release/app-release.apk"
-          APK_UNSIGNED="android/app/build/outputs/apk/release/app-release-unsigned.apk"
-          AAB_RELEASE="android/app/build/outputs/bundle/release/app-release.aab"
+          APK_GITHUB="android/app/build/outputs/apk/github/release/app-github-release.apk"
+          APK_GITHUB_UNSIGNED="android/app/build/outputs/apk/github/release/app-github-release-unsigned.apk"
+          AAB_PLAY="android/app/build/outputs/bundle/playRelease/app-play-release.aab"
 
-          if [ -f "$APK_RELEASE" ]; then
-            cp "$APK_RELEASE" release-artifacts/app-release.apk
-          elif [ -f "$APK_UNSIGNED" ]; then
-            cp "$APK_UNSIGNED" release-artifacts/app-release.apk
+          if [ -f "$APK_GITHUB" ]; then
+            cp "$APK_GITHUB" release-artifacts/app-github-release.apk
+          elif [ -f "$APK_GITHUB_UNSIGNED" ]; then
+            cp "$APK_GITHUB_UNSIGNED" release-artifacts/app-github-release.apk
           else
-            echo "Error: No release APK produced"
+            echo "Error: No github flavor release APK produced"
             exit 1
           fi
 
-          if [ -f "$AAB_RELEASE" ]; then
-            cp "$AAB_RELEASE" release-artifacts/app-release.aab
+          if [ -f "$AAB_PLAY" ]; then
+            cp "$AAB_PLAY" release-artifacts/app-play-release.aab
           else
-            echo "Error: No release AAB produced"
+            echo "Error: No play flavor release AAB produced"
             exit 1
           fi
 
@@ -113,5 +113,5 @@ jobs:
           name: Math EA Mobile ${{ github.event.inputs.tag || github.ref_name }}
           generate_release_notes: true
           files: |
-            release-artifacts/app-release.apk
-            release-artifacts/app-release.aab
+            release-artifacts/app-github-release.apk
+            release-artifacts/app-play-release.aab

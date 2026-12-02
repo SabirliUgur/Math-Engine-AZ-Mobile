@@ -256,30 +256,30 @@ it('Smooth page transitions and mobile safe-area rules exist in CSS & HTML', () 
 // -------------------------------------------------------------
 console.log('\n[5] Capacitor Config & Mobile v1.0.0 Metadata');
 
-it('package.json & capacitor.config.json match Mobile v1.8.2 Android specs', () => {
+it('package.json & capacitor.config.json match Mobile v1.8.3 Android specs', () => {
     const pkg = JSON.parse(fs.readFileSync(path.join(ROOT, 'package.json'), 'utf8'));
     const cap = JSON.parse(fs.readFileSync(path.join(ROOT, 'capacitor.config.json'), 'utf8'));
-    assert.strictEqual(pkg.version, '1.8.2');
+    assert.strictEqual(pkg.version, '1.8.3');
     assert.strictEqual(cap.appId, 'com.sabirliugur.mathengineaz');
     assert.strictEqual(cap.appName, 'Math EA');
     assert.strictEqual(cap.webDir, 'www');
     assert.ok(fs.existsSync(path.join(ROOT, 'scripts/build-www.js')), 'scripts/build-www.js must exist');
 });
 
-it('Version metadata across index.html, i18n.js, README.md, CHANGELOG.md reflects Mobile v1.8.2 & Update Checker targets Math-Engine-AZ-Mobile', () => {
+it('Version metadata across index.html, i18n.js, README.md, CHANGELOG.md reflects Mobile v1.8.3 & Update Checker targets Math-Engine-AZ-Mobile', () => {
     const readme = fs.readFileSync(path.join(ROOT, 'README.md'), 'utf8');
     const changelog = fs.readFileSync(path.join(ROOT, 'CHANGELOG.md'), 'utf8');
     const pkg = JSON.parse(fs.readFileSync(path.join(ROOT, 'package.json'), 'utf8'));
-    assert.ok(html.includes('Mobile v1.8.2'), 'index.html should show Mobile v1.7.1');
+    assert.ok(html.includes('Mobile v1.8.3'), 'index.html should show Mobile v1.7.1');
     assert.ok(html.includes('id="checkUpdateBtn"') && appJs.includes('checkAndroidReleaseUpdate'), 'GitHub Release checker must be present');
-    assert.ok(appJs.includes("const APP_MOBILE_VERSION = '1.8.2'"), 'APP_MOBILE_VERSION must be 1.8.2');
+    assert.ok(appJs.includes("const APP_MOBILE_VERSION = '1.8.3'"), 'APP_MOBILE_VERSION must be 1.8.3');
     assert.ok(appJs.includes('https://api.github.com/repos/SabirliUgur/Math-Engine-AZ-Mobile/releases/latest'), 'Update API must point to Math-Engine-AZ-Mobile');
     assert.ok(appJs.includes('https://github.com/SabirliUgur/Math-Engine-AZ-Mobile/releases'), 'Releases URL must point to Math-Engine-AZ-Mobile');
     assert.ok(!appJs.includes('repos/SabirliUgur/Math-Engine-AZ/releases'), 'Old web repo release endpoint must not be referenced');
     assert.strictEqual(pkg.repository.url, 'git+https://github.com/SabirliUgur/Math-Engine-AZ-Mobile.git');
     assert.ok(!html.includes('class="settings-info-title"') && !html.includes('class="settings-info-desc"'), 'Duplicate inner Sistem Məlumatı heading/subtitle must be removed');
-    assert.ok(I18n.TRANSLATIONS.az.appVersionVal.includes('Mobile v1.8.2'));
-    assert.ok(I18n.TRANSLATIONS.en.appVersionVal.includes('Mobile v1.8.2'));
+    assert.ok(I18n.TRANSLATIONS.az.appVersionVal.includes('Mobile v1.8.3'));
+    assert.ok(I18n.TRANSLATIONS.en.appVersionVal.includes('Mobile v1.8.3'));
     assert.ok(readme.includes('Mobile v1.7.1') && readme.includes('SabirliUgur/Math-Engine-AZ-Mobile'));
     assert.ok(changelog.includes('Mobile v1.7.1'));
 });
@@ -289,8 +289,8 @@ it('Capacitor android/ project is initialized with com.sabirliugur.mathengineaz 
     const strings = fs.readFileSync(path.join(ROOT, 'android/app/src/main/res/values/strings.xml'), 'utf8');
     const manifest = fs.readFileSync(path.join(ROOT, 'android/app/src/main/AndroidManifest.xml'), 'utf8');
     assert.ok(gradle.includes('applicationId "com.sabirliugur.mathengineaz"'));
-    assert.ok(gradle.includes('versionCode 20'));
-    assert.ok(gradle.includes('versionName "1.8.2"'));
+    assert.ok(gradle.includes('versionCode 21'));
+    assert.ok(gradle.includes('versionName "1.8.3"'));
     assert.ok(strings.includes('<string name="app_name">Math EA</string>'));
     assert.ok(manifest.includes('android:windowSoftInputMode="adjustResize"'));
     assert.ok(fs.existsSync(path.join(ROOT, 'android/app/src/main/assets/public/index.html')), 'Synced public/index.html must exist in Android assets');
@@ -910,7 +910,8 @@ it('In-App OTA APK Downloader & Native Android Installer (ApkInstallerPlugin) ar
     const manifest = fs.readFileSync(path.join(ROOT, 'android/app/src/main/AndroidManifest.xml'), 'utf8');
     const mainAct = fs.readFileSync(path.join(ROOT, 'android/app/src/main/java/com/sabirliugur/mathengineaz/MainActivity.java'), 'utf8');
     const pluginPath = path.join(ROOT, 'android/app/src/main/java/com/sabirliugur/mathengineaz/ApkInstallerPlugin.java');
-    assert.ok(manifest.includes('android.permission.REQUEST_INSTALL_PACKAGES'), 'AndroidManifest.xml must declare REQUEST_INSTALL_PACKAGES');
+    assert.ok(fs.readFileSync(path.join(ROOT, 'android/app/src/github/AndroidManifest.xml'), 'utf8').includes('android.permission.REQUEST_INSTALL_PACKAGES'), 'github flavor AndroidManifest.xml must declare REQUEST_INSTALL_PACKAGES');
+    assert.ok(!manifest.includes('android.permission.REQUEST_INSTALL_PACKAGES'), 'main AndroidManifest.xml must not declare REQUEST_INSTALL_PACKAGES');
     assert.ok(fs.existsSync(pluginPath), 'ApkInstallerPlugin.java must exist');
     assert.ok(mainAct.includes('registerPlugin(ApkInstallerPlugin.class)'), 'MainActivity.java must register ApkInstallerPlugin');
     assert.ok(html.includes('id="otaUpdateModal"') && appJs.includes('startInAppApkUpdate'), 'In-app OTA update modal & streaming downloader must exist');
@@ -946,7 +947,8 @@ it('Native ApkUpdaterPlugin.java, file_paths.xml & zero-browser OTA flow are con
     assert.ok(updaterSrc.includes('downloadAndInstall') && updaterSrc.includes('downloadProgress') && updaterSrc.includes('canRequestPackageInstalls'), 'ApkUpdaterPlugin must implement downloadAndInstall, downloadProgress, and permission check');
     assert.ok(mainAct.includes('registerPlugin(ApkUpdaterPlugin.class)'), 'MainActivity.java must register ApkUpdaterPlugin');
     assert.ok(filePaths.includes('<cache-path name="apk_cache" path="." />'), 'file_paths.xml must declare apk_cache');
-    assert.ok(manifest.includes('android.permission.REQUEST_INSTALL_PACKAGES'), 'AndroidManifest.xml must declare REQUEST_INSTALL_PACKAGES');
+    assert.ok(fs.readFileSync(path.join(ROOT, 'android/app/src/github/AndroidManifest.xml'), 'utf8').includes('android.permission.REQUEST_INSTALL_PACKAGES'), 'github flavor AndroidManifest.xml must declare REQUEST_INSTALL_PACKAGES');
+    assert.ok(!manifest.includes('android.permission.REQUEST_INSTALL_PACKAGES'), 'main AndroidManifest.xml must not declare REQUEST_INSTALL_PACKAGES');
     assert.ok(appJs.includes('apkUpdater.downloadAndInstall'), 'app.js must wire ApkUpdater.downloadAndInstall');
 });
 
@@ -1065,8 +1067,8 @@ it('GitHub Actions Android APK & AAB Release Workflow is configured', () => {
     assert.ok(wf.includes("tags:") && wf.includes("'v*'"), 'Workflow must trigger on v* tags');
     assert.ok(wf.includes("node-version: '20'") && wf.includes("java-version: '17'"), 'Workflow must set up Node 20 and Java 17');
     assert.ok(wf.includes('KEYSTORE_BASE64') && wf.includes('KEYSTORE_PASSWORD') && wf.includes('KEY_ALIAS') && wf.includes('KEY_PASSWORD'), 'Workflow must wire keystore signing secrets');
-    assert.ok(wf.includes('assembleRelease') && wf.includes('bundleRelease'), 'Workflow must build both APK and AAB');
-    assert.ok(wf.includes('softprops/action-gh-release@v2') && wf.includes('app-release.apk') && wf.includes('app-release.aab'), 'Workflow must publish APK and AAB to GitHub Release');
+    assert.ok(wf.includes('assembleGithubRelease') && wf.includes('bundlePlayRelease'), 'Workflow must build github flavor APK and play flavor AAB');
+    assert.ok(wf.includes('softprops/action-gh-release@v2') && wf.includes('app-github-release.apk') && wf.includes('app-play-release.aab'), 'Workflow must publish APK and AAB to GitHub Release');
 });
 
 // -----------------------------------------------------------------------------
@@ -1346,9 +1348,9 @@ it('Formula Hub contains b² superscript and Pythagorean Identity query isolates
     assert.ok(!pythMatches.formulas.some(f => f.id === 'alg_diff_squares'), 'Must not match Difference of Squares');
 });
 
-it('English up-to-date banner is localized as "You are using the latest version (Mobile v1.8.2)."', () => {
-    assert.strictEqual(I18n.TRANSLATIONS.en.updateLatest, 'You are using the latest version (Mobile v1.8.2).');
-    assert.ok(appJs.includes('You are using the latest version (Mobile v1.8.2).'), 'app.js must include v1.7.1 latest version string');
+it('English up-to-date banner is localized as "You are using the latest version (Mobile v1.8.3)."', () => {
+    assert.strictEqual(I18n.TRANSLATIONS.en.updateLatest, 'You are using the latest version (Mobile v1.8.3).');
+    assert.ok(appJs.includes('You are using the latest version (Mobile v1.8.3).'), 'app.js must include v1.7.1 latest version string');
 });
 
 // -------------------------------------------------------------

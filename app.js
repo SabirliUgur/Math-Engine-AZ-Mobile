@@ -1,10 +1,10 @@
 /* ============================================================
-   ELMI KALKULYATOR — APP.JS (Mobile v1.8.2 — Capacitor Android Edition)
+   ELMI KALKULYATOR — APP.JS (Mobile v1.8.3 — Capacitor Android Edition)
    Bütün riyazi hesablamalar lokal olaraq MathCore mühərriki ilə icra olunur.
    Heç bir eval() və ya new Function() istifadə olunmur.
    ============================================================ */
 
-const APP_MOBILE_VERSION = '1.8.2';
+const APP_MOBILE_VERSION = '1.8.3';
 const GITHUB_RELEASES_API = 'https://api.github.com/repos/SabirliUgur/Math-Engine-AZ-Mobile/releases/latest';
 const GITHUB_RELEASES_URL = 'https://github.com/SabirliUgur/Math-Engine-AZ-Mobile/releases';
 const TRUSTED_OTA_APK_PREFIX = 'https://github.com/SabirliUgur/Math-Engine-AZ-Mobile/releases/download/';
@@ -15,6 +15,43 @@ function isTrustedOtaApkUrl(url) {
 }
 if (typeof window !== 'undefined') {
     window.isTrustedOtaApkUrl = isTrustedOtaApkUrl;
+}
+
+let otaEnabled = true;
+if (typeof window !== 'undefined') {
+    window.isOtaEnabled = () => otaEnabled;
+}
+
+async function initDistributionInfo() {
+    const capPlugins = window.Capacitor && window.Capacitor.Plugins;
+    const apkUpdater = capPlugins && capPlugins.ApkUpdater;
+    if (!apkUpdater || typeof apkUpdater.getDistributionInfo !== 'function') return;
+    try {
+        const info = await apkUpdater.getDistributionInfo();
+        otaEnabled = !(info && info.otaEnabled === false);
+    } catch (err) {
+        otaEnabled = true;
+    }
+    applyDistributionUI();
+}
+
+function applyDistributionUI() {
+    const card = document.getElementById('updateCheckCard');
+    const statusEl = document.getElementById('updateCheckStatus');
+    const badge = document.getElementById('playStoreBadge');
+
+    if (otaEnabled) {
+        if (card) card.classList.remove('hidden');
+        if (badge) badge.classList.add('hidden');
+        return;
+    }
+
+    if (card) card.classList.add('hidden');
+    if (statusEl) {
+        statusEl.classList.add('hidden');
+        statusEl.textContent = '';
+    }
+    if (badge) badge.classList.remove('hidden');
 }
 
 function getActiveLang() {
@@ -35,6 +72,7 @@ document.addEventListener('DOMContentLoaded', () => {
         FormulaHub.init();
     }
     initSettings();
+    initDistributionInfo();
     initSidebarDrawer();
     initTabs();
     initSubTabs();
@@ -1635,6 +1673,11 @@ window.checkAndroidReleaseUpdate = async function() {
     const isEn = isEnglish();
     const tr = (key, fb) => (window.I18n ? I18n.t(key, fb) : fb);
 
+    if (!otaEnabled) {
+        applyDistributionUI();
+        return;
+    }
+
     statusEl.classList.remove('hidden', 'is-success', 'is-update', 'is-error');
 
     if (typeof navigator !== 'undefined' && navigator.onLine === false) {
@@ -1657,7 +1700,7 @@ window.checkAndroidReleaseUpdate = async function() {
 
         if (res.status === 404) {
             statusEl.classList.add('is-success');
-            statusEl.textContent = tr('updateNoRelease', isEn ? 'No GitHub .apk releases published yet — running Mobile v1.8.2' : 'Hələ GitHub .apk buraxılışı dərc olunmayıb — Mobile v1.8.2 aktivdir.');
+            statusEl.textContent = tr('updateNoRelease', isEn ? 'No GitHub .apk releases published yet — running Mobile v1.8.3' : 'Hələ GitHub .apk buraxılışı dərc olunmayıb — Mobile v1.8.3 aktivdir.');
             return;
         }
         if (!res.ok) {
@@ -1704,7 +1747,7 @@ window.checkAndroidReleaseUpdate = async function() {
             }
         } else {
             statusEl.classList.add('is-success');
-            statusEl.textContent = tr('updateLatest', isEn ? 'You are using the latest version (Mobile v1.8.2).' : 'Ən son versiyadan istifadə edirsiniz (Mobile v1.8.2).');
+            statusEl.textContent = tr('updateLatest', isEn ? 'You are using the latest version (Mobile v1.8.3).' : 'Ən son versiyadan istifadə edirsiniz (Mobile v1.8.3).');
         }
     } catch (err) {
         statusEl.classList.add('is-error');
@@ -1725,6 +1768,7 @@ function uint8ArrayToBase64(bytes) {
 }
 
 window.startInAppApkUpdate = async function(downloadUrl, tagName = '', expectedSize = 0) {
+    if (!otaEnabled) return false;
     const modal = document.getElementById('otaUpdateModal');
     const subEl = document.getElementById('otaUpdateSubtitle');
     const barEl = document.getElementById('otaProgressBar');

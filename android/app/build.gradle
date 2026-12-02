@@ -7,8 +7,8 @@ android {
         applicationId "com.sabirliugur.mathengineaz"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
-        versionCode 20
-        versionName "1.8.2"
+        versionCode 21
+        versionName "1.8.3"
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         aaptOptions {
              // Files and dirs to omit from the packaged assets dir, modified to accommodate modern web apps.
@@ -41,6 +41,20 @@ android {
             minifyEnabled false
             proguardFiles getDefaultProguardFile('proguard-android.txt'), 'proguard-rules.pro'
         }
+    }
+    flavorDimensions += "distribution"
+    productFlavors {
+        github {
+            dimension "distribution"
+            buildConfigField "boolean", "ENABLE_IN_APP_OTA", "true"
+        }
+        play {
+            dimension "distribution"
+            buildConfigField "boolean", "ENABLE_IN_APP_OTA", "false"
+        }
+    }
+    buildFeatures {
+        buildConfig true
     }
 }
 

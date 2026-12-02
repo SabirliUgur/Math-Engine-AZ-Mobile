@@ -31,6 +31,13 @@ public class ApkUpdaterPlugin extends Plugin {
     private File pendingApkFile = null;
 
     @PluginMethod
+    public void getDistributionInfo(PluginCall call) {
+        JSObject ret = new JSObject();
+        ret.put("otaEnabled", BuildConfig.ENABLE_IN_APP_OTA);
+        call.resolve(ret);
+    }
+
+    @PluginMethod
     public void cancelDownload(PluginCall call) {
         isCancelled = true;
         call.resolve();
