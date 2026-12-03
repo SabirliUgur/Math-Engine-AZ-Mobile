@@ -27,6 +27,23 @@
     }
 }(typeof self !== 'undefined' ? self : this, function (depMathCore, depFormulaHub, depVisualMathEditor, depStepSolver, depI18n) {
     'use strict';
+    function getUiStrings() {
+        if (typeof window !== 'undefined' && window.UIStrings) return window.UIStrings;
+        if (typeof UIStrings !== 'undefined' && UIStrings) return UIStrings;
+        if (typeof require === 'function') {
+            try { return require('./ui-strings'); } catch (e) { return null; }
+        }
+        return null;
+    }
+
+    /** Nine-language lookup with the lang -> en -> az -> key fallback chain. */
+    function ui(key, en, az, explicitLang) {
+        const strings = getUiStrings();
+        return strings && typeof strings.t === 'function'
+            ? strings.t(key, en, explicitLang, az)
+            : ((explicitLang || getActiveLang()) === 'az' ? az : en);
+    }
+
 
     function getMathCore() {
         return depMathCore || (typeof window !== 'undefined' ? window.MathCore : null);
@@ -390,8 +407,13 @@
         settings: ['unitconverter', 'factorization', 'graph']
     };
 
+    const SUPPORTED_LANGS = ['az', 'en', 'tr', 'ru', 'de', 'fr', 'it', 'pl', 'es'];
+
     function getActiveLang(explicitLang) {
-        if (explicitLang === 'az' || explicitLang === 'en') return explicitLang;
+        if (typeof explicitLang === 'string' && explicitLang.trim()) {
+            const base = explicitLang.trim().toLowerCase().split(/[-_]/)[0];
+            if (SUPPORTED_LANGS.indexOf(base) !== -1) return base;
+        }
         const i18n = getI18n();
         if (i18n && typeof i18n.getLanguage === 'function') {
             return i18n.getLanguage();
@@ -405,7 +427,11 @@
         if (i18n && i18n.TRANSLATIONS && i18n.TRANSLATIONS[l] && i18n.TRANSLATIONS[l][key]) {
             return i18n.TRANSLATIONS[l][key];
         }
-        return l === 'en' ? enText : azText;
+        const strings = getUiStrings();
+        if (strings && typeof strings.t === 'function') {
+            return strings.t(key, enText, l, azText);
+        }
+        return l === 'az' ? azText : enText;
     }
 
     function getActiveTabId() {
@@ -769,7 +795,6 @@
        ===================================================================== */
     function diagnoseAngleMode(expr, activeAngleMode = 'DEG', rawQuery = '', lang = null) {
         const l = getActiveLang(lang);
-        const isEn = l === 'en';
         const q = String(rawQuery || expr || '').toLowerCase();
         const mode = String(activeAngleMode || 'DEG').toUpperCase();
 
@@ -792,10 +817,8 @@
                 currentMode: 'DEG',
                 suggestedMode: 'RAD',
                 expr: targetExpr,
-                buttonLabel: isEn ? 'Switch to RAD' : 'RAD rejiminə keç',
-                reason: isEn
-                    ? 'Your expression includes π inside a trigonometric function while DEG mode is active. Angles with π are typically in Radians.'
-                    : 'İfadədə triqonometrik funksiya daxilində π var, lakin hazırda DEG (dərəcə) rejimi aktivdir. π ilə verilən bucaqlar adətən Radian (RAD) ölçüsündə olur.'
+                buttonLabel: ui('u50', 'Switch to RAD', 'RAD rejiminə keç', (typeof lang !== 'undefined' ? lang : undefined)),
+                reason: ui('u51', 'Your expression includes π inside a trigonometric function while DEG mode is active. Angles with π are typically in Radians.', 'İfadədə triqonometrik funksiya daxilində π var, lakin hazırda DEG (dərəcə) rejimi aktivdir. π ilə verilən bucaqlar adətən Radian (RAD) ölçüsündə olur.', (typeof lang !== 'undefined' ? lang : undefined))
             };
         }
 
@@ -820,10 +843,8 @@
                         currentMode: mode,
                         suggestedMode: 'DEG',
                         expr: targetExpr,
-                        buttonLabel: isEn ? 'Switch to DEG' : 'DEG rejiminə keç',
-                        reason: isEn
-                            ? `In RAD mode, ${targetExpr} treats ${m[1]} as radians${radVal !== '' ? ` (≈ ${radVal})` : ''}. Switch to DEG mode for ${m[1]}°${degVal !== '' ? ` (= ${degVal})` : ''}.`
-                            : `RAD rejimində ${targetExpr} ifadəsindəki ${m[1]} radian kimi hesablanır${radVal !== '' ? ` (≈ ${radVal})` : ''}. ${m[1]}° dərəcə üçün DEG rejiminə keçin${degVal !== '' ? ` (= ${degVal})` : ''}.`
+                        buttonLabel: ui('u52', 'Switch to DEG', 'DEG rejiminə keç', (typeof lang !== 'undefined' ? lang : undefined)),
+                        reason: ui('dyn_rad_to_deg', `In RAD mode, ${targetExpr} treats ${m[1]} as radians${radVal !== '' ? ` (≈ ${radVal})` : ''}. Switch to DEG mode for ${m[1]}°${degVal !== '' ? ` (= ${degVal})` : ''}.`, `RAD rejimində ${targetExpr} ifadəsindəki ${m[1]} radian kimi hesablanır${radVal !== '' ? ` (≈ ${radVal})` : ''}. ${m[1]}° dərəcə üçün DEG rejiminə keçin${degVal !== '' ? ` (= ${degVal})` : ''}.`, l)
                     };
                 }
             }
@@ -884,7 +905,6 @@
         const check2 = mc.cleanPrecision(4 * a + 2 * b + c);
         if (Math.abs(f2 - check2) > 1e-6) return null;
 
-        const isEn = getActiveLang(lang) === 'en';
         if (Math.abs(a) < 1e-12) {
             if (Math.abs(b) < 1e-12) {
                 return {
@@ -893,8 +913,8 @@
                     a: 0, b: 0, c,
                     solutions: [],
                     summary: Math.abs(c) < 1e-12
-                        ? (isEn ? 'Identity: holds for all real x' : 'Eynilik: bütün həqiqi x-lər üçün doğrudur')
-                        : (isEn ? 'No solution (contradiction)' : 'Həlli yoxdur (ziddiyyət)')
+                        ? (ui('u53', 'Identity: holds for all real x', 'Eynilik: bütün həqiqi x-lər üçün doğrudur', (typeof lang !== 'undefined' ? lang : undefined)))
+                        : (ui('u54', 'No solution (contradiction)', 'Həlli yoxdur (ziddiyyət)', (typeof lang !== 'undefined' ? lang : undefined)))
                 };
             }
             const x = mc.cleanPrecision(-c / b);
@@ -938,13 +958,12 @@
             degree: 2,
             a, b, c, discriminant: D,
             solutions: [],
-            summary: `D = ${D} < 0 (${isEn ? 'complex' : 'kompleks'}): ${re} ± ${im}i`
+            summary: `D = ${D} < 0 (${ui('u55', 'complex', 'kompleks', (typeof lang !== 'undefined' ? lang : undefined))}): ${re} ± ${im}i`
         };
     }
 
     function classifyFunctionOrEquation(rawQuery, lang = null) {
         const l = getActiveLang(lang);
-        const isEn = l === 'en';
         let cleaned = normalizeDecimalCommas(String(rawQuery || ''))
             .replace(/×/g, '*')
             .replace(/÷/g, '/')
@@ -969,45 +988,31 @@
 
             if (/abs\s*\(\s*x\s*\)/i.test(rhsNorm) || /\|x\|/i.test(rhsRaw)) {
                 fnClass = 'abs_value';
-                typeLabel = isEn ? 'Absolute Value Function' : 'Modul Funksiyası';
-                propsDesc = isEn
-                    ? `y = ${rhsRaw} is an absolute value function with a V-shaped graph and vertex at (0, 0).`
-                    : `y = ${rhsRaw} modul funksiyasıdır — qrafiki təpə nöqtəsi (0, 0)-da yerləşən V-şəkilli qrafikdir.`;
+                typeLabel = ui('u56', 'Absolute Value Function', 'Modul Funksiyası', (typeof lang !== 'undefined' ? lang : undefined));
+                propsDesc = ui('u57', `y = ${rhsRaw} is an absolute value function with a V-shaped graph and vertex at (0, 0).`, `y = ${rhsRaw} modul funksiyasıdır — qrafiki təpə nöqtəsi (0, 0)-da yerləşən V-şəkilli qrafikdir.`, (typeof lang !== 'undefined' ? lang : undefined));
             } else if (/^[-+]?\s*(?:[a-zA-Z]|\d+(?:\.\d+)?)\s*\*?\s*x$/i.test(rhsNorm)) {
                 fnClass = 'linear_direct';
-                typeLabel = isEn ? 'Linear Function (Direct Proportionality)' : 'Xətti Funksiya (Düz Mütənasiblik)';
-                propsDesc = isEn
-                    ? `y = ${rhsRaw} is a direct proportion function whose graph is a straight line passing through the origin (0, 0) with constant slope.`
-                    : `y = ${rhsRaw} düz mütənasiblik funksiyasıdır — qrafiki koordinat başlanğıcından (0, 0) keçən düz xətdir.`;
+                typeLabel = ui('u58', 'Linear Function (Direct Proportionality)', 'Xətti Funksiya (Düz Mütənasiblik)', (typeof lang !== 'undefined' ? lang : undefined));
+                propsDesc = ui('u59', `y = ${rhsRaw} is a direct proportion function whose graph is a straight line passing through the origin (0, 0) with constant slope.`, `y = ${rhsRaw} düz mütənasiblik funksiyasıdır — qrafiki koordinat başlanğıcından (0, 0) keçən düz xətdir.`, (typeof lang !== 'undefined' ? lang : undefined));
             } else if (/^[-+]?\s*(?:[a-zA-Z]|\d+(?:\.\d+)?)\s*\*?\s*x\s*[-+]\s*(?:[a-zA-Z]|\d+(?:\.\d+)?)$/i.test(rhsNorm) || /^[-+]?\s*x\s*[-+]\s*\d+/i.test(rhsNorm)) {
                 fnClass = 'linear';
-                typeLabel = isEn ? 'Linear Function' : 'Xətti Funksiya';
-                propsDesc = isEn
-                    ? `y = ${rhsRaw} represents a first-degree linear function (y = kx + b); its graph is a straight line.`
-                    : `y = ${rhsRaw} xətti funksiyadır (y = kx + b); qrafiki düz xətdir.`;
+                typeLabel = ui('u60', 'Linear Function', 'Xətti Funksiya', (typeof lang !== 'undefined' ? lang : undefined));
+                propsDesc = ui('u61', `y = ${rhsRaw} represents a first-degree linear function (y = kx + b); its graph is a straight line.`, `y = ${rhsRaw} xətti funksiyadır (y = kx + b); qrafiki düz xətdir.`, (typeof lang !== 'undefined' ? lang : undefined));
             } else if (/x\s*\^\s*2|x²/i.test(rhsRaw)) {
                 fnClass = 'quadratic';
-                typeLabel = isEn ? 'Quadratic Function (Parabola)' : 'Kvadratik Funksiya (Parabola)';
-                propsDesc = isEn
-                    ? `y = ${rhsRaw} is a quadratic function whose graph is a parabola symmetric around its vertex.`
-                    : `y = ${rhsRaw} kvadratik funksiyadır — qrafiki təpə nöqtəsinə nəzərən simmetrik paraboladır.`;
+                typeLabel = ui('u62', 'Quadratic Function (Parabola)', 'Kvadratik Funksiya (Parabola)', (typeof lang !== 'undefined' ? lang : undefined));
+                propsDesc = ui('u63', `y = ${rhsRaw} is a quadratic function whose graph is a parabola symmetric around its vertex.`, `y = ${rhsRaw} kvadratik funksiyadır — qrafiki təpə nöqtəsinə nəzərən simmetrik paraboladır.`, (typeof lang !== 'undefined' ? lang : undefined));
             } else if (/x\s*\^\s*3|x³/i.test(rhsRaw)) {
                 fnClass = 'cubic';
-                typeLabel = isEn ? 'Cubic Function' : 'Kubik Funksiya';
-                propsDesc = isEn
-                    ? `y = ${rhsRaw} is a cubic function passing through (0, 0) with an S-shaped curve and inflection point at the origin.`
-                    : `y = ${rhsRaw} kubik funksiyadır — qrafiki (0, 0) nöqtəsində əyilmə nöqtəsinə malik kubik paraboladır.`;
+                typeLabel = ui('u64', 'Cubic Function', 'Kubik Funksiya', (typeof lang !== 'undefined' ? lang : undefined));
+                propsDesc = ui('u65', `y = ${rhsRaw} is a cubic function passing through (0, 0) with an S-shaped curve and inflection point at the origin.`, `y = ${rhsRaw} kubik funksiyadır — qrafiki (0, 0) nöqtəsində əyilmə nöqtəsinə malik kubik paraboladır.`, (typeof lang !== 'undefined' ? lang : undefined));
             } else if (/(?:k|\d+(?:\.\d+)?)\s*\/\s*x/i.test(rhsNorm)) {
                 fnClass = 'hyperbola';
-                typeLabel = isEn ? 'Inverse Proportion (Hyperbola)' : 'Tərs Mütənasiblik (Hiperbola)';
-                propsDesc = isEn
-                    ? `y = ${rhsRaw} is an inverse variation function undefined at x = 0; its graph is a two-branch hyperbola.`
-                    : `y = ${rhsRaw} tərs mütənasiblik funksiyasıdır (x ≠ 0); qrafiki hiperboladır.`;
+                typeLabel = ui('u66', 'Inverse Proportion (Hyperbola)', 'Tərs Mütənasiblik (Hiperbola)', (typeof lang !== 'undefined' ? lang : undefined));
+                propsDesc = ui('u67', `y = ${rhsRaw} is an inverse variation function undefined at x = 0; its graph is a two-branch hyperbola.`, `y = ${rhsRaw} tərs mütənasiblik funksiyasıdır (x ≠ 0); qrafiki hiperboladır.`, (typeof lang !== 'undefined' ? lang : undefined));
             } else {
-                typeLabel = isEn ? 'Mathematical Function' : 'Riyazi Funksiya';
-                propsDesc = isEn
-                    ? `${cleaned} defines y as a function of x rather than a single equation with fixed roots.`
-                    : `${cleaned} sabit köklü tənlik deyil, x dəyişənindən asılı riyazi funksiyadır.`;
+                typeLabel = ui('u68', 'Mathematical Function', 'Riyazi Funksiya', (typeof lang !== 'undefined' ? lang : undefined));
+                propsDesc = ui('u69', `${cleaned} defines y as a function of x rather than a single equation with fixed roots.`, `${cleaned} sabit köklü tənlik deyil, x dəyişənindən asılı riyazi funksiyadır.`, (typeof lang !== 'undefined' ? lang : undefined));
             }
 
             const graphExpr = rhsNorm.replace(/\bk\b/gi, '2'); // seed symbolic k=2 if graphing parameter slider detects k
@@ -1072,10 +1077,8 @@
                     variables: [v1, v2],
                     isolatedExpr,
                     pairs,
-                    title: isEn ? `Two-Variable Linear Equation (${v1}, ${v2})` : `İkidəyişənli Xətti Tənlik (${v1}, ${v2})`,
-                    summary: isEn
-                        ? `${cleaned} has 2 unknowns, so it has infinitely many solutions.\nIsolated form: ${isolatedExpr}\nSample solution pairs: ${pairs.join(', ')}`
-                        : `${cleaned} tənliyində 2 məchul olduğu üçün sonsuz sayda həlli var.\nDəyişəni ifadə edək: ${isolatedExpr}\nNümunə həll cütləri: ${pairs.join(', ')}`
+                    title: ui('u70', `Two-Variable Linear Equation (${v1}, ${v2})`, `İkidəyişənli Xətti Tənlik (${v1}, ${v2})`, (typeof lang !== 'undefined' ? lang : undefined)),
+                    summary: ui('u71', `${cleaned} has 2 unknowns, so it has infinitely many solutions.\nIsolated form: ${isolatedExpr}\nSample solution pairs: ${pairs.join(', ')}`, `${cleaned} tənliyində 2 məchul olduğu üçün sonsuz sayda həlli var.\nDəyişəni ifadə edək: ${isolatedExpr}\nNümunə həll cütləri: ${pairs.join(', ')}`, (typeof lang !== 'undefined' ? lang : undefined))
                 };
             }
         }
@@ -1085,7 +1088,6 @@
 
     function analyzePlaceValue(rawQuery, lang = null) {
         const l = getActiveLang(lang);
-        const isEn = l === 'en';
         const cleaned = normalizeDecimalCommas(String(rawQuery || ''))
             .replace(/×/g, '*')
             .replace(/÷/g, '/')
@@ -1116,7 +1118,7 @@
                 value: Number(cleaned),
                 expandedStr,
                 factorStr,
-                title: isEn ? `Place-Value Breakdown: ${cleaned}` : `Mərtəbə Vahidlərinə Ayrılış: ${cleaned}`,
+                title: ui('u72', `Place-Value Breakdown: ${cleaned}`, `Mərtəbə Vahidlərinə Ayrılış: ${cleaned}`, (typeof lang !== 'undefined' ? lang : undefined)),
                 summary: `${cleaned} = ${expandedStr} (${factorStr})`
             };
         }
@@ -1178,7 +1180,7 @@
                     result,
                     expr: `${leftStr} + ${rightStr}`,
                     stepFormula,
-                    title: isEn ? `Place-Value Grouping: ${leftStr} + ${rightStr}` : `Mərtəbə Qruplaşdırması: ${leftStr} + ${rightStr}`,
+                    title: ui('u73', `Place-Value Grouping: ${leftStr} + ${rightStr}`, `Mərtəbə Qruplaşdırması: ${leftStr} + ${rightStr}`, (typeof lang !== 'undefined' ? lang : undefined)),
                     summary: stepFormula
                 };
             }
@@ -1190,7 +1192,7 @@
                 result,
                 expr: `${leftStr} - ${rightStr}`,
                 stepFormula,
-                title: isEn ? `Place-Value Subtraction: ${leftStr} − ${rightStr}` : `Mərtəbə Çıxması: ${leftStr} − ${rightStr}`,
+                title: ui('u74', `Place-Value Subtraction: ${leftStr} − ${rightStr}`, `Mərtəbə Çıxması: ${leftStr} − ${rightStr}`, (typeof lang !== 'undefined' ? lang : undefined)),
                 summary: stepFormula
             };
         }
@@ -1211,7 +1213,6 @@
 
     function analyzeWordProblem(rawQuery, lang = null) {
         const l = getActiveLang(lang);
-        const isEn = l === 'en';
         const norm = normalizeQuery(rawQuery);
         const text = stripUnitsForParsing(normalizeDecimalCommas(norm.cleaned).toLowerCase());
         const nums = extractNumbers(text);
@@ -1238,11 +1239,11 @@
                 } else if (D === 0) {
                     solText = `D = 0  ⇒  x = ${clean(-b / (2 * a))}`;
                 } else {
-                    solText = `D = ${D} < 0 (${isEn ? 'complex roots' : 'kompleks köklər'})`;
+                    solText = `D = ${D} < 0 (${ui('u75', 'complex roots', 'kompleks köklər', (typeof lang !== 'undefined' ? lang : undefined))})`;
                 }
                 return {
                     category: 'algebra',
-                    title: isEn ? `Quadratic Equation: ${a}x² + ${b}x + ${c} = 0` : `Kvadrat Tənlik: ${a}x² + ${b}x + ${c} = 0`,
+                    title: ui('u76', `Quadratic Equation: ${a}x² + ${b}x + ${c} = 0`, `Kvadrat Tənlik: ${a}x² + ${b}x + ${c} = 0`, (typeof lang !== 'undefined' ? lang : undefined)),
                     params: { a, b, c },
                     summary: solText,
                     target: {
@@ -1263,9 +1264,9 @@
                 const lm = mc.lcmMulti(ints);
                 return {
                     category: 'numbertheory',
-                    title: isEn ? `GCD & LCM (${ints.join(', ')})` : `ƏBOB və ƏKOB (${ints.join(', ')})`,
+                    title: ui('u77', `GCD & LCM (${ints.join(', ')})`, `ƏBOB və ƏKOB (${ints.join(', ')})`, (typeof lang !== 'undefined' ? lang : undefined)),
                     params: { numbers: ints },
-                    summary: isEn ? `GCD = ${g}, LCM = ${lm}` : `ƏBOB = ${g}, ƏKOB = ${lm}`,
+                    summary: ui('u78', `GCD = ${g}, LCM = ${lm}`, `ƏBOB = ${g}, ƏKOB = ${lm}`, (typeof lang !== 'undefined' ? lang : undefined)),
                     target: {
                         tab: 'statistics',
                         subtab: 'numbertheory',
@@ -1285,9 +1286,9 @@
             const median = clean(n % 2 === 1 ? sorted[Math.floor(n / 2)] : (sorted[n / 2 - 1] + sorted[n / 2]) / 2);
             return {
                 category: 'statistics',
-                title: isEn ? `Statistics (${n} values)` : `Statistika (${n} ədəd)`,
+                title: ui('u79', `Statistics (${n} values)`, `Statistika (${n} ədəd)`, (typeof lang !== 'undefined' ? lang : undefined)),
                 params: { data: nums, mean, median },
-                summary: isEn ? `Mean (x̄) = ${mean}, Median = ${median}` : `Ədədi orta (x̄) = ${mean}, Median = ${median}`,
+                summary: ui('u80', `Mean (x̄) = ${mean}, Median = ${median}`, `Ədədi orta (x̄) = ${mean}, Median = ${median}`, (typeof lang !== 'undefined' ? lang : undefined)),
                 target: {
                     tab: 'statistics',
                     subtab: 'stats',
@@ -1307,7 +1308,7 @@
                 const area = clean(0.5 * base * h);
                 return {
                     category: 'geometry',
-                    title: isEn ? `Triangle (base=${base}, h=${h})` : `Üçbucaq (əsas=${base}, h=${h})`,
+                    title: ui('u81', `Triangle (base=${base}, h=${h})`, `Üçbucaq (əsas=${base}, h=${h})`, (typeof lang !== 'undefined' ? lang : undefined)),
                     params: { shape: 'triangle', mode: 'bh', base, h },
                     summary: `S = ${area}`,
                     target: {
@@ -1325,7 +1326,7 @@
                 const area = clean(0.5 * a * b);
                 return {
                     category: 'geometry',
-                    title: isEn ? `Right Triangle (a=${a}, b=${b})` : `Düzbucaqlı Üçbucaq (a=${a}, b=${b})`,
+                    title: ui('u82', `Right Triangle (a=${a}, b=${b})`, `Düzbucaqlı Üçbucaq (a=${a}, b=${b})`, (typeof lang !== 'undefined' ? lang : undefined)),
                     params: { shape: 'triangle', mode: 'right', a, b },
                     summary: `c = ${c}, S = ${area}`,
                     target: {
@@ -1345,7 +1346,7 @@
                     const perim = clean(a + b + c);
                     return {
                         category: 'geometry',
-                        title: isEn ? `Triangle (sides ${a}, ${b}, ${c})` : `Üçbucaq (tərəfləri ${a}, ${b}, ${c})`,
+                        title: ui('u83', `Triangle (sides ${a}, ${b}, ${c})`, `Üçbucaq (tərəfləri ${a}, ${b}, ${c})`, (typeof lang !== 'undefined' ? lang : undefined)),
                         params: { shape: 'triangle', mode: 'heron', a, b, c },
                         summary: `S = ${area}, P = ${perim}`,
                         target: {
@@ -1367,7 +1368,7 @@
             const res = mc && mc.solidCone ? mc.solidCone(r, h) : null;
             return {
                 category: 'geometry',
-                title: isEn ? `Cone (r=${r}, h=${h})` : `Konus (r=${r}, h=${h})`,
+                title: ui('u84', `Cone (r=${r}, h=${h})`, `Konus (r=${r}, h=${h})`, (typeof lang !== 'undefined' ? lang : undefined)),
                 params: { shape: 'cone', mode: 'rh', r, h },
                 summary: res ? `V = ${clean(res.volume)}, S = ${clean(res.totalArea)}` : `r = ${r}, h = ${h}`,
                 target: {
@@ -1387,7 +1388,7 @@
             const res = mc && mc.solidCylinder ? mc.solidCylinder(r, h) : null;
             return {
                 category: 'geometry',
-                title: isEn ? `Cylinder (r=${r}, h=${h})` : `Silindr (r=${r}, h=${h})`,
+                title: ui('u85', `Cylinder (r=${r}, h=${h})`, `Silindr (r=${r}, h=${h})`, (typeof lang !== 'undefined' ? lang : undefined)),
                 params: { shape: 'cylinder', mode: 'rh', r, h },
                 summary: res ? `V = ${clean(res.volume)}, S = ${clean(res.totalArea)}` : `r = ${r}, h = ${h}`,
                 target: {
@@ -1405,7 +1406,7 @@
             const r = extractNamedParam(text, [/(?:radius\w*|r)\s*[:=]?\s*(\d+(?:\.\d+)?)/i]) || nums[0];
             return {
                 category: 'geometry',
-                title: isEn ? `Circle (r=${r})` : `Dairə (r=${r})`,
+                title: ui('u86', `Circle (r=${r})`, `Dairə (r=${r})`, (typeof lang !== 'undefined' ? lang : undefined)),
                 params: { shape: 'circle', mode: 'r', r },
                 summary: `S = ${clean(Math.PI * r * r)}, C = ${clean(2 * Math.PI * r)}`,
                 target: {
@@ -1423,7 +1424,7 @@
             const r = extractNamedParam(text, [/(?:radius\w*|r)\s*[:=]?\s*(\d+(?:\.\d+)?)/i]) || nums[0];
             return {
                 category: 'geometry',
-                title: isEn ? `Sphere (r=${r})` : `Kürə (r=${r})`,
+                title: ui('u87', `Sphere (r=${r})`, `Kürə (r=${r})`, (typeof lang !== 'undefined' ? lang : undefined)),
                 params: { shape: 'sphere', mode: 'r', r },
                 summary: `V = ${clean((4 / 3) * Math.PI * r * r * r)}, S = ${clean(4 * Math.PI * r * r)}`,
                 target: {
@@ -1442,7 +1443,7 @@
             const res = mc && mc.solidCube ? mc.solidCube(a) : null;
             return {
                 category: 'geometry',
-                title: isEn ? `Cube (a=${a})` : `Kub (a=${a})`,
+                title: ui('u88', `Cube (a=${a})`, `Kub (a=${a})`, (typeof lang !== 'undefined' ? lang : undefined)),
                 params: { shape: 'cube', mode: 'a', a },
                 summary: res ? `V = ${clean(res.volume)}, S = ${clean(res.totalArea)}` : `V = ${clean(a * a * a)}`,
                 target: {
@@ -1461,7 +1462,7 @@
             const b = nums[1];
             return {
                 category: 'geometry',
-                title: isEn ? `Rectangle (${a} × ${b})` : `Düzbucaqlı (${a} × ${b})`,
+                title: ui('u89', `Rectangle (${a} × ${b})`, `Düzbucaqlı (${a} × ${b})`, (typeof lang !== 'undefined' ? lang : undefined)),
                 params: { shape: 'rectangle', mode: 'ab', a, b },
                 summary: `S = ${clean(a * b)}, P = ${clean(2 * (a + b))}`,
                 target: {
@@ -1481,7 +1482,7 @@
             const S = clean(a * a);
             return {
                 category: 'geometry',
-                title: isEn ? `Square (side a = ${a})` : `Kvadrat (tərəf a = ${a})`,
+                title: ui('u90', `Square (side a = ${a})`, `Kvadrat (tərəf a = ${a})`, (typeof lang !== 'undefined' ? lang : undefined)),
                 params: { shape: 'square', mode: 'a', a },
                 summary: `P = ${P}, S = ${S}`,
                 target: {
@@ -1503,9 +1504,9 @@
             const m = clean((a + b) / 2);
             return {
                 category: 'geometry',
-                title: isEn ? `Trapezoid (a=${a}, b=${b}, h=${h})` : `Trapesiya (a=${a}, b=${b}, h=${h})`,
+                title: ui('u91', `Trapezoid (a=${a}, b=${b}, h=${h})`, `Trapesiya (a=${a}, b=${b}, h=${h})`, (typeof lang !== 'undefined' ? lang : undefined)),
                 params: { shape: 'trapezoid', mode: 'abh', a, b, h },
-                summary: `S = ${S}, ${isEn ? 'midline' : 'orta xətt'} m = ${m}`,
+                summary: `S = ${S}, ${ui('u92', 'midline', 'orta xətt', (typeof lang !== 'undefined' ? lang : undefined))} m = ${m}`,
                 target: {
                     tab: 'geometry',
                     shape: 'trapezoid',
@@ -1555,9 +1556,10 @@
         const scored = [];
         for (const f of pool) {
             let score = 0;
-            const loc = f[l] || f.az;
-            const other = l === 'en' ? f.az : f.en;
-            const haystack = [loc.title, loc.badge, loc.desc, other.title, ...(f.keywords || [])].join(' ').toLowerCase();
+            const loc = f[l] || f.en || f.az;
+            const allLocaleText = (typeof fh.LANGS !== 'undefined' ? fh.LANGS : ['az', 'en'])
+                .map(x => f[x] ? [f[x].title, f[x].desc].join(' ') : '').join(' ');
+            const haystack = [loc.title, loc.badge, loc.desc, allLocaleText, ...(f.keywords || [])].join(' ').toLowerCase();
 
             // Skip algebraic identities when geometry shapes are queried without identity/equation keywords
             if (isGeomKeywordQuery && f.category === 'algebra') continue;
@@ -1666,7 +1668,6 @@
         if (!mc || typeof mc.convertUnit !== 'function' || typeof mc.findUnit !== 'function') return null;
 
         const l = getActiveLang(lang);
-        const isEn = l === 'en';
         let cleaned = normalizeDecimalCommas(String(rawQuery || ''))
             .replace(/−/g, '-')
             .replace(/[?!]+$/g, '')
@@ -1768,14 +1769,14 @@
 
         const fromDisplay = res.fromUnit === 'DMS' ? res.value : `${res.value} ${res.fromSymbol}`;
         const toDisplay = res.toUnit === 'DMS' ? res.formattedResult : `${res.formattedResult} ${res.toSymbol}`;
-        const catName = isEn ? res.categoryEn : res.categoryAz;
+        const catName = l === 'az' ? res.categoryAz : res.categoryEn;
 
         const lines = [`${fromDisplay} = ${toDisplay}`];
         if (res.angleSummary && res.angleSummary.piMultiple && res.toUnit === 'RAD') {
             lines[0] += `  (${res.angleSummary.piMultiple} rad)`;
         }
         if (res.formula) {
-            lines.push(`${isEn ? 'Ratio' : 'Əmsal'}: ${res.formula}`);
+            lines.push(`${ui('u93', 'Ratio', 'Əmsal', (typeof lang !== 'undefined' ? lang : undefined))}: ${res.formula}`);
         }
         if (solved && Array.isArray(solved.steps) && solved.steps.length > 0 && solved.steps[0].explanation) {
             lines.push(solved.steps[0].explanation);
@@ -1785,7 +1786,7 @@
             intent: 'unit_conversion',
             normalizedQuery: `${fromDisplay} -> ${res.toSymbol}`,
             lang: l,
-            title: isEn ? `Unit Conversion (${catName})` : `Vahid Çevirməsi (${catName})`,
+            title: ui('u94', `Unit Conversion (${catName})`, `Vahid Çevirməsi (${catName})`, (typeof lang !== 'undefined' ? lang : undefined)),
             replyText: lines.join('\n'),
             conversion: res,
             actions: [
@@ -1809,7 +1810,6 @@
         if (!mc) return null;
 
         const l = getActiveLang(lang);
-        const isEn = l === 'en';
         const raw = String(rawQuery || '').trim();
         if (!raw) return null;
 
@@ -1833,12 +1833,12 @@
                         intent: 'factorization',
                         normalizedQuery: String(n),
                         lang: l,
-                        title: isEn ? 'Prime Factorization' : 'Sadə Vuruqlara Ayırma',
+                        title: ui('u95', 'Prime Factorization', 'Sadə Vuruqlara Ayırma', (typeof lang !== 'undefined' ? lang : undefined)),
                         replyText: `${n} = ${rhs}`,
                         actions: [
                             {
                                 type: 'fillModule',
-                                label: isEn ? 'Open in Number Theory' : 'Ədədlər Bölməsində Aç',
+                                label: ui('u96', 'Open in Number Theory', 'Ədədlər Bölməsində Aç', (typeof lang !== 'undefined' ? lang : undefined)),
                                 payload: {
                                     tab: 'statistics',
                                     subtab: 'numbertheory',
@@ -1880,9 +1880,7 @@
 
         const lines = [`${res.normalized} = ${res.factored}`];
         if (res.irreducible) {
-            lines.push(isEn
-                ? 'This polynomial is irreducible over ℝ (cannot be factored further with real coefficients).'
-                : 'Bu çoxhədli həqiqi ədədlər çoxluğunda (ℝ) daha kiçik vuruqlara ayrılmır.');
+            lines.push(ui('u97', 'This polynomial is irreducible over ℝ (cannot be factored further with real coefficients).', 'Bu çoxhədli həqiqi ədədlər çoxluğunda (ℝ) daha kiçik vuruqlara ayrılmır.', (typeof lang !== 'undefined' ? lang : undefined)));
         } else if (solved && Array.isArray(solved.steps) && solved.steps.length > 0) {
             const stepSummary = solved.steps
                 .slice(0, -1)
@@ -1911,9 +1909,9 @@
                 {
                     type: 'relatedFormulas',
                     isSecondaryChip: true,
-                    label: isEn ? 'Related Formulas' : 'Əlaqəli düsturlar',
+                    label: ui('u98', 'Related Formulas', 'Əlaqəli düsturlar', (typeof lang !== 'undefined' ? lang : undefined)),
                     payload: {
-                        query: isEn ? 'algebra formulas' : 'cəbr düsturları',
+                        query: ui('u99', 'algebra formulas', 'cəbr düsturları', (typeof lang !== 'undefined' ? lang : undefined)),
                         category: 'algebra'
                     }
                 }
@@ -1924,39 +1922,44 @@
     /* =====================================================================
        E. CONTEXTUAL FOLLOW-UP CHIPS GENERATOR (v1.6.0)
        ===================================================================== */
+    function getFollowUpChipList(key, lang, enList, azList) {
+        const activeLang = getActiveLang(lang);
+        const fallback = activeLang === 'az' ? azList : enList;
+        const strings = getUiStrings();
+        if (strings && typeof strings.getChips === 'function') {
+            const localized = strings.getChips(key, activeLang);
+            if (Array.isArray(localized) && localized.length) {
+                const valid = localized.filter(x => typeof x === 'string' && x.trim().length > 0);
+                if (valid.length === localized.length) return valid;
+            }
+        }
+        return Array.isArray(fallback) ? fallback.slice() : [];
+    }
+
     function getFollowUpChips(responseObj, lang = null) {
-        const l = getActiveLang((responseObj && responseObj.lang) || lang);
-        const isEn = l === 'en';
         const r = responseObj || {};
+        const l = getActiveLang(lang || r.lang);
         const intent = r.intent || '';
         const textHint = `${r.normalizedQuery || ''} ${r.title || ''} ${r.replyText || ''}`.toLowerCase();
 
         // 1. After unit conversion
         if (intent === 'unit_conversion' || /(vahid|çevir|unit|convert|dms|radian|grad|paskal|pascal|kpa|atm|joule|coul)/.test(textHint)) {
-            return isEn
-                ? ['5 km to m', '180 deg to rad', '45° 30\' 15" to deg']
-                : ['5 km neçə metrdir?', '180 deg -> rad', '45° 30\' 15" -> deg'];
+            return getFollowUpChipList('chip_unit', l, ['5 km to m', '180 deg to rad', '45° 30\' 15" to deg'], ['5 km neçə metrdir?', '180 deg -> rad', '45° 30\' 15" -> deg']);
         }
 
         // 1b. After polynomial factorization
         if (intent === 'factorization' || /(vuruq|çoxhədli|factor|polynomial|grouping)/.test(textHint)) {
-            return isEn
-                ? ['factor x^2 - 9', 'factor x^3 + 8', 'factor x^2 - 5x + 6']
-                : ['vuruqlara ayır x² - 9', 'vuruqlara ayır x³ + 8', 'vuruqlara ayır x² - 5x + 6'];
+            return getFollowUpChipList('chip_factor', l, ['factor x^2 - 9', 'factor x^3 + 8', 'factor x^2 - 5x + 6'], ['vuruqlara ayır x² - 9', 'vuruqlara ayır x³ + 8', 'vuruqlara ayır x² - 5x + 6']);
         }
 
         // 1c. After angle mode explanation or conversion
         if (intent === 'angle_diagnostic' || intent === 'angle_info' || r.diagnostic) {
-            return isEn
-                ? ['Difference between DEG and RAD?', 'What is sin(30°)?', 'How many degrees is π radians?']
-                : ['DEG və RAD fərqi nədir?', 'sin(30°) neçə edir?', 'π radian neçə dərəcədir?'];
+            return getFollowUpChipList('chip_angle', l, ['Difference between DEG and RAD?', 'What is sin(30°)?', 'How many degrees is π radians?'], ['DEG və RAD fərqi nədir?', 'sin(30°) neçə edir?', 'π radian neçə dərəcədir?']);
         }
 
         // 2. After trigonometry evaluation or trig formula lookup
         if (/(sin|cos|tan|cot|triqonometr|trigonometr)/.test(textHint)) {
-            return isEn
-                ? ['Calculate cos(60°)', 'Law of Sines', 'Pythagorean Identity']
-                : ['cos(60°) hesabla', 'Sinuslar teoremi', 'Əsas triqonometrik eynilik'];
+            return getFollowUpChipList('chip_trig', l, ['Calculate cos(60°)', 'Law of Sines', 'Pythagorean Identity'], ['cos(60°) hesabla', 'Sinuslar teoremi', 'Əsas triqonometrik eynilik']);
         }
 
         // 3. Geometry responses
@@ -1964,9 +1967,7 @@
             (r.wordProblem && r.wordProblem.category === 'geometry') ||
             /(üçbucaq|konus|silindr|dairə|kürə|heron|triangle|cone|sphere|circle|geometry)/.test(textHint)
         ) {
-            return isEn
-                ? ['Cone volume formula', "Heron's area formula", 'Circle area formula']
-                : ['Konusun həcmi', 'Heron sahə düsturu', 'Dairənin sahəsi'];
+            return getFollowUpChipList('chip_geo', l, ['Cone volume formula', "Heron's area formula", 'Circle area formula'], ['Konusun həcmi', 'Heron sahə düsturu', 'Dairənin sahəsi']);
         }
 
         // 4. Algebra / Equations / Quadratic
@@ -1975,22 +1976,16 @@
             (r.wordProblem && r.wordProblem.category === 'algebra') ||
             /(kvadrat|viyet|diskriminant|quadratic|vieta|discriminant)/.test(textHint)
         ) {
-            return isEn
-                ? ["Vieta's formulas", 'Discriminant formula', 'quadratic a=1 b=-5 c=6']
-                : ['Viyet teoremi', 'Diskriminant düsturu', 'a=1, b=-5, c=6 kvadrat tənlik'];
+            return getFollowUpChipList('chip_algebra', l, ["Vieta's formulas", 'Discriminant formula', 'quadratic a=1 b=-5 c=6'], ['Viyet teoremi', 'Diskriminant düsturu', 'a=1, b=-5, c=6 kvadrat tənlik']);
         }
 
         // 5. Calculus
         if (/(limit|törəmə|inteqral|derivative|integral|euler)/.test(textHint)) {
-            return isEn
-                ? ['First fundamental limit', 'Power derivative rule', 'Definite integral rule']
-                : ['Birinci görkəmli limit', 'Qüvvət funksiyasının törəməsi', 'Müəyyən inteqral'];
+            return getFollowUpChipList('chip_calc', l, ['First fundamental limit', 'Power derivative rule', 'Definite integral rule'], ['Birinci görkəmli limit', 'Qüvvət funksiyasının törəməsi', 'Müəyyən inteqral']);
         }
 
         // 6. General / Arithmetic / Statistics fallback
-        return isEn
-            ? ['Calculate sin(30°)', 'mean of 10, 20, 30, 40', 'trigonometric formulas']
-            : ['sin(30°) hesabla', 'orta qiymət: 10, 20, 30, 40', 'triqonometrik düsturlar'];
+        return getFollowUpChipList('chip_general', l, ['Calculate sin(30°)', 'mean of 10, 20, 30, 40', 'trigonometric formulas'], ['sin(30°) hesabla', 'orta qiymət: 10, 20, 30, 40', 'triqonometrik düsturlar']);
     }
 
     /* =====================================================================
@@ -1998,7 +1993,6 @@
        ===================================================================== */
     function processQuery(rawQuery, context = {}) {
         const lang = getActiveLang(context.lang);
-        const isEn = lang === 'en';
         const angleMode = (context.angleMode || getCurrentAngleMode() || 'DEG').toUpperCase();
         const norm = normalizeQuery(rawQuery);
         const mc = getMathCore();
@@ -2014,8 +2008,8 @@
             return finalize({
                 intent: 'fallback',
                 lang,
-                title: isEn ? 'GuideBot 3.0' : 'Bələdçi 3.0',
-                replyText: isEn ? 'Ask a math expression, word problem, or formula name.' : 'Riyazi misal, mətn məsələsi və ya düstur adı yazın.',
+                title: ui('u100', 'GuideBot 3.0', 'Bələdçi 3.0', (typeof lang !== 'undefined' ? lang : undefined)),
+                replyText: ui('u101', 'Ask a math expression, word problem, or formula name.', 'Riyazi misal, mətn məsələsi və ya düstur adı yazın.', (typeof lang !== 'undefined' ? lang : undefined)),
                 actions: []
             });
         }
@@ -2028,14 +2022,12 @@
                 intent: 'formula_hub_nav',
                 normalizedQuery: norm.cleaned,
                 lang,
-                title: isEn ? 'Smart Formula Hub' : 'Ağıllı Düstur Mərkəzi',
-                replyText: isEn
-                    ? 'Open Formula Hub to browse bilingual Algebra, Trigonometry, Geometry & Calculus templates and inject them into the Calculator.'
-                    : 'Cəbr, Triqonometriya, Həndəsə və Analiz üzrə hazır şablonları görmək və redaktora ötürmək üçün Düsturlar bölməsinə keçin.',
+                title: ui('u102', 'Smart Formula Hub', 'Ağıllı Düstur Mərkəzi', (typeof lang !== 'undefined' ? lang : undefined)),
+                replyText: ui('u103', 'Open Formula Hub to browse bilingual Algebra, Trigonometry, Geometry & Calculus templates and inject them into the Calculator.', 'Cəbr, Triqonometriya, Həndəsə və Analiz üzrə hazır şablonları görmək və redaktora ötürmək üçün Düsturlar bölməsinə keçin.', (typeof lang !== 'undefined' ? lang : undefined)),
                 actions: [
                     {
                         type: 'openModule',
-                        label: isEn ? 'Open Formulas' : 'Düsturlara keç',
+                        label: ui('u104', 'Open Formulas', 'Düsturlara keç', (typeof lang !== 'undefined' ? lang : undefined)),
                         payload: { tab: 'formulas' }
                     }
                 ]
@@ -2048,14 +2040,12 @@
                 intent: 'angle_info',
                 normalizedQuery: norm.cleaned,
                 lang,
-                title: isEn ? 'DEG vs RAD Angle Modes' : 'DEG və RAD Fərqi Nədir?',
-                replyText: isEn
-                    ? 'A full circle is 360° in Degrees (DEG) and 2π radians in Radians (RAD), so 180° = π rad. Use DEG for angles like sin(30°), and RAD for π expressions like sin(π/2).'
-                    : 'Tam çevrə Dərəcə (DEG) rejimində 360°, Radian (RAD) rejimində isə 2π radiandır (180° = π rad). sin(30°) üçün DEG, sin(π/2) üçün RAD seçin.',
+                title: ui('u105', 'DEG vs RAD Angle Modes', 'DEG və RAD Fərqi Nədir?', (typeof lang !== 'undefined' ? lang : undefined)),
+                replyText: ui('u106', 'A full circle is 360° in Degrees (DEG) and 2π radians in Radians (RAD), so 180° = π rad. Use DEG for angles like sin(30°), and RAD for π expressions like sin(π/2).', 'Tam çevrə Dərəcə (DEG) rejimində 360°, Radian (RAD) rejimində isə 2π radiandır (180° = π rad). sin(30°) üçün DEG, sin(π/2) üçün RAD seçin.', (typeof lang !== 'undefined' ? lang : undefined)),
                 actions: [
                     {
                         type: 'switchAngleMode',
-                        label: angleMode === 'RAD' ? (isEn ? 'Switch to DEG' : 'DEG rejiminə keç') : (isEn ? 'Switch to RAD' : 'RAD rejiminə keç'),
+                        label: angleMode === 'RAD' ? (ui('u52', 'Switch to DEG', 'DEG rejiminə keç', (typeof lang !== 'undefined' ? lang : undefined))) : (ui('u50', 'Switch to RAD', 'RAD rejiminə keç', (typeof lang !== 'undefined' ? lang : undefined))),
                         payload: { mode: angleMode === 'RAD' ? 'DEG' : 'RAD' }
                     }
                 ]
@@ -2067,10 +2057,8 @@
                 intent: 'angle_info',
                 normalizedQuery: 'pi rad -> 180 deg',
                 lang,
-                title: isEn ? 'π Radians in Degrees' : 'π Radian Neçə Dərəcədir?',
-                replyText: isEn
-                    ? 'π radians = 180° (exact half-circle). Formula: Degrees = Radians × (180 / π). Therefore π/2 = 90°, π/3 = 60°, π/6 = 30°.'
-                    : 'π radian tam olaraq 180°-dir (yarım çevrə). Çevirmə düsturu: Dərəcə = Radian × (180 / π). Məsələn: π/2 = 90°, π/3 = 60°, π/6 = 30°.',
+                title: ui('u107', 'π Radians in Degrees', 'π Radian Neçə Dərəcədir?', (typeof lang !== 'undefined' ? lang : undefined)),
+                replyText: ui('u108', 'π radians = 180° (exact half-circle). Formula: Degrees = Radians × (180 / π). Therefore π/2 = 90°, π/3 = 60°, π/6 = 30°.', 'π radian tam olaraq 180°-dir (yarım çevrə). Çevirmə düsturu: Dərəcə = Radian × (180 / π). Məsələn: π/2 = 90°, π/3 = 60°, π/6 = 30°.', (typeof lang !== 'undefined' ? lang : undefined)),
                 actions: []
             });
         }
@@ -2082,7 +2070,7 @@
                 intent: 'angle_diagnostic',
                 normalizedQuery: norm.exprReady,
                 lang,
-                title: isEn ? 'Angle Mode Diagnostic' : 'Bucaq Rejimi Diaqnostikası',
+                title: ui('u109', 'Angle Mode Diagnostic', 'Bucaq Rejimi Diaqnostikası', (typeof lang !== 'undefined' ? lang : undefined)),
                 replyText: angleDiagQuestion.reason,
                 diagnostic: angleDiagQuestion,
                 actions: [
@@ -2121,7 +2109,7 @@
                     actions: [
                         {
                             type: 'openGraph',
-                            label: isEn ? 'Plot on Graph' : 'Qrafikdə çək',
+                            label: ui('u110', 'Plot on Graph', 'Qrafikdə çək', (typeof lang !== 'undefined' ? lang : undefined)),
                             payload: { expr: clsRes.plotFallback || clsRes.graphExpr }
                         }
                     ]
@@ -2153,7 +2141,7 @@
                 actions: [
                     {
                         type: 'fillModule',
-                        label: isEn ? 'Fill & Solve in Module' : 'Modulda Doldur və Həll Et',
+                        label: ui('u111', 'Fill & Solve in Module', 'Modulda Doldur və Həll Et', (typeof lang !== 'undefined' ? lang : undefined)),
                         payload: wp.target
                     }
                 ]
@@ -2167,7 +2155,7 @@
             if (eqRes.degree >= 1) {
                 actions.push({
                     type: 'openAlgebra',
-                    label: isEn ? 'Open in Algebra' : 'Cəbr modulunda aç',
+                    label: ui('u112', 'Open in Algebra', 'Cəbr modulunda aç', (typeof lang !== 'undefined' ? lang : undefined)),
                     payload: { a: eqRes.a, b: eqRes.b, c: eqRes.c, degree: eqRes.degree }
                 });
             }
@@ -2175,7 +2163,7 @@
                 intent: 'equation',
                 normalizedQuery: norm.exprReady,
                 lang,
-                title: isEn ? 'Equation Solution' : 'Tənliyin Həlli',
+                title: ui('u113', 'Equation Solution', 'Tənliyin Həlli', (typeof lang !== 'undefined' ? lang : undefined)),
                 replyText: eqRes.summary,
                 equation: eqRes,
                 actions
@@ -2197,7 +2185,7 @@
                 actions: [
                     {
                         type: 'openCalc',
-                        label: isEn ? 'Open in Calculator' : 'Kalkulyatora Göndər',
+                        label: ui('u114', 'Open in Calculator', 'Kalkulyatora Göndər', (typeof lang !== 'undefined' ? lang : undefined)),
                         payload: { expr: exprForCalc }
                     }
                 ]
@@ -2236,7 +2224,7 @@
                         const actions = [
                             {
                                 type: 'openCalc',
-                                label: isEn ? 'Open in Calculator' : 'Kalkulyatora Göndər',
+                                label: ui('u114', 'Open in Calculator', 'Kalkulyatora Göndər', (typeof lang !== 'undefined' ? lang : undefined)),
                                 payload: {
                                     expr: formatHumanMath(evalCandidate),
                                     forceAngleMode: hasDegreeSymbol ? 'DEG' : null
@@ -2255,17 +2243,17 @@
                         let relatedQuery = null;
                         let relatedCategory = null;
                         if (/(sin|cos|tan|cot)/i.test(evalCandidate)) {
-                            relatedQuery = isEn ? 'trigonometric formulas' : 'triqonometrik düsturlar';
+                            relatedQuery = ui('u115', 'trigonometric formulas', 'triqonometrik düsturlar', (typeof lang !== 'undefined' ? lang : undefined));
                             relatedCategory = 'trigonometry';
                         } else if (/(sqrt|cbrt|nthroot)/i.test(evalCandidate)) {
-                            relatedQuery = isEn ? 'algebra formulas' : 'cəbr düsturları';
+                            relatedQuery = ui('u99', 'algebra formulas', 'cəbr düsturları', (typeof lang !== 'undefined' ? lang : undefined));
                             relatedCategory = 'algebra';
                         }
                         if (relatedQuery) {
                             actions.push({
                                 type: 'relatedFormulas',
                                 isSecondaryChip: true,
-                                label: isEn ? 'Related Formulas' : 'Əlaqəli düsturlar',
+                                label: ui('u98', 'Related Formulas', 'Əlaqəli düsturlar', (typeof lang !== 'undefined' ? lang : undefined)),
                                 payload: { query: relatedQuery, category: relatedCategory }
                             });
                         }
@@ -2279,9 +2267,7 @@
                             ? `${dispInput} = ${val}  (${fracStr})`
                             : `${dispInput} = ${val}`;
                         if (hasAbs) {
-                            finalReply += isEn
-                                ? '\n\nNote: The absolute value (modulus) of a number represents its distance from zero on the number line and is always non-negative: |x| ≥ 0.'
-                                : '\n\nİzah: Ədədin modulu (mütləq qiyməti) onun koordinat başlanğıcından məsafəsidir və həmişə mənfi olmayan qiymət alır: |x| ≥ 0.';
+                            finalReply += ui('u116', '\n\nNote: The absolute value (modulus) of a number represents its distance from zero on the number line and is always non-negative: |x| ≥ 0.', '\n\nİzah: Ədədin modulu (mütləq qiyməti) onun koordinat başlanğıcından məsafəsidir və həmişə mənfi olmayan qiymət alır: |x| ≥ 0.', (typeof lang !== 'undefined' ? lang : undefined));
                         }
 
                         return finalize({
@@ -2318,7 +2304,7 @@
                     actions: [
                         {
                             type: 'openModule',
-                            label: isEn ? 'Open Module' : 'Bölməyə keç',
+                            label: ui('u117', 'Open Module', 'Bölməyə keç', (typeof lang !== 'undefined' ? lang : undefined)),
                             payload: { tab: shapeTopics[0].tab, subtab: shapeTopics[0].subtab, shape: shapeTopics[0].shape }
                         }
                     ]
@@ -2333,16 +2319,14 @@
                 intent: 'formula_hub',
                 normalizedQuery: norm.exprReady,
                 lang,
-                title: isEn ? 'Matching Formulas' : 'Uyğun Düsturlar',
-                replyText: isEn
-                    ? `Found ${formulaMatches.length} formula(s) from Formula Hub.`
-                    : `Düstur Mərkəzindən ${formulaMatches.length} uyğun düstur tapıldı.`,
+                title: ui('u118', 'Matching Formulas', 'Uyğun Düsturlar', (typeof lang !== 'undefined' ? lang : undefined)),
+                replyText: ui('u119', `Found ${formulaMatches.length} formula(s) from Formula Hub.`, `Düstur Mərkəzindən ${formulaMatches.length} uyğun düstur tapıldı.`, (typeof lang !== 'undefined' ? lang : undefined)),
                 formulas: formulaMatches,
                 actions: formulaMatches.map(f => ({
                     type: 'insertFormula',
                     label: f.actionType === 'editor'
-                        ? (isEn ? 'Insert to Editor' : 'Redaktora Ötür')
-                        : (isEn ? 'Open Module' : 'Modula Keç'),
+                        ? (ui('u120', 'Insert to Editor', 'Redaktora Ötür', (typeof lang !== 'undefined' ? lang : undefined)))
+                        : (ui('u121', 'Open Module', 'Modula Keç', (typeof lang !== 'undefined' ? lang : undefined))),
                     payload: { id: f.id }
                 }))
             });
@@ -2361,7 +2345,7 @@
                 actions: [
                     {
                         type: 'openModule',
-                        label: isEn ? 'Open Module' : 'Bölməyə keç',
+                        label: ui('u117', 'Open Module', 'Bölməyə keç', (typeof lang !== 'undefined' ? lang : undefined)),
                         payload: { tab: topics[0].tab, subtab: topics[0].subtab, shape: topics[0].shape }
                     }
                 ]
@@ -2372,10 +2356,8 @@
             intent: 'fallback',
             normalizedQuery: norm.exprReady,
             lang,
-            title: isEn ? 'No exact match found' : 'Uyğun nəticə tapılmadı',
-            replyText: isEn
-                ? 'Try an expression (e.g. "sin30°", "7,2/5?"), unit conversion ("5 km to m"), factorization ("factor x^2 - 9"), an equation ("x^2 - 5x + 6 = 0"), or "trigonometric formulas".'
-                : 'Misal ("sin30°", "7,2/5?"), vahid çevirməsi ("5 km neçə metrdir?"), vuruqlara ayırma ("vuruqlara ayır x^2 - 9"), tənlik ("x^2 - 5x + 6 = 0") və ya "triqonometrik düsturlar" yazın.',
+            title: ui('u122', 'No exact match found', 'Uyğun nəticə tapılmadı', (typeof lang !== 'undefined' ? lang : undefined)),
+            replyText: ui('u123', 'Try an expression (e.g. "sin30°", "7,2/5?"), unit conversion ("5 km to m"), factorization ("factor x^2 - 9"), an equation ("x^2 - 5x + 6 = 0"), or "trigonometric formulas".', 'Misal ("sin30°", "7,2/5?"), vahid çevirməsi ("5 km neçə metrdir?"), vuruqlara ayırma ("vuruqlara ayır x^2 - 9"), tənlik ("x^2 - 5x + 6 = 0") və ya "triqonometrik düsturlar" yazın.', (typeof lang !== 'undefined' ? lang : undefined)),
             actions: []
         });
     }
@@ -2391,7 +2373,6 @@
 
     function buildSocraticStepExplanation(stepObj, expression = '', lang = null) {
         const l = getActiveLang(lang);
-        const isEn = l === 'en';
         const title = formatHumanMath(String((stepObj && stepObj.title) || ''));
         const humanExpr = formatHumanMath(expression);
         const low = title.toLowerCase();
@@ -2399,129 +2380,100 @@
 
         if (/qarışıq|mixed/.test(low)) {
             return {
-                title: withExprTitle(isEn ? 'Why convert a mixed number first?' : 'Niyə əvvəlcə düzgün olmayan kəsrə çeviririk?'),
-                body: isEn
-                    ? `Great question! Multiplication and division act on the entire quantity. By rewriting a whole number + fraction as one improper fraction (whole × denominator + numerator), we put both parts over a single denominator so every operation applies uniformly without splitting terms.`
-                    : `Əla sualdır! Vurma və bölmə əməlləri kəsrin bütün qiymətinə təsir edir. Qarışıq ədədi (tam × məxrəc + sürət) vahid düzgün olmayan kəsrə çevirdikdə bütün hissələr eyni məxrəcə gəlir və hesab xətası ehtimalı sıfıra enir.`
+                title: withExprTitle(ui('u124', 'Why convert a mixed number first?', 'Niyə əvvəlcə düzgün olmayan kəsrə çeviririk?', (typeof lang !== 'undefined' ? lang : undefined))),
+                body: ui('u125', `Great question! Multiplication and division act on the entire quantity. By rewriting a whole number + fraction as one improper fraction (whole × denominator + numerator), we put both parts over a single denominator so every operation applies uniformly without splitting terms.`, `Əla sualdır! Vurma və bölmə əməlləri kəsrin bütün qiymətinə təsir edir. Qarışıq ədədi (tam × məxrəc + sürət) vahid düzgün olmayan kəsrə çevirdikdə bütün hissələr eyni məxrəcə gəlir və hesab xətası ehtimalı sıfıra enir.`, (typeof lang !== 'undefined' ? lang : undefined))
             };
         }
         if (/ortaq məxrəc|common denominator|əbob|gcd|əkob|lcm|ixtisar|simplify/.test(low)) {
             return {
-                title: withExprTitle(isEn ? 'Why use LCM / GCD with fractions?' : 'Kəsrlərdə niyə ƏKOB / ƏBOB istifadə olunur?'),
-                body: isEn
-                    ? `Think of fractions like slices of different sizes: you can only add or subtract halves and thirds once they share the same slice size (LCM). Simplifying by GCD keeps the ratio identical while reducing numbers to their cleanest form.`
-                    : `Kəsrləri müxtəlif ölçülü dilimlər kimi düşünün: 1/2 və 1/3-ü yalnız eyni ölçüyə (ortaq məxrəcə — ƏKOB) gətirdikdə toplamaq və ya çıxmaq olar. ƏBOB ilə ixtisar isə kəsrin qiymətini dəyişmədən ən sadə şəklinə salır.`
+                title: withExprTitle(ui('u126', 'Why use LCM / GCD with fractions?', 'Kəsrlərdə niyə ƏKOB / ƏBOB istifadə olunur?', (typeof lang !== 'undefined' ? lang : undefined))),
+                body: ui('u127', `Think of fractions like slices of different sizes: you can only add or subtract halves and thirds once they share the same slice size (LCM). Simplifying by GCD keeps the ratio identical while reducing numbers to their cleanest form.`, `Kəsrləri müxtəlif ölçülü dilimlər kimi düşünün: 1/2 və 1/3-ü yalnız eyni ölçüyə (ortaq məxrəcə — ƏKOB) gətirdikdə toplamaq və ya çıxmaq olar. ƏBOB ilə ixtisar isə kəsrin qiymətini dəyişmədən ən sadə şəklinə salır.`, (typeof lang !== 'undefined' ? lang : undefined))
             };
         }
         if (/pemdas|struktur|structure|ardıcıllıq|precedence|order of/.test(low)) {
             return {
-                title: withExprTitle(isEn ? 'Why follow PEMDAS order?' : 'Niyə PEMDAS ardıcıllığı tətbiq olunur?'),
-                body: isEn
-                    ? `PEMDAS guarantees every mathematician gets the exact same answer for ${humanExpr || 'this expression'}. Parentheses group priority parts first, then powers/roots (repeated multiplication), then ×/÷, and finally +/−.`
-                    : `PEMDAS qaydası ${humanExpr || 'bu ifadə'} üçün bütün dünyada eyni nəticənin alınmasını təmin edir: əvvəlcə mötərizələr, sonra qüvvətlər/köklər, ardınca vurma/bölmə, sonda isə toplama/çıxma icra edilir.`
+                title: withExprTitle(ui('u128', 'Why follow PEMDAS order?', 'Niyə PEMDAS ardıcıllığı tətbiq olunur?', (typeof lang !== 'undefined' ? lang : undefined))),
+                body: ui('u129', `PEMDAS guarantees every mathematician gets the exact same answer for ${humanExpr || 'this expression'}. Parentheses group priority parts first, then powers/roots (repeated multiplication), then ×/÷, and finally +/−.`, `PEMDAS qaydası ${humanExpr || 'bu ifadə'} üçün bütün dünyada eyni nəticənin alınmasını təmin edir: əvvəlcə mötərizələr, sonra qüvvətlər/köklər, ardınca vurma/bölmə, sonda isə toplama/çıxma icra edilir.`, (typeof lang !== 'undefined' ? lang : undefined))
             };
         }
         if (/kök|root|nth|dərəcədən/.test(low)) {
             return {
-                title: withExprTitle(isEn ? 'How does root degree control signs?' : 'Kök dərəcəsi işarəyə necə təsir edir?'),
-                body: isEn
-                    ? `An even root (like √) requires a non-negative radicand in real numbers because any real number squared is ≥ 0. An odd root (like ∛) preserves negative signs because (−a)³ = −(a³)!`
-                    : `Cüt dərəcəli kök (məsələn √) həqiqi ədədlərdə mənfi ola bilməz, çünki hər hansı ədədin kvadratı ≥ 0 olur. Tək dərəcəli kök (∛) isə mənfini qoruyur, çünki (−2)³ = −8 edir!`
+                title: withExprTitle(ui('u130', 'How does root degree control signs?', 'Kök dərəcəsi işarəyə necə təsir edir?', (typeof lang !== 'undefined' ? lang : undefined))),
+                body: ui('u131', `An even root (like √) requires a non-negative radicand in real numbers because any real number squared is ≥ 0. An odd root (like ∛) preserves negative signs because (−a)³ = −(a³)!`, `Cüt dərəcəli kök (məsələn √) həqiqi ədədlərdə mənfi ola bilməz, çünki hər hansı ədədin kvadratı ≥ 0 olur. Tək dərəcəli kök (∛) isə mənfini qoruyur, çünki (−2)³ = −8 edir!`, (typeof lang !== 'undefined' ? lang : undefined))
             };
         }
         if (/triqonometrik|trig|angle|bucaq/.test(low)) {
             return {
-                title: withExprTitle(isEn ? 'Angle mode awareness (DEG vs RAD)' : 'Bucaq rejimi (DEG və RAD fərqi)'),
-                body: isEn
-                    ? `Remember that 180° equals π radians. Always check whether the badge at the top of the display says DEG or RAD before evaluating trig functions.`
-                    : `Unutmayın ki, 180° = π radian deməkdir. Triqonometrik hesablamadan əvvəl ekranın yuxarısındakı DEG və ya RAD nişanını yoxlamaq vacibdir.`
+                title: withExprTitle(ui('u132', 'Angle mode awareness (DEG vs RAD)', 'Bucaq rejimi (DEG və RAD fərqi)', (typeof lang !== 'undefined' ? lang : undefined))),
+                body: ui('u133', `Remember that 180° equals π radians. Always check whether the badge at the top of the display says DEG or RAD before evaluating trig functions.`, `Unutmayın ki, 180° = π radian deməkdir. Triqonometrik hesablamadan əvvəl ekranın yuxarısındakı DEG və ya RAD nişanını yoxlamaq vacibdir.`, (typeof lang !== 'undefined' ? lang : undefined))
             };
         }
         if (/faiz|percentage/.test(low)) {
             return {
-                title: withExprTitle(isEn ? 'How does calculator percentage work?' : 'Kalkulyatorda faiz necə hesablanır?'),
-                body: isEn
-                    ? `In "A + B%", B% means B percent of the base A (A × B / 100), so 100 + 20% adds 20 to get 120. When isolated like (20%), it evaluates simply as 0.2.`
-                    : `"A + B%" yazılışında B% əsas A ədədinin B faizi deməkdir (A × B / 100), məsələn 100 + 20% = 120. Tək (20%) yazıldıqda isə sadəcə 0.2 kimi hesablanır.`
+                title: withExprTitle(ui('u134', 'How does calculator percentage work?', 'Kalkulyatorda faiz necə hesablanır?', (typeof lang !== 'undefined' ? lang : undefined))),
+                body: ui('u135', `In "A + B%", B% means B percent of the base A (A × B / 100), so 100 + 20% adds 20 to get 120. When isolated like (20%), it evaluates simply as 0.2.`, `"A + B%" yazılışında B% əsas A ədədinin B faizi deməkdir (A × B / 100), məsələn 100 + 20% = 120. Tək (20%) yazıldıqda isə sadəcə 0.2 kimi hesablanır.`, (typeof lang !== 'undefined' ? lang : undefined))
             };
         }
         if (/vuruq|kvadratlar fərqi|kublar|qruplaşdırma|tam kvadrat|factor|common factor|difference of squares|cubes|grouping|irreducible/.test(low)) {
             return {
-                title: withExprTitle(isEn ? 'Why factor polynomials step by step?' : 'Niyə çoxhədlini mərhələli vuruqlara ayırırıq?'),
-                body: isEn
-                    ? `Always extract the Greatest Common Factor (GCF) first so the remaining polynomial has smaller coefficients and lower degree. Then check algebraic identities (a²−b², a³±b³), quadratic trinomials, or 4-term grouping.`
-                    : `Əvvəlcə ortaq vuruğu mötərizə xaricinə çıxarmaq əmsalları kiçildir və gizli müxtəsər vurma düsturlarını (a²−b², a³±b³) görməyi asanlaşdırır. Sonra kvadrat üçhədli və ya qruplaşdırma tətbiq olunur.`
+                title: withExprTitle(ui('u136', 'Why factor polynomials step by step?', 'Niyə çoxhədlini mərhələli vuruqlara ayırırıq?', (typeof lang !== 'undefined' ? lang : undefined))),
+                body: ui('u137', `Always extract the Greatest Common Factor (GCF) first so the remaining polynomial has smaller coefficients and lower degree. Then check algebraic identities (a²−b², a³±b³), quadratic trinomials, or 4-term grouping.`, `Əvvəlcə ortaq vuruğu mötərizə xaricinə çıxarmaq əmsalları kiçildir və gizli müxtəsər vurma düsturlarını (a²−b², a³±b³) görməyi asanlaşdırır. Sonra kvadrat üçhədli və ya qruplaşdırma tətbiq olunur.`, (typeof lang !== 'undefined' ? lang : undefined))
             };
         }
         if (/çevirmə|dms|onluq dərəcə|dərəcədən|conversion|decimal degrees|d° m′ s″/.test(low)) {
             return {
-                title: withExprTitle(isEn ? 'How does SI / angle unit conversion work?' : 'Vahid və bucaq çevirməsi necə işləyir?'),
-                body: isEn
-                    ? `Every category converts through an exact SI or degree base unit (e.g. meters, kilograms, degrees): multiply by the source factor to reach the base unit, then divide by the target factor. For DMS, 1° = 60′ = 3600″.`
-                    : `Hər kateqoriyada vahidlər baza vahidi (metr, kiloqram, dərəcə) üzərindən çevrilir: əvvəlcə mənbə əmsalına vurub baza qiyməti tapılır, sonra hədəf vahidin əmsalına bölünür. DMS üçün 1° = 60′ = 3600″ qəbul edilir.`
+                title: withExprTitle(ui('u138', 'How does SI / angle unit conversion work?', 'Vahid və bucaq çevirməsi necə işləyir?', (typeof lang !== 'undefined' ? lang : undefined))),
+                body: ui('u139', `Every category converts through an exact SI or degree base unit (e.g. meters, kilograms, degrees): multiply by the source factor to reach the base unit, then divide by the target factor. For DMS, 1° = 60′ = 3600″.`, `Hər kateqoriyada vahidlər baza vahidi (metr, kiloqram, dərəcə) üzərindən çevrilir: əvvəlcə mənbə əmsalına vurub baza qiyməti tapılır, sonra hədəf vahidin əmsalına bölünür. DMS üçün 1° = 60′ = 3600″ qəbul edilir.`, (typeof lang !== 'undefined' ? lang : undefined))
             };
         }
 
         const rawExp = (stepObj && stepObj.explanation) ? formatHumanMath(stepObj.explanation) : '';
         return {
-            title: withExprTitle(isEn ? (title || 'Step Insight') : (title || 'Addımın İzahı')),
-            body: rawExp || (isEn
-                ? 'Each step transforms the expression equivalently so the final numerical value stays exact.'
-                : 'Hər bir addım ifadəni ekvivalent formada sadələşdirir və yekun qiymətin dəqiqliyini qoruyur.')
+            title: withExprTitle(title || ui('uStepInsight', 'Step Insight', 'Addımın İzahı', l)),
+            body: rawExp || (ui('u140', 'Each step transforms the expression equivalently so the final numerical value stays exact.', 'Hər bir addım ifadəni ekvivalent formada sadələşdirir və yekun qiymətin dəqiqliyini qoruyur.', (typeof lang !== 'undefined' ? lang : undefined)))
         };
     }
 
     function buildSocraticErrorDiagnosis(errorMsg, expression = '', lang = null) {
         const l = getActiveLang(lang);
-        const isEn = l === 'en';
         const msg = String(errorMsg || '').toLowerCase();
         const humanExpr = formatHumanMath(expression);
         const withExprTitle = (baseTitle) => formatSocraticTitle(baseTitle, expression);
 
         if (/(sıfıra bölmə|division by zero|div_zero)/.test(msg)) {
             return {
-                title: withExprTitle(isEn ? 'Why is division by zero undefined?' : 'Niyə sıfıra bölmək olmaz?'),
-                body: isEn
-                    ? `Think of a ÷ b = c as "what number c times b equals a?" If b = 0, then c × 0 is always 0 — so no finite number can ever work when a ≠ 0! Fix: check your denominator (${humanExpr || 'expr'}) and make sure it is non-zero.`
-                    : `a ÷ b = c yazılışı "hansı c ədədini b-yə vursaq a alınar?" deməkdir. Əgər b = 0 olarsa, c × 0 həmişə 0 verər! İfadənin məxrəcini yoxlayın və sıfırdan fərqli qiymət daxil edin.`
+                title: withExprTitle(ui('u141', 'Why is division by zero undefined?', 'Niyə sıfıra bölmək olmaz?', (typeof lang !== 'undefined' ? lang : undefined))),
+                body: ui('u142', `Think of a ÷ b = c as "what number c times b equals a?" If b = 0, then c × 0 is always 0 — so no finite number can ever work when a ≠ 0! Fix: check your denominator (${humanExpr || 'expr'}) and make sure it is non-zero.`, `a ÷ b = c yazılışı "hansı c ədədini b-yə vursaq a alınar?" deməkdir. Əgər b = 0 olarsa, c × 0 həmişə 0 verər! İfadənin məxrəcini yoxlayın və sıfırdan fərqli qiymət daxil edin.`, (typeof lang !== 'undefined' ? lang : undefined))
             };
         }
         if (/(diskriminant|discriminant|d < 0|d<0|complex)/.test(msg)) {
             return {
-                title: withExprTitle(isEn ? 'Negative Discriminant (D < 0)' : 'Mənfi Diskriminant (D < 0)'),
-                body: isEn
-                    ? `When D = b² − 4ac < 0, √D requires the square root of a negative number. The parabola does not cross the x-axis, so there are two conjugate complex roots instead of real roots.`
-                    : `D = b² − 4ac < 0 olduqda √D mənfi ədəddən kök tələb edir. Bu zaman parabola x oxunu kəsmir — həqiqi kök yoxdur, əvəzində iki qoşma kompleks kök alınır.`
+                title: withExprTitle(ui('u143', 'Negative Discriminant (D < 0)', 'Mənfi Diskriminant (D < 0)', (typeof lang !== 'undefined' ? lang : undefined))),
+                body: ui('u144', `When D = b² − 4ac < 0, √D requires the square root of a negative number. The parabola does not cross the x-axis, so there are two conjugate complex roots instead of real roots.`, `D = b² − 4ac < 0 olduqda √D mənfi ədəddən kök tələb edir. Bu zaman parabola x oxunu kəsmir — həqiqi kök yoxdur, əvəzində iki qoşma kompleks kök alınır.`, (typeof lang !== 'undefined' ? lang : undefined))
             };
         }
         if (/(loqarifm|logarithm|log|ln)/.test(msg)) {
             return {
-                title: withExprTitle(isEn ? 'Logarithm Domain Error (x > 0)' : 'Loqarifmin Təyin Oblastı (x > 0)'),
-                body: isEn
-                    ? `A logarithm asks "to what power must the base be raised to get x?" Positive bases raised to any real power are strictly positive, so the argument inside log(...) or ln(...) must be > 0.`
-                    : `Loqarifm "əsası neçənci qüvvətə yüksəltsək x alınar?" sualına cavab verir. Müsbət əsasın istənilən həqiqi qüvvəti həmişə > 0 olduğu üçün log/ln arqumenti müsbət olmalıdır.`
+                title: withExprTitle(ui('u145', 'Logarithm Domain Error (x > 0)', 'Loqarifmin Təyin Oblastı (x > 0)', (typeof lang !== 'undefined' ? lang : undefined))),
+                body: ui('u146', `A logarithm asks "to what power must the base be raised to get x?" Positive bases raised to any real power are strictly positive, so the argument inside log(...) or ln(...) must be > 0.`, `Loqarifm "əsası neçənci qüvvətə yüksəltsək x alınar?" sualına cavab verir. Müsbət əsasın istənilən həqiqi qüvvəti həmişə > 0 olduğu üçün log/ln arqumenti müsbət olmalıdır.`, (typeof lang !== 'undefined' ? lang : undefined))
             };
         }
         if (/(mənfi ədəddən|square root of a negative|sqrt)/.test(msg)) {
             return {
-                title: withExprTitle(isEn ? 'Even Root of a Negative Number' : 'Mənfi Ədəddən Cüt Kök'),
-                body: isEn
-                    ? `In real numbers, squaring any value yields ≥ 0, so √(negative) is undefined here. Tip: for cube or odd roots of negative numbers, long-press √ and use ∛ or ⁿ√□ (e.g. ∛(-8) = −2)!`
-                    : `Həqiqi ədədlərdə kvadrat kökaltı ifadə ≥ 0 olmalıdır. Məsləhət: mənfi ədədin tək dərəcəli kökünü (məsələn ∛(-8) = −2) hesablamaq üçün √ düyməsini basılı saxlayıb ∛ və ya ⁿ√□ seçin!`
+                title: withExprTitle(ui('u147', 'Even Root of a Negative Number', 'Mənfi Ədəddən Cüt Kök', (typeof lang !== 'undefined' ? lang : undefined))),
+                body: ui('u148', `In real numbers, squaring any value yields ≥ 0, so √(negative) is undefined here. Tip: for cube or odd roots of negative numbers, long-press √ and use ∛ or ⁿ√□ (e.g. ∛(-8) = −2)!`, `Həqiqi ədədlərdə kvadrat kökaltı ifadə ≥ 0 olmalıdır. Məsləhət: mənfi ədədin tək dərəcəli kökünü (məsələn ∛(-8) = −2) hesablamaq üçün √ düyməsini basılı saxlayıb ∛ və ya ⁿ√□ seçin!`, (typeof lang !== 'undefined' ? lang : undefined))
             };
         }
         if (/(mötərizə|parenthes|sintaksis|syntax|operand|çatışmır|missing)/.test(msg)) {
             return {
-                title: withExprTitle(isEn ? 'Syntax or Slot Mismatch' : 'Sintaksis və ya Yuva Uyğunsuzluğu'),
-                body: isEn
-                    ? `Check that every "(" has a matching ")", no operator (+, −, ×, ÷) is left hanging at the end, and every dashed parameter box (□) has a value filled in.`
-                    : `Hər "(" mötərizəsinin bağlandığını, sonda boş operator (+, −, ×, ÷) qalmadığını və bütün qırıq xətli parametr yuvalarının (□) doldurulduğunu yoxlayın.`
+                title: withExprTitle(ui('u149', 'Syntax or Slot Mismatch', 'Sintaksis və ya Yuva Uyğunsuzluğu', (typeof lang !== 'undefined' ? lang : undefined))),
+                body: ui('u150', `Check that every "(" has a matching ")", no operator (+, −, ×, ÷) is left hanging at the end, and every dashed parameter box (□) has a value filled in.`, `Hər "(" mötərizəsinin bağlandığını, sonda boş operator (+, −, ×, ÷) qalmadığını və bütün qırıq xətli parametr yuvalarının (□) doldurulduğunu yoxlayın.`, (typeof lang !== 'undefined' ? lang : undefined))
             };
         }
 
         return {
-            title: withExprTitle(isEn ? 'Error Diagnostic' : 'Xəta Diaqnostikası'),
-            body: errorMsg || (isEn ? 'Check expression values and domain constraints.' : 'İfadənin qiymətlərini və təyin oblastını yoxlayın.')
+            title: withExprTitle(ui('u151', 'Error Diagnostic', 'Xəta Diaqnostikası', (typeof lang !== 'undefined' ? lang : undefined))),
+            body: errorMsg || (ui('u152', 'Check expression values and domain constraints.', 'İfadənin qiymətlərini və təyin oblastını yoxlayın.', (typeof lang !== 'undefined' ? lang : undefined)))
         };
     }
 
@@ -2977,7 +2929,7 @@
             return `<div class="guide-msg guide-msg-user">${esc(msg.text)}</div>`;
         }
         const r = msg.response || {};
-        const isEn = r.lang === 'en';
+        const isAz = r.lang === 'az';
         let extraHtml = '';
 
         if (Array.isArray(r.formulas) && r.formulas.length > 0) {
@@ -2985,8 +2937,8 @@
                 ${r.formulas.map(f => {
                     const loc = f[r.lang] || f.az;
                     const btnText = f.actionType === 'editor'
-                        ? (isEn ? 'Insert to Editor' : 'Redaktora Ötür')
-                        : (isEn ? 'Open Module' : 'Modula Keç');
+                        ? (ui('u120', 'Insert to Editor', 'Redaktora Ötür', (typeof lang !== 'undefined' ? lang : undefined)))
+                        : (ui('u121', 'Open Module', 'Modula Keç', (typeof lang !== 'undefined' ? lang : undefined)));
                     return `
                         <div class="guide-mini-formula">
                             <div class="guide-mini-title">${esc(loc.title)}</div>
@@ -3014,9 +2966,9 @@
               </div>`
             : '';
 
-        const normalizedTitle = (!isEn && r.title === 'Notice')
+        const normalizedTitle = (!isAz && r.title === 'Notice')
             ? tr('guideBotResultTitle', 'Nəticə', 'Result', r.lang || 'az')
-            : (r.title || (isEn ? 'GuideBot 3.0' : 'Bələdçi 3.0'));
+            : (r.title || (ui('u100', 'GuideBot 3.0', 'Bələdçi 3.0', (typeof lang !== 'undefined' ? lang : undefined))));
 
         return `
             <div class="guide-msg guide-msg-bot">
@@ -3035,7 +2987,6 @@
         if (!popover) return;
 
         const lang = getActiveLang();
-        const isEn = lang === 'en';
         const activeTab = getActiveTabId();
 
         const titleEl = document.getElementById('guideBotTitle');
@@ -3082,12 +3033,12 @@
                 const defaultTopic = selectedTopicId ? getTopicById(selectedTopicId, lang) : (chips[0] || null);
                 const welcomeCard = `
                     <div class="guide-msg guide-msg-bot">
-                        <div class="guide-topic-title">${isEn ? '100% Offline Math Assistant' : '100% Oflayn Riyazi Köməkçi'}</div>
-                        <p class="guide-topic-desc">${isEn ? 'Try "sin30°", "factor x² - 5x + 6", "100 km/h to m/s", or "trigonometric formulas".' : '"sin30°", "vuruqlara ayır x² - 5x + 6", "5 km neçə metrdir" və ya "triqonometrik düsturlar" yazın.'}</p>
+                        <div class="guide-topic-title">${ui('u153', '100% Offline Math Assistant', '100% Oflayn Riyazi Köməkçi', (typeof lang !== 'undefined' ? lang : undefined))}</div>
+                        <p class="guide-topic-desc">${ui('u154', 'Try "sin30°", "factor x² - 5x + 6", "100 km/h to m/s", or "trigonometric formulas".', '"sin30°", "vuruqlara ayır x² - 5x + 6", "5 km neçə metrdir" və ya "triqonometrik düsturlar" yazın.', (typeof lang !== 'undefined' ? lang : undefined))}</p>
                         <div class="guide-followup-chips">
                             <button type="button" class="guide-followup-chip" data-followup-query="sin30°">sin30°</button>
-                            <button type="button" class="guide-followup-chip" data-followup-query="${isEn ? 'factor x^2 - 5x + 6' : 'vuruqlara ayır x^2 - 5x + 6'}">${isEn ? 'Factor x² - 5x + 6' : 'Vuruqlara ayır'}</button>
-                            <button type="button" class="guide-followup-chip" data-followup-query="${isEn ? '100 km/h to m/s' : '100 km/saat neçə m/s'}">${isEn ? '100 km/h → m/s' : '100 km/saat → m/s'}</button>
+                            <button type="button" class="guide-followup-chip" data-followup-query="${ui('u155', 'factor x^2 - 5x + 6', 'vuruqlara ayır x^2 - 5x + 6', (typeof lang !== 'undefined' ? lang : undefined))}">${ui('u156', 'Factor x² - 5x + 6', 'Vuruqlara ayır', (typeof lang !== 'undefined' ? lang : undefined))}</button>
+                            <button type="button" class="guide-followup-chip" data-followup-query="${ui('u157', '100 km/h to m/s', '100 km/saat neçə m/s', (typeof lang !== 'undefined' ? lang : undefined))}">${ui('u158', '100 km/h → m/s', '100 km/saat → m/s', (typeof lang !== 'undefined' ? lang : undefined))}</button>
                         </div>
                     </div>
                 `;
@@ -3097,7 +3048,7 @@
                         <div class="guide-topic-formula">${esc(defaultTopic.formula)}</div>
                         <p class="guide-topic-desc">${esc(defaultTopic.desc)}</p>
                         <button type="button" class="guide-open-btn" data-open-tab="${esc(defaultTopic.tab)}" data-open-subtab="${esc(defaultTopic.subtab || '')}" data-open-shape="${esc(defaultTopic.shape || '')}">
-                            ${isEn ? 'Open Module' : 'Bölməyə keç'} →
+                            ${ui('u117', 'Open Module', 'Bölməyə keç', (typeof lang !== 'undefined' ? lang : undefined))} →
                         </button>
                     </div>
                 ` : '';
@@ -3343,13 +3294,14 @@
         return ids.map(id => {
             const topic = TOPICS.find(t => t.id === id);
             if (!topic) return null;
+            const loc = topic[l] || topic.en || topic.az;
             return {
                 id: topic.id,
                 tab: topic.tab,
                 subtab: topic.subtab || null,
-                title: topic[l].title,
-                formula: topic[l].formula,
-                desc: topic[l].desc
+                title: loc.title,
+                formula: loc.formula,
+                desc: loc.desc
             };
         }).filter(Boolean);
     }
@@ -3362,7 +3314,7 @@
 
         const scored = [];
         for (const topic of TOPICS) {
-            const loc = topic[l];
+            const loc = topic[l] || topic.en || topic.az;
             let score = 0;
             for (const kw of topic.keywords) {
                 const k = kw.toLowerCase();
@@ -3399,14 +3351,15 @@
         const l = getActiveLang(lang);
         const topic = TOPICS.find(t => t.id === id);
         if (!topic) return null;
+        const loc = topic[l] || topic.en || topic.az;
         return {
             id: topic.id,
             tab: topic.tab,
             subtab: topic.subtab || null,
             shape: topic.shape || null,
-            title: topic[l].title,
-            formula: topic[l].formula,
-            desc: topic[l].desc
+            title: loc.title,
+            formula: loc.formula,
+            desc: loc.desc
         };
     }
 

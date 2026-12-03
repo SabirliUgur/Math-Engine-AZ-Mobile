@@ -1,5 +1,5 @@
 /**
- * i18n Translation Engine for Math EA (Mobile v1.8.7)
+ * i18n Translation Engine for Math EA (Mobile v1.8.8)
  * Zero-dependency multi-language support: az, en, tr, ru, de, fr, it, pl, es
  */
 
@@ -45,7 +45,7 @@
 
             // Smart Formula Hub
             secFormulasTitle: "Ağıllı Düstur Mərkəzi",
-            secFormulasSubtitle: "100% oflayn ikidilli kurikulum düsturları — redaktora hazır şablonlar və modullar",
+            secFormulasSubtitle: "100% oflayn tədris proqramı düsturları — redaktora hazır şablonlar və modullar",
             formulaSearchPlaceholder: "Düstur, teorem və ya mövzu axtar...",
 
             // Calculator
@@ -146,7 +146,7 @@
             hapticEnabled: "Aktiv",
             hapticDisabled: "Deaktiv",
             hapticNote: "Vibrasiya dəstəklənən mobil brauzerlərdə (Android Chrome, Samsung Internet) işləyir, masaüstü və iOS Safari cihazlarında nəzərə alınmır.",
-            versionInfo: "Mobile v1.8.7 · Android Tətbiqi (Capacitor)",
+            versionInfo: "Mobile v1.8.8 · Android Tətbiqi (Capacitor)",
 
             // Advanced Features Section
             labsSectionTitle: "Təkmilləşmiş Xüsusiyyətlər",
@@ -160,18 +160,18 @@
             sysInfoSubtitle: "Android mobil mühərriki və cihaz konfiqurasiyası",
             appVersionLabel: "Tətbiq Versiyası",
             appVersion: "Tətbiq Versiyası",
-            appVersionVal: "Mobile v1.8.7 (Android Capacitor)",
+            appVersionVal: "Mobile v1.8.8 (Android Capacitor)",
             pwaCacheLabel: "Oflayn Keş Statusu",
             pwaCacheStatus: "Oflayn Keş Statusu",
-            pwaCacheActive: "Oflayn Hazır (Mobile v1.8.7)",
-            mobileUpdatesNote: "Veb-only yeniləmələr dayandırılıb — müstəqil Android tətbiqi (Mobile v1.8.7).",
+            pwaCacheActive: "Oflayn Hazır (Mobile v1.8.8)",
+            mobileUpdatesNote: "Veb-only yeniləmələr dayandırılıb — müstəqil Android tətbiqi (Mobile v1.8.8).",
             updateCheckerTitle: "Android Yeniləmə Yoxlayıcısı",
             updateCheckerDesc: "Onlayn olduqda GitHub Releases üzərindən yeni .apk buraxılışlarını yoxlayın",
             updateCheckBtn: "Yeniləməni yoxla",
             updateChecking: "Yoxlanılır...",
             updateOffline: "Şəbəkə bağlantısı yoxdur (Oflayn).",
-            updateNoRelease: "Hələ GitHub .apk buraxılışı dərc olunmayıb — Mobile v1.8.7 aktivdir.",
-            updateLatest: "Ən son versiyadan istifadə edirsiniz (Mobile v1.8.7).",
+            updateNoRelease: "Hələ GitHub .apk buraxılışı dərc olunmayıb — Mobile v1.8.8 aktivdir.",
+            updateLatest: "Ən son versiyadan istifadə edirsiniz (Mobile v1.8.8).",
             updateAvailable: "Yeni versiya mövcuddur:",
             updateDownloadApk: "İndi Yenilə",
             playStoreBadgeTitle: "Google Play Store",
@@ -747,7 +747,7 @@
 
             // Smart Formula Hub
             secFormulasTitle: "Smart Formula Hub",
-            secFormulasSubtitle: "100% offline bilingual curriculum formulas — ready AST templates and modules",
+            secFormulasSubtitle: "100% offline curriculum formulas — ready templates and modules for the editor",
             formulaSearchPlaceholder: "Search formula, theorem, or topic...",
 
             // Calculator
@@ -848,7 +848,7 @@
             hapticEnabled: "Enabled",
             hapticDisabled: "Disabled",
             hapticNote: "Haptic feedback works on supported mobile browsers (Android Chrome, Samsung Internet) and is safely ignored on desktop and iOS Safari.",
-            versionInfo: "Mobile v1.8.7 · Standalone Android App (Capacitor)",
+            versionInfo: "Mobile v1.8.8 · Standalone Android App (Capacitor)",
 
             // Advanced Features Section
             labsSectionTitle: "Advanced Features",
@@ -862,18 +862,18 @@
             sysInfoSubtitle: "Android mobile runtime and device configuration",
             appVersionLabel: "Application Version",
             appVersion: "Application Version",
-            appVersionVal: "Mobile v1.8.7 (Android Capacitor)",
+            appVersionVal: "Mobile v1.8.8 (Android Capacitor)",
             pwaCacheLabel: "Offline Cache Status",
             pwaCacheStatus: "Offline Cache Status",
-            pwaCacheActive: "Offline Ready (Mobile v1.8.7)",
-            mobileUpdatesNote: "Web-only updates paused — standalone Android App (Mobile v1.8.7).",
+            pwaCacheActive: "Offline Ready (Mobile v1.8.8)",
+            mobileUpdatesNote: "Web-only updates paused — standalone Android App (Mobile v1.8.8).",
             updateCheckerTitle: "Android Release Checker",
             updateCheckerDesc: "Check GitHub Releases for newer .apk builds when online",
             updateCheckBtn: "Check for Updates",
             updateChecking: "Checking...",
             updateOffline: "No internet connection (Offline).",
-            updateNoRelease: "No GitHub .apk releases published yet — running Mobile v1.8.7.",
-            updateLatest: "You are using the latest version (Mobile v1.8.7).",
+            updateNoRelease: "No GitHub .apk releases published yet — running Mobile v1.8.8.",
+            updateLatest: "You are using the latest version (Mobile v1.8.8).",
             updateAvailable: "New version available:",
             updateDownloadApk: "Update Now",
             playStoreBadgeTitle: "Google Play Store",
@@ -1449,7 +1449,7 @@
 
             // Akıllı Formül Merkezi
             secFormulasTitle: "Akıllı Formül Merkezi",
-            secFormulasSubtitle: "100% çevrimdışı iki dilli müfredat formülleri — düzenleyiciye hazır şablonlar ve modüller",
+            secFormulasSubtitle: "100% çevrimdışı müfredat formülleri — düzenleyiciye hazır şablonlar ve modüller",
             formulaSearchPlaceholder: "Formül, teorem veya konu ara...",
 
             // Hesap Makinesi
@@ -1543,7 +1543,7 @@
             hapticEnabled: "Etkin",
             hapticDisabled: "Devre dışı",
             hapticNote: "Titreşimi destekleyen mobil tarayıcılarda (Android Chrome, Samsung Internet) çalışır; masaüstü ve iOS Safari cihazlarında dikkate alınmaz.",
-            versionInfo: "Mobile v1.8.7 · Android Uygulaması (Capacitor)",
+            versionInfo: "Mobile v1.8.8 · Android Uygulaması (Capacitor)",
 
             // Gelişmiş Özellikler
             labsSectionTitle: "Gelişmiş Özellikler",
@@ -1557,18 +1557,18 @@
             sysInfoSubtitle: "Android mobil çalışma zamanı ve cihaz yapılandırması",
             appVersionLabel: "Uygulama Sürümü",
             appVersion: "Uygulama Sürümü",
-            appVersionVal: "Mobile v1.8.7 (Android Capacitor)",
+            appVersionVal: "Mobile v1.8.8 (Android Capacitor)",
             pwaCacheLabel: "Çevrimdışı Önbellek Durumu",
             pwaCacheStatus: "Çevrimdışı Önbellek Durumu",
-            pwaCacheActive: "Çevrimdışı Hazır (Mobile v1.8.7)",
-            mobileUpdatesNote: "Yalnızca web güncellemeleri durduruldu — bağımsız Android uygulaması (Mobile v1.8.7).",
+            pwaCacheActive: "Çevrimdışı Hazır (Mobile v1.8.8)",
+            mobileUpdatesNote: "Yalnızca web güncellemeleri durduruldu — bağımsız Android uygulaması (Mobile v1.8.8).",
             updateCheckerTitle: "Android Güncelleme Denetleyicisi",
             updateCheckerDesc: "Çevrimiçi olduğunuzda GitHub Releases üzerinden yeni .apk sürümlerini denetleyin",
             updateCheckBtn: "Güncellemeyi denetle",
             updateChecking: "Denetleniyor...",
             updateOffline: "Ağ bağlantısı yok (Çevrimdışı).",
-            updateNoRelease: "Henüz GitHub .apk sürümü yayımlanmadı — Mobile v1.8.7 etkin.",
-            updateLatest: "En son sürümü kullanıyorsunuz (Mobile v1.8.7).",
+            updateNoRelease: "Henüz GitHub .apk sürümü yayımlanmadı — Mobile v1.8.8 etkin.",
+            updateLatest: "En son sürümü kullanıyorsunuz (Mobile v1.8.8).",
             updateAvailable: "Yeni sürüm mevcut:",
             updateDownloadApk: "Şimdi Güncelle",
             playStoreBadgeTitle: "Google Play Store",
@@ -2144,7 +2144,7 @@
 
             // Умный центр формул
             secFormulasTitle: "Умный центр формул",
-            secFormulasSubtitle: "100% офлайн-формулы школьной программы на двух языках — готовые шаблоны и модули для редактора",
+            secFormulasSubtitle: "100% офлайн-формулы школьной программы — готовые шаблоны и модули для редактора",
             formulaSearchPlaceholder: "Поиск формулы, теоремы или темы...",
 
             // Калькулятор
@@ -2238,7 +2238,7 @@
             hapticEnabled: "Включено",
             hapticDisabled: "Выключено",
             hapticNote: "Работает в мобильных браузерах с поддержкой вибрации (Android Chrome, Samsung Internet); на настольных устройствах и iOS Safari не учитывается.",
-            versionInfo: "Mobile v1.8.7 · Android-приложение (Capacitor)",
+            versionInfo: "Mobile v1.8.8 · Android-приложение (Capacitor)",
 
             // Расширенные функции
             labsSectionTitle: "Расширенные функции",
@@ -2252,18 +2252,18 @@
             sysInfoSubtitle: "Среда выполнения Android и конфигурация устройства",
             appVersionLabel: "Версия приложения",
             appVersion: "Версия приложения",
-            appVersionVal: "Mobile v1.8.7 (Android Capacitor)",
+            appVersionVal: "Mobile v1.8.8 (Android Capacitor)",
             pwaCacheLabel: "Статус офлайн-кэша",
             pwaCacheStatus: "Статус офлайн-кэша",
-            pwaCacheActive: "Готово к офлайн-работе (Mobile v1.8.7)",
-            mobileUpdatesNote: "Веб-обновления приостановлены — автономное Android-приложение (Mobile v1.8.7).",
+            pwaCacheActive: "Готово к офлайн-работе (Mobile v1.8.8)",
+            mobileUpdatesNote: "Веб-обновления приостановлены — автономное Android-приложение (Mobile v1.8.8).",
             updateCheckerTitle: "Проверка обновлений Android",
             updateCheckerDesc: "Проверяйте новые сборки .apk в GitHub Releases при наличии подключения",
             updateCheckBtn: "Проверить обновление",
             updateChecking: "Проверка...",
             updateOffline: "Нет подключения к сети (офлайн).",
-            updateNoRelease: "Релизы .apk на GitHub ещё не опубликованы — активна Mobile v1.8.7.",
-            updateLatest: "Вы используете последнюю версию (Mobile v1.8.7).",
+            updateNoRelease: "Релизы .apk на GitHub ещё не опубликованы — активна Mobile v1.8.8.",
+            updateLatest: "Вы используете последнюю версию (Mobile v1.8.8).",
             updateAvailable: "Доступна новая версия:",
             updateDownloadApk: "Обновить сейчас",
             playStoreBadgeTitle: "Google Play Store",
@@ -2839,7 +2839,7 @@
 
             // Intelligentes Formelzentrum
             secFormulasTitle: "Intelligentes Formelzentrum",
-            secFormulasSubtitle: "100 % offline verfügbare zweisprachige Lehrplanformeln — fertige Vorlagen und Module für den Editor",
+            secFormulasSubtitle: "100% offline verfügbare Lehrplanformeln — fertige Vorlagen und Module für den Editor",
             formulaSearchPlaceholder: "Formel, Satz oder Thema suchen...",
 
             // Rechner
@@ -2933,7 +2933,7 @@
             hapticEnabled: "Aktiv",
             hapticDisabled: "Deaktiviert",
             hapticNote: "Funktioniert in mobilen Browsern mit Vibrationsunterstützung (Android Chrome, Samsung Internet); wird auf Desktop-Geräten und iOS Safari nicht berücksichtigt.",
-            versionInfo: "Mobile v1.8.7 · Android-App (Capacitor)",
+            versionInfo: "Mobile v1.8.8 · Android-App (Capacitor)",
 
             // Erweiterte Funktionen
             labsSectionTitle: "Erweiterte Funktionen",
@@ -2947,18 +2947,18 @@
             sysInfoSubtitle: "Android-Laufzeitumgebung und Gerätekonfiguration",
             appVersionLabel: "App-Version",
             appVersion: "App-Version",
-            appVersionVal: "Mobile v1.8.7 (Android Capacitor)",
+            appVersionVal: "Mobile v1.8.8 (Android Capacitor)",
             pwaCacheLabel: "Status des Offline-Caches",
             pwaCacheStatus: "Status des Offline-Caches",
-            pwaCacheActive: "Offline bereit (Mobile v1.8.7)",
-            mobileUpdatesNote: "Web-Aktualisierungen ausgesetzt — eigenständige Android-App (Mobile v1.8.7).",
+            pwaCacheActive: "Offline bereit (Mobile v1.8.8)",
+            mobileUpdatesNote: "Web-Aktualisierungen ausgesetzt — eigenständige Android-App (Mobile v1.8.8).",
             updateCheckerTitle: "Android-Update-Prüfung",
             updateCheckerDesc: "Bei bestehender Verbindung neue .apk-Versionen über GitHub Releases prüfen",
             updateCheckBtn: "Update prüfen",
             updateChecking: "Wird geprüft...",
             updateOffline: "Keine Netzwerkverbindung (offline).",
-            updateNoRelease: "Noch keine GitHub-.apk-Version veröffentlicht — Mobile v1.8.7 aktiv.",
-            updateLatest: "Sie verwenden die neueste Version (Mobile v1.8.7).",
+            updateNoRelease: "Noch keine GitHub-.apk-Version veröffentlicht — Mobile v1.8.8 aktiv.",
+            updateLatest: "Sie verwenden die neueste Version (Mobile v1.8.8).",
             updateAvailable: "Neue Version verfügbar:",
             updateDownloadApk: "Jetzt aktualisieren",
             playStoreBadgeTitle: "Google Play Store",
@@ -3529,7 +3529,7 @@
             historyLabelSave: "Enregistrer",
             worksheetShareLabel: "Partager la fiche",
             secFormulasTitle: "Centre intelligent de formules",
-            secFormulasSubtitle: "Formules du programme 100 % hors ligne et bilingues — modèles et modules AST prêts à l'emploi",
+            secFormulasSubtitle: "Formules du programme 100 % hors ligne — modèles et modules prêts à l'emploi pour l'éditeur",
             formulaSearchPlaceholder: "Rechercher une formule, un théorème ou un sujet...",
             modeBesit: "Simple",
             modeElmi: "Scientifique",
@@ -3619,7 +3619,7 @@
             hapticEnabled: "Activé",
             hapticDisabled: "Désactivé",
             hapticNote: "Le retour haptique fonctionne sur les navigateurs mobiles compatibles (Android Chrome, Samsung Internet) et est ignoré sans risque sur ordinateur et iOS Safari.",
-            versionInfo: "Mobile v1.8.7 · Application Android autonome (Capacitor)",
+            versionInfo: "Mobile v1.8.8 · Application Android autonome (Capacitor)",
             labsSectionTitle: "Fonctionnalités avancées",
             labsSectionSubtitle: "Outils d'assistance et fonctionnalités supplémentaires",
             labsGuideTitle: "Guide interactif",
@@ -3629,18 +3629,18 @@
             sysInfoSubtitle: "Environnement d'exécution mobile Android et configuration de l'appareil",
             appVersionLabel: "Version de l'application",
             appVersion: "Version de l'application",
-            appVersionVal: "Mobile v1.8.7 (Android Capacitor)",
+            appVersionVal: "Mobile v1.8.8 (Android Capacitor)",
             pwaCacheLabel: "État du cache hors ligne",
             pwaCacheStatus: "État du cache hors ligne",
-            pwaCacheActive: "Prêt hors ligne (Mobile v1.8.7)",
-            mobileUpdatesNote: "Mises à jour web suspendues — application Android autonome (Mobile v1.8.7).",
+            pwaCacheActive: "Prêt hors ligne (Mobile v1.8.8)",
+            mobileUpdatesNote: "Mises à jour web suspendues — application Android autonome (Mobile v1.8.8).",
             updateCheckerTitle: "Vérificateur de versions Android",
             updateCheckerDesc: "Vérifier les versions GitHub pour des builds .apk plus récents en ligne",
             updateCheckBtn: "Rechercher des mises à jour",
             updateChecking: "Vérification...",
             updateOffline: "Aucune connexion Internet (hors ligne).",
-            updateNoRelease: "Aucune version .apk GitHub publiée pour l'instant — exécution de Mobile v1.8.7.",
-            updateLatest: "Vous utilisez la dernière version (Mobile v1.8.7).",
+            updateNoRelease: "Aucune version .apk GitHub publiée pour l'instant — exécution de Mobile v1.8.8.",
+            updateLatest: "Vous utilisez la dernière version (Mobile v1.8.8).",
             updateAvailable: "Nouvelle version disponible :",
             updateDownloadApk: "Mettre à jour",
             playStoreBadgeTitle: "Google Play Store",
@@ -4195,7 +4195,7 @@
             historyLabelSave: "Salva",
             worksheetShareLabel: "Condividi scheda",
             secFormulasTitle: "Hub intelligente delle formule",
-            secFormulasSubtitle: "Formule curriculari bilingui al 100% offline — modelli e moduli AST pronti all'uso",
+            secFormulasSubtitle: "Formule curriculari al 100% offline — modelli e moduli pronti per l'editor",
             formulaSearchPlaceholder: "Cerca formula, teorema o argomento...",
             modeBesit: "Base",
             modeElmi: "Scientifica",
@@ -4285,7 +4285,7 @@
             hapticEnabled: "Attivato",
             hapticDisabled: "Disattivato",
             hapticNote: "Il feedback aptico funziona sui browser mobili supportati (Android Chrome, Samsung Internet) e viene ignorato in sicurezza su desktop e iOS Safari.",
-            versionInfo: "Mobile v1.8.7 · App Android standalone (Capacitor)",
+            versionInfo: "Mobile v1.8.8 · App Android standalone (Capacitor)",
             labsSectionTitle: "Funzionalità avanzate",
             labsSectionSubtitle: "Strumenti di supporto e funzionalità aggiuntive",
             labsGuideTitle: "Guida interattiva",
@@ -4295,18 +4295,18 @@
             sysInfoSubtitle: "Runtime mobile Android e configurazione del dispositivo",
             appVersionLabel: "Versione dell'applicazione",
             appVersion: "Versione dell'applicazione",
-            appVersionVal: "Mobile v1.8.7 (Android Capacitor)",
+            appVersionVal: "Mobile v1.8.8 (Android Capacitor)",
             pwaCacheLabel: "Stato della cache offline",
             pwaCacheStatus: "Stato della cache offline",
-            pwaCacheActive: "Pronto offline (Mobile v1.8.7)",
-            mobileUpdatesNote: "Aggiornamenti solo web sospesi — app Android standalone (Mobile v1.8.7).",
+            pwaCacheActive: "Pronto offline (Mobile v1.8.8)",
+            mobileUpdatesNote: "Aggiornamenti solo web sospesi — app Android standalone (Mobile v1.8.8).",
             updateCheckerTitle: "Verifica versioni Android",
             updateCheckerDesc: "Controlla le release GitHub per build .apk più recenti quando sei online",
             updateCheckBtn: "Controlla aggiornamenti",
             updateChecking: "Verifica in corso...",
             updateOffline: "Nessuna connessione Internet (offline).",
-            updateNoRelease: "Nessuna release .apk GitHub pubblicata — in esecuzione Mobile v1.8.7.",
-            updateLatest: "Stai usando la versione più recente (Mobile v1.8.7).",
+            updateNoRelease: "Nessuna release .apk GitHub pubblicata — in esecuzione Mobile v1.8.8.",
+            updateLatest: "Stai usando la versione più recente (Mobile v1.8.8).",
             updateAvailable: "Nuova versione disponibile:",
             updateDownloadApk: "Aggiorna ora",
             playStoreBadgeTitle: "Google Play Store",
@@ -4861,7 +4861,7 @@
             historyLabelSave: "Zapisz",
             worksheetShareLabel: "Udostępnij kartę",
             secFormulasTitle: "Inteligentne centrum wzorów",
-            secFormulasSubtitle: "Wzory programowe w 100% offline i dwujęzyczne — gotowe szablony i moduły AST",
+            secFormulasSubtitle: "Wzory programowe w 100% offline — gotowe szablony i moduły do edytora",
             formulaSearchPlaceholder: "Szukaj wzoru, twierdzenia lub tematu...",
             modeBesit: "Podstawowy",
             modeElmi: "Naukowy",
@@ -4951,7 +4951,7 @@
             hapticEnabled: "Włączone",
             hapticDisabled: "Wyłączone",
             hapticNote: "Feedback haptyczny działa w obsługiwanych przeglądarkach mobilnych (Android Chrome, Samsung Internet) i jest bezpiecznie pomijany na komputerze oraz w iOS Safari.",
-            versionInfo: "Mobile v1.8.7 · Samodzielna aplikacja Android (Capacitor)",
+            versionInfo: "Mobile v1.8.8 · Samodzielna aplikacja Android (Capacitor)",
             labsSectionTitle: "Zaawansowane funkcje",
             labsSectionSubtitle: "Dodatkowe narzędzia pomocnicze i funkcje asystenta",
             labsGuideTitle: "Interaktywny przewodnik",
@@ -4961,18 +4961,18 @@
             sysInfoSubtitle: "Środowisko uruchomieniowe Android i konfiguracja urządzenia",
             appVersionLabel: "Wersja aplikacji",
             appVersion: "Wersja aplikacji",
-            appVersionVal: "Mobile v1.8.7 (Android Capacitor)",
+            appVersionVal: "Mobile v1.8.8 (Android Capacitor)",
             pwaCacheLabel: "Stan pamięci podręcznej offline",
             pwaCacheStatus: "Stan pamięci podręcznej offline",
-            pwaCacheActive: "Gotowe offline (Mobile v1.8.7)",
-            mobileUpdatesNote: "Aktualizacje wyłącznie webowe wstrzymane — samodzielna aplikacja Android (Mobile v1.8.7).",
+            pwaCacheActive: "Gotowe offline (Mobile v1.8.8)",
+            mobileUpdatesNote: "Aktualizacje wyłącznie webowe wstrzymane — samodzielna aplikacja Android (Mobile v1.8.8).",
             updateCheckerTitle: "Sprawdzanie wersji Android",
             updateCheckerDesc: "Sprawdzaj wydania GitHub pod kątem nowszych kompilacji .apk, gdy jesteś online",
             updateCheckBtn: "Sprawdź aktualizacje",
             updateChecking: "Sprawdzanie...",
             updateOffline: "Brak połączenia z Internetem (offline).",
-            updateNoRelease: "Nie opublikowano jeszcze wydań .apk w GitHub — uruchomiono Mobile v1.8.7.",
-            updateLatest: "Używasz najnowszej wersji (Mobile v1.8.7).",
+            updateNoRelease: "Nie opublikowano jeszcze wydań .apk w GitHub — uruchomiono Mobile v1.8.8.",
+            updateLatest: "Używasz najnowszej wersji (Mobile v1.8.8).",
             updateAvailable: "Dostępna jest nowa wersja:",
             updateDownloadApk: "Zaktualizuj teraz",
             playStoreBadgeTitle: "Google Play Store",
@@ -5527,7 +5527,7 @@
             historyLabelSave: "Guardar",
             worksheetShareLabel: "Compartir hoja",
             secFormulasTitle: "Centro inteligente de fórmulas",
-            secFormulasSubtitle: "Fórmulas curriculares 100 % sin conexión y bilingües — plantillas y módulos AST listos para usar",
+            secFormulasSubtitle: "Fórmulas curriculares 100 % sin conexión — plantillas y módulos listos para usar en el editor",
             formulaSearchPlaceholder: "Buscar fórmula, teorema o tema...",
             modeBesit: "Básica",
             modeElmi: "Científica",
@@ -6172,17 +6172,44 @@
         }
     };
 
+    const SUPPORTED_LANGS = ['az', 'en', 'tr', 'ru', 'de', 'fr', 'it', 'pl', 'es'];
+
+    /** Normalize "tr-TR", "ru_RU", "de" etc. to one of the nine supported language codes. */
+    function normalizeLang(code) {
+        if (typeof code !== 'string') return null;
+        const base = code.trim().toLowerCase().split(/[-_]/)[0];
+        return SUPPORTED_LANGS.indexOf(base) !== -1 ? base : null;
+    }
+
+    /**
+     * Read the device/system locale on first launch.
+     * Returns null when no locale information is exposed (keeps the previous default),
+     * otherwise the matched supported language or 'en' for unsupported locales.
+     */
+    function detectDeviceLanguage() {
+        try {
+            if (typeof navigator !== 'undefined' && typeof document !== 'undefined') {
+                const raw = navigator.language
+                    || (Array.isArray(navigator.languages) ? navigator.languages[0] : null);
+                if (typeof raw === 'string' && raw) {
+                    return normalizeLang(raw) || 'en';
+                }
+            }
+        } catch (e) {}
+        return null;
+    }
+
     let currentLang = 'az';
 
     function init() {
+        let saved = null;
         if (typeof localStorage !== 'undefined') {
             try {
-                const saved = localStorage.getItem(STORAGE_KEY);
-                if (saved && TRANSLATIONS[saved]) {
-                    currentLang = saved;
-                }
+                const value = localStorage.getItem(STORAGE_KEY);
+                if (value && TRANSLATIONS[value]) saved = value;
             } catch (e) {}
         }
+        currentLang = saved || detectDeviceLanguage() || 'az';
         if (typeof window !== 'undefined' && window.MathCore && typeof window.MathCore.setLanguage === 'function') {
             window.MathCore.setLanguage(currentLang);
         }
@@ -6278,6 +6305,9 @@
         t,
         setLanguage,
         getLanguage,
+        detectDeviceLanguage,
+        normalizeLang,
+        SUPPORTED_LANGS,
         applyLanguage,
         TRANSLATIONS,
         translations: TRANSLATIONS

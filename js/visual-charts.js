@@ -15,6 +15,23 @@
     }
 }(typeof self !== 'undefined' ? self : this, function () {
     'use strict';
+    function getUiStrings() {
+        if (typeof window !== 'undefined' && window.UIStrings) return window.UIStrings;
+        if (typeof UIStrings !== 'undefined' && UIStrings) return UIStrings;
+        if (typeof require === 'function') {
+            try { return require('./ui-strings'); } catch (e) { return null; }
+        }
+        return null;
+    }
+
+    /** Nine-language lookup with the lang -> en -> az -> key fallback chain. */
+    function ui(key, en, az, explicitLang) {
+        const strings = getUiStrings();
+        return strings && typeof strings.t === 'function'
+            ? strings.t(key, en, explicitLang, az)
+            : ((explicitLang || getActiveLang()) === 'az' ? az : en);
+    }
+
 
     function formatVal(v) {
         if (v === undefined || v === null || isNaN(v)) return '';
@@ -42,7 +59,6 @@
      */
     function renderGeometry(shapeKey, modeId, vals = {}, lang) {
         if (!shapeKey) return '';
-        const isEn = getActiveLang(lang) === 'en';
 
         const w = 400;
         const h = 280;
@@ -67,7 +83,7 @@
                     <circle cx="285" cy="140" r="3" fill="${guideCol}" />
                     <!-- Label -->
                     <text x="242" y="132" fill="${textCol}" font-family="${fontMono}" font-size="13" font-weight="600" text-anchor="middle">r = ${rVal}</text>
-                    <text x="200" y="248" fill="${textSec}" font-family="${fontMono}" font-size="12" text-anchor="middle">${isEn ? 'Circle' : 'Dairə'} · O(0,0)</text>
+                    <text x="200" y="248" fill="${textSec}" font-family="${fontMono}" font-size="12" text-anchor="middle">${ui('u1', 'Circle', 'Dairə', (typeof lang !== 'undefined' ? lang : undefined))} · O(0,0)</text>
                 `;
                 break;
             }
@@ -87,7 +103,7 @@
                     <!-- Diagonal Dashed Line -->
                     <line x1="130" y1="205" x2="270" y2="65" stroke="${guideCol}" stroke-width="1.8" stroke-dasharray="4 3" />
                     <text x="215" y="125" fill="${guideCol}" font-family="${fontMono}" font-size="11" font-weight="600">d = a√2</text>
-                    <text x="200" y="255" fill="${textSec}" font-family="${fontMono}" font-size="12" text-anchor="middle">${isEn ? 'Square' : 'Kvadrat'}</text>
+                    <text x="200" y="255" fill="${textSec}" font-family="${fontMono}" font-size="12" text-anchor="middle">${ui('u2', 'Square', 'Kvadrat', (typeof lang !== 'undefined' ? lang : undefined))}</text>
                 `;
                 break;
             }
@@ -107,7 +123,7 @@
                     <!-- Diagonal Line -->
                     <line x1="110" y1="190" x2="290" y2="80" stroke="${guideCol}" stroke-width="1.8" stroke-dasharray="4 3" />
                     <text x="215" y="130" fill="${guideCol}" font-family="${fontMono}" font-size="11" font-weight="600">d = √(a²+b²)</text>
-                    <text x="200" y="250" fill="${textSec}" font-family="${fontMono}" font-size="12" text-anchor="middle">${isEn ? 'Rectangle' : 'Düzbucaqlı'}</text>
+                    <text x="200" y="250" fill="${textSec}" font-family="${fontMono}" font-size="12" text-anchor="middle">${ui('u3', 'Rectangle', 'Düzbucaqlı', (typeof lang !== 'undefined' ? lang : undefined))}</text>
                 `;
                 break;
             }
@@ -131,15 +147,15 @@
                         <!-- Right Angle Marker -->
                         <rect x="110" y="185" width="15" height="15" fill="none" stroke="${accent}" stroke-width="1.5" />
                         <!-- Leg a (Bottom) -->
-                        <text x="200" y="220" fill="${textCol}" font-family="${fontMono}" font-size="13" font-weight="600" text-anchor="middle">${isEn ? 'Leg a' : 'Katet a'} = ${aVal}</text>
+                        <text x="200" y="220" fill="${textCol}" font-family="${fontMono}" font-size="13" font-weight="600" text-anchor="middle">${ui('u4', 'Leg a', 'Katet a', (typeof lang !== 'undefined' ? lang : undefined))} = ${aVal}</text>
                         <!-- Leg b (Left) -->
-                        <text x="95" y="140" fill="${textCol}" font-family="${fontMono}" font-size="13" font-weight="600" text-anchor="middle">${isEn ? 'Leg b' : 'Katet b'} = ${bVal}</text>
+                        <text x="95" y="140" fill="${textCol}" font-family="${fontMono}" font-size="13" font-weight="600" text-anchor="middle">${ui('u5', 'Leg b', 'Katet b', (typeof lang !== 'undefined' ? lang : undefined))} = ${bVal}</text>
                         <!-- Hypotenuse c -->
-                        <text x="215" y="125" fill="${guideCol}" font-family="${fontMono}" font-size="13" font-weight="600" text-anchor="middle">${isEn ? 'Hypotenuse c' : 'Hipotenuz c'} = ${cVal}</text>
+                        <text x="215" y="125" fill="${guideCol}" font-family="${fontMono}" font-size="13" font-weight="600" text-anchor="middle">${ui('u6', 'Hypotenuse c', 'Hipotenuz c', (typeof lang !== 'undefined' ? lang : undefined))} = ${cVal}</text>
                         <!-- Alpha arc -->
                         <path d="M 260 200 A 30 30 0 0 0 270 185" fill="none" stroke="${guideCol}" stroke-width="1.5" />
                         <text x="250" y="195" fill="${guideCol}" font-size="11" font-weight="bold">α</text>
-                        <text x="200" y="255" fill="${textSec}" font-family="${fontMono}" font-size="12" text-anchor="middle">${isEn ? 'Right Triangle' : 'Düzbucaqlı Üçbucaq'}</text>
+                        <text x="200" y="255" fill="${textSec}" font-family="${fontMono}" font-size="12" text-anchor="middle">${ui('u7', 'Right Triangle', 'Düzbucaqlı Üçbucaq', (typeof lang !== 'undefined' ? lang : undefined))}</text>
                     `;
                 } else if (modeId === 'bh') {
                     const baseVal = formatVal(vals.base) || 'a';
@@ -153,8 +169,8 @@
                         <path d="M 200 188 L 212 188 L 212 200" fill="none" stroke="${guideCol}" stroke-width="1.3" />
                         <!-- Labels -->
                         <text x="215" y="140" fill="${guideCol}" font-family="${fontMono}" font-size="13" font-weight="600">h = ${hVal}</text>
-                        <text x="200" y="222" fill="${textCol}" font-family="${fontMono}" font-size="13" font-weight="600" text-anchor="middle">${isEn ? 'Base a' : 'Əsas a'} = ${baseVal}</text>
-                        <text x="200" y="255" fill="${textSec}" font-family="${fontMono}" font-size="12" text-anchor="middle">${isEn ? 'Triangle' : 'Üçbucaq'}: S = (a · h) / 2</text>
+                        <text x="200" y="222" fill="${textCol}" font-family="${fontMono}" font-size="13" font-weight="600" text-anchor="middle">${ui('u8', 'Base a', 'Əsas a', (typeof lang !== 'undefined' ? lang : undefined))} = ${baseVal}</text>
+                        <text x="200" y="255" fill="${textSec}" font-family="${fontMono}" font-size="12" text-anchor="middle">${ui('u9', 'Triangle', 'Üçbucaq', (typeof lang !== 'undefined' ? lang : undefined))}: S = (a · h) / 2</text>
                     `;
                 } else {
                     // Heron 3 sides
@@ -166,7 +182,7 @@
                         <text x="200" y="222" fill="${textCol}" font-family="${fontMono}" font-size="13" font-weight="600" text-anchor="middle">a = ${aVal}</text>
                         <text x="280" y="130" fill="${textCol}" font-family="${fontMono}" font-size="13" font-weight="600">b = ${bVal}</text>
                         <text x="135" y="130" fill="${textCol}" font-family="${fontMono}" font-size="13" font-weight="600">c = ${cVal}</text>
-                        <text x="200" y="255" fill="${textSec}" font-family="${fontMono}" font-size="12" text-anchor="middle">${isEn ? 'Triangle (3 sides - Heron)' : 'Üçbucaq (3 tərəf - Heron)'}</text>
+                        <text x="200" y="255" fill="${textSec}" font-family="${fontMono}" font-size="12" text-anchor="middle">${ui('u10', 'Triangle (3 sides - Heron)', 'Üçbucaq (3 tərəf - Heron)', (typeof lang !== 'undefined' ? lang : undefined))}</text>
                     `;
                 }
                 break;
@@ -180,14 +196,14 @@
                     <!-- Trapezoid -->
                     <polygon points="145,80 255,80 320,200 80,200" fill="${accentFill}" stroke="${accent}" stroke-width="2.5" stroke-linejoin="round" />
                     <!-- Top base a -->
-                    <text x="200" y="70" fill="${textCol}" font-family="${fontMono}" font-size="13" font-weight="600" text-anchor="middle">${isEn ? 'Top base a' : 'Üst əsas a'} = ${aVal}</text>
+                    <text x="200" y="70" fill="${textCol}" font-family="${fontMono}" font-size="13" font-weight="600" text-anchor="middle">${ui('u11', 'Top base a', 'Üst əsas a', (typeof lang !== 'undefined' ? lang : undefined))} = ${aVal}</text>
                     <!-- Bottom base b -->
-                    <text x="200" y="222" fill="${textCol}" font-family="${fontMono}" font-size="13" font-weight="600" text-anchor="middle">${isEn ? 'Bottom base b' : 'Alt əsas b'} = ${bVal}</text>
+                    <text x="200" y="222" fill="${textCol}" font-family="${fontMono}" font-size="13" font-weight="600" text-anchor="middle">${ui('u12', 'Bottom base b', 'Alt əsas b', (typeof lang !== 'undefined' ? lang : undefined))} = ${bVal}</text>
                     <!-- Height h (dashed) -->
                     <line x1="145" y1="80" x2="145" y2="200" stroke="${guideCol}" stroke-width="2" stroke-dasharray="4 3" />
                     <path d="M 145 188 L 157 188 L 157 200" fill="none" stroke="${guideCol}" stroke-width="1.3" />
                     <text x="160" y="145" fill="${guideCol}" font-family="${fontMono}" font-size="13" font-weight="600">h = ${hVal}</text>
-                    <text x="200" y="255" fill="${textSec}" font-family="${fontMono}" font-size="12" text-anchor="middle">${isEn ? 'Trapezoid' : 'Trapesiya'}</text>
+                    <text x="200" y="255" fill="${textSec}" font-family="${fontMono}" font-size="12" text-anchor="middle">${ui('u13', 'Trapezoid', 'Trapesiya', (typeof lang !== 'undefined' ? lang : undefined))}</text>
                 `;
                 break;
             }
@@ -209,7 +225,7 @@
                     <line x1="130" y1="200" x2="270" y2="60" stroke="${guideCol}" stroke-width="1.6" stroke-dasharray="3 3" />
                     <!-- Side Label -->
                     <text x="180" y="222" fill="${textCol}" font-family="${fontMono}" font-size="13" font-weight="600" text-anchor="middle">a = ${aVal}</text>
-                    <text x="200" y="255" fill="${textSec}" font-family="${fontMono}" font-size="12" text-anchor="middle">${isEn ? 'Cube' : 'Kub'}: V = a³ · S = 6a²</text>
+                    <text x="200" y="255" fill="${textSec}" font-family="${fontMono}" font-size="12" text-anchor="middle">${ui('u14', 'Cube', 'Kub', (typeof lang !== 'undefined' ? lang : undefined))}: V = a³ · S = 6a²</text>
                 `;
                 break;
             }
@@ -233,7 +249,7 @@
                     <text x="180" y="220" fill="${textCol}" font-family="${fontMono}" font-size="12" font-weight="600" text-anchor="middle">a = ${aVal}</text>
                     <text x="284" y="190" fill="${textCol}" font-family="${fontMono}" font-size="12" font-weight="600">b = ${bVal}</text>
                     <text x="95" y="154" fill="${guideCol}" font-family="${fontMono}" font-size="12" font-weight="600" text-anchor="end">c = ${cVal}</text>
-                    <text x="200" y="255" fill="${textSec}" font-family="${fontMono}" font-size="12" text-anchor="middle">${isEn ? 'Rectangular Prism' : 'Düzbucaqlı Paralelepiped'}: V = abc</text>
+                    <text x="200" y="255" fill="${textSec}" font-family="${fontMono}" font-size="12" text-anchor="middle">${ui('u15', 'Rectangular Prism', 'Düzbucaqlı Paralelepiped', (typeof lang !== 'undefined' ? lang : undefined))}: V = abc</text>
                 `;
                 break;
             }
@@ -254,7 +270,7 @@
                     <!-- Height -->
                     <line x1="125" y1="80" x2="125" y2="190" stroke="${guideCol}" stroke-width="1.8" stroke-dasharray="3 3" />
                     <text x="110" y="140" fill="${guideCol}" font-family="${fontMono}" font-size="12" font-weight="600">h = ${hVal}</text>
-                    <text x="200" y="250" fill="${textSec}" font-family="${fontMono}" font-size="12" text-anchor="middle">${isEn ? 'Cylinder' : 'Silindr'}: V = πr²h</text>
+                    <text x="200" y="250" fill="${textSec}" font-family="${fontMono}" font-size="12" text-anchor="middle">${ui('u16', 'Cylinder', 'Silindr', (typeof lang !== 'undefined' ? lang : undefined))}: V = πr²h</text>
                 `;
                 break;
             }
@@ -267,7 +283,7 @@
                     <circle cx="200" cy="135" r="4" fill="${accent}" />
                     <line x1="200" y1="135" x2="275" y2="135" stroke="${guideCol}" stroke-width="2" />
                     <text x="238" y="127" fill="${guideCol}" font-family="${fontMono}" font-size="12" font-weight="600">r = ${rVal}</text>
-                    <text x="200" y="250" fill="${textSec}" font-family="${fontMono}" font-size="12" text-anchor="middle">${isEn ? 'Sphere' : 'Kürə'}: V = (4/3)πr³</text>
+                    <text x="200" y="250" fill="${textSec}" font-family="${fontMono}" font-size="12" text-anchor="middle">${ui('u17', 'Sphere', 'Kürə', (typeof lang !== 'undefined' ? lang : undefined))}: V = (4/3)πr³</text>
                 `;
                 break;
             }
@@ -287,7 +303,7 @@
                     <!-- Radius -->
                     <line x1="200" y1="190" x2="265" y2="190" stroke="${guideCol}" stroke-width="2" />
                     <text x="235" y="206" fill="${guideCol}" font-family="${fontMono}" font-size="12" font-weight="600">r = ${rVal}</text>
-                    <text x="200" y="250" fill="${textSec}" font-family="${fontMono}" font-size="12" text-anchor="middle">${isEn ? 'Cone' : 'Konus'}: V = (1/3)πr²h</text>
+                    <text x="200" y="250" fill="${textSec}" font-family="${fontMono}" font-size="12" text-anchor="middle">${ui('u18', 'Cone', 'Konus', (typeof lang !== 'undefined' ? lang : undefined))}: V = (1/3)πr²h</text>
                 `;
                 break;
             }
@@ -311,7 +327,7 @@
                     <circle cx="200" cy="185" r="3" fill="${guideCol}" />
                     <text x="208" y="132" fill="${guideCol}" font-family="${fontMono}" font-size="12" font-weight="600">h = ${hVal}</text>
                     <text x="172" y="224" fill="${textCol}" font-family="${fontMono}" font-size="12" font-weight="600" text-anchor="middle">a = ${aVal}</text>
-                    <text x="200" y="255" fill="${textSec}" font-family="${fontMono}" font-size="12" text-anchor="middle">${isEn ? 'Square Pyramid' : 'Düzgün Dördbucaqlı Piramida'}: V = (1/3)a²h</text>
+                    <text x="200" y="255" fill="${textSec}" font-family="${fontMono}" font-size="12" text-anchor="middle">${ui('u19', 'Square Pyramid', 'Düzgün Dördbucaqlı Piramida', (typeof lang !== 'undefined' ? lang : undefined))}: V = (1/3)a²h</text>
                 `;
                 break;
             }
@@ -338,7 +354,7 @@
                     <text x="223" y="74" fill="${guideCol}" font-family="${fontMono}" font-size="11" font-weight="600">r = ${rVal}</text>
                     <line x1="200" y1="195" x2="285" y2="195" stroke="${guideCol}" stroke-width="1.8" />
                     <text x="245" y="210" fill="${guideCol}" font-family="${fontMono}" font-size="11" font-weight="600">R = ${RVal}</text>
-                    <text x="200" y="255" fill="${textSec}" font-family="${fontMono}" font-size="12" text-anchor="middle">${isEn ? 'Conical Frustum' : 'Kəsik Konus'}: V = (1/3)πh(R²+Rr+r²)</text>
+                    <text x="200" y="255" fill="${textSec}" font-family="${fontMono}" font-size="12" text-anchor="middle">${ui('u20', 'Conical Frustum', 'Kəsik Konus', (typeof lang !== 'undefined' ? lang : undefined))}: V = (1/3)πh(R²+Rr+r²)</text>
                 `;
                 break;
             }
@@ -368,7 +384,7 @@
                     <circle cx="${cx}" cy="${cy}" r="3.5" fill="${accent}" />
                     <text x="${(p0.x + p1.x) / 2 + 12}" y="${(p0.y + p1.y) / 2 + 4}" fill="${textCol}" font-family="${fontMono}" font-size="12" font-weight="600">a = ${aVal}</text>
                     <text x="${cx}" y="${cy - 8}" fill="${guideCol}" font-family="${fontMono}" font-size="12" font-weight="600" text-anchor="middle">α = ${intAngle}</text>
-                    <text x="200" y="250" fill="${textSec}" font-family="${fontMono}" font-size="12" text-anchor="middle">${isEn ? `Regular ${nDisplay}-gon` : `Düzgün ${nDisplay}-bucaqlı`}: P = n·a</text>
+                    <text x="200" y="250" fill="${textSec}" font-family="${fontMono}" font-size="12" text-anchor="middle">${ui('u21', `Regular ${nDisplay}-gon`, `Düzgün ${nDisplay}-bucaqlı`, (typeof lang !== 'undefined' ? lang : undefined))}: P = n·a</text>
                 `;
                 break;
             }
@@ -405,7 +421,7 @@
                     <text x="${sx1 - 6}" y="${sy1 - 8}" fill="${textCol}" font-family="${fontMono}" font-size="11" font-weight="600" text-anchor="end">A(${formatVal(x1)},${formatVal(y1)})</text>
                     <text x="${sx2 + 6}" y="${sy2 - 8}" fill="${textCol}" font-family="${fontMono}" font-size="11" font-weight="600">B(${formatVal(x2)},${formatVal(y2)})</text>
                     <text x="${smx + 8}" y="${smy + 14}" fill="${guideCol}" font-family="${fontMono}" font-size="11" font-weight="600">M(${formatVal(mx)},${formatVal(my)})</text>
-                    <text x="200" y="256" fill="${textSec}" font-family="${fontMono}" font-size="12" text-anchor="middle">${isEn ? 'Coordinate Method' : 'Koordinatlar Metodu'}: |AB|</text>
+                    <text x="200" y="256" fill="${textSec}" font-family="${fontMono}" font-size="12" text-anchor="middle">${ui('u22', 'Coordinate Method', 'Koordinatlar Metodu', (typeof lang !== 'undefined' ? lang : undefined))}: |AB|</text>
                 `;
                 break;
             }
@@ -469,13 +485,13 @@
                     <!-- Vector v -->
                     <line x1="${ox}" y1="${oy}" x2="${vx}" y2="${vy}" stroke="${guideCol}" stroke-width="2.5" marker-end="url(#vecArrowV)" />
                     <text x="${vx + 6}" y="${vy - 6}" fill="${guideCol}" font-family="${fontMono}" font-size="12" font-weight="600">v(${formatVal(x2)},${formatVal(y2)})</text>
-                    <text x="200" y="256" fill="${textSec}" font-family="${fontMono}" font-size="12" text-anchor="middle">${isEn ? '2D Plane Vectors' : 'Müstəvi Vektorları'}: u · v</text>
+                    <text x="200" y="256" fill="${textSec}" font-family="${fontMono}" font-size="12" text-anchor="middle">${ui('u23', '2D Plane Vectors', 'Müstəvi Vektorları', (typeof lang !== 'undefined' ? lang : undefined))}: u · v</text>
                 `;
                 break;
             }
 
             default:
-                content = `<text x="200" y="140" fill="${textSec}" font-family="${fontMono}" font-size="13" text-anchor="middle">${isEn ? 'No shape selected' : 'Fiqur seçilməyib'}</text>`;
+                content = `<text x="200" y="140" fill="${textSec}" font-family="${fontMono}" font-size="13" text-anchor="middle">${ui('u24', 'No shape selected', 'Fiqur seçilməyib', (typeof lang !== 'undefined' ? lang : undefined))}</text>`;
         }
 
         return `
@@ -489,11 +505,10 @@
      * Render interactive Statistical Distribution / Bar Chart SVG with Mean Line Indicator
      */
     function renderStatistics(dataArray, statsObj = {}, lang) {
-        const isEn = getActiveLang(lang) === 'en';
         if (!Array.isArray(dataArray) || dataArray.length === 0) {
             return `
                 <div class="flex items-center justify-center h-full text-text-muted text-xs">
-                    ${isEn ? 'Enter numbers to view statistical distribution chart' : 'Statistik göstəricilər üçün ədəd daxil edin'}
+                    ${ui('u25', 'Enter numbers to view statistical distribution chart', 'Statistik göstəricilər üçün ədəd daxil edin', (typeof lang !== 'undefined' ? lang : undefined))}
                 </div>
             `;
         }
@@ -580,7 +595,7 @@
                 <line x1="${padX - 5}" y1="${meanY}" x2="${w - padX + 5}" y2="${meanY}" stroke="#10B981" stroke-width="2" stroke-dasharray="5 3" />
                 <circle cx="${w - padX + 5}" cy="${meanY}" r="3.5" fill="#10B981" />
                 <text x="${w - padX - 4}" y="${Math.max(meanY - 6, 18)}" fill="#10B981" font-family="'JetBrains Mono', monospace" font-size="11" font-weight="700" text-anchor="end">
-                    ${isEn ? 'Mean' : 'Orta'}: x̄ = ${formatVal(mean)}
+                    ${ui('u26', 'Mean', 'Orta', (typeof lang !== 'undefined' ? lang : undefined))}: x̄ = ${formatVal(mean)}
                 </text>
             </svg>
         `;
@@ -590,7 +605,6 @@
      * Render Complex Argand Plane (Re vs Im) with z1 and z2 vectors (v3.4.0)
      */
     function renderComplexArgand(a, b, c, d, lang) {
-        const isEn = getActiveLang(lang) === 'en';
         const w = 400;
         const h = 280;
         const ox = 200;
@@ -627,7 +641,7 @@
                 <text x="${x1 + 6}" y="${y1 - 6}" fill="${accent}" font-family="${fontMono}" font-size="11" font-weight="600">z₁(${formatVal(a)},${formatVal(b)})</text>
                 <line x1="${ox}" y1="${oy}" x2="${x2}" y2="${y2}" stroke="${guideCol}" stroke-width="2.5" marker-end="url(#argArrow2)" />
                 <text x="${x2 + 6}" y="${y2 + 12}" fill="${guideCol}" font-family="${fontMono}" font-size="11" font-weight="600">z₂(${formatVal(c)},${formatVal(d)})</text>
-                <text x="200" y="264" fill="${textSec}" font-family="${fontMono}" font-size="12" text-anchor="middle">${isEn ? 'Complex Argand Plane (Re / Im)' : 'Kompleks Arqan Müstəvisi (Re / Im)'}</text>
+                <text x="200" y="264" fill="${textSec}" font-family="${fontMono}" font-size="12" text-anchor="middle">${ui('u27', 'Complex Argand Plane (Re / Im)', 'Kompleks Arqan Müstəvisi (Re / Im)', (typeof lang !== 'undefined' ? lang : undefined))}</text>
             </svg>
         `;
     }
@@ -636,7 +650,6 @@
      * Render Quadratic/Linear Inequality parabola/line & highlighted x-axis solution intervals (v3.4.0)
      */
     function renderInequalityGraph(sol, lang) {
-        const isEn = getActiveLang(lang) === 'en';
         const w = 400;
         const h = 280;
         const ox = 200;
@@ -688,7 +701,7 @@
                 <line x1="${ox}" y1="24" x2="${ox}" y2="242" stroke="${textSec}" stroke-width="1.2" opacity="0.55" />
                 <path d="${pathPts}" fill="none" stroke="${accent}" stroke-width="2.2" />
                 ${intervalSvg}
-                <text x="200" y="264" fill="${textSec}" font-family="${fontMono}" font-size="11.5" text-anchor="middle">${isEn ? 'Solution' : 'Həll'}: ${intervalStr}</text>
+                <text x="200" y="264" fill="${textSec}" font-family="${fontMono}" font-size="11.5" text-anchor="middle">${ui('u28', 'Solution', 'Həll', (typeof lang !== 'undefined' ? lang : undefined))}: ${intervalStr}</text>
             </svg>
         `;
     }
@@ -697,7 +710,6 @@
      * Render Geometric Progression discrete terms (k, b_k) up to min(n, 12) (v3.4.0)
      */
     function renderGeometricProgression(gp, lang) {
-        const isEn = getActiveLang(lang) === 'en';
         if (!gp || !Array.isArray(gp.terms) || gp.terms.length === 0) return '';
         const statsObj = {
             mean: gp.terms.reduce((acc, t) => acc + t.value, 0) / gp.terms.length
@@ -738,8 +750,8 @@
             <svg class="w-full h-full" viewBox="0 0 ${w} ${h}" preserveAspectRatio="xMidYMid meet" xmlns="http://www.w3.org/2000/svg">
                 <line x1="${padX}" y1="${zeroY.toFixed(1)}" x2="${w - padX}" y2="${zeroY.toFixed(1)}" stroke="${textSec}" stroke-width="1.2" opacity="0.65" />
                 ${bars}
-                <text x="200" y="26" fill="${textCol}" font-family="${fontMono}" font-size="11.5" font-weight="600" text-anchor="middle">${isEn ? `Geometric Progression (b₁=${formatVal(gp.b1)}, q=${formatVal(gp.q)})` : `Həndəsi Silsilə (b₁=${formatVal(gp.b1)}, q=${formatVal(gp.q)})`}</text>
-                <text x="200" y="266" fill="${textSec}" font-family="${fontMono}" font-size="11" text-anchor="middle">${isEn ? `Showing first ${gp.terms.length} terms (bₖ)` : `İlk ${gp.terms.length} hədd (bₖ)`}</text>
+                <text x="200" y="26" fill="${textCol}" font-family="${fontMono}" font-size="11.5" font-weight="600" text-anchor="middle">${ui('u29', `Geometric Progression (b₁=${formatVal(gp.b1)}, q=${formatVal(gp.q)})`, `Həndəsi Silsilə (b₁=${formatVal(gp.b1)}, q=${formatVal(gp.q)})`, (typeof lang !== 'undefined' ? lang : undefined))}</text>
+                <text x="200" y="266" fill="${textSec}" font-family="${fontMono}" font-size="11" text-anchor="middle">${ui('u30', `Showing first ${gp.terms.length} terms (bₖ)`, `İlk ${gp.terms.length} hədd (bₖ)`, (typeof lang !== 'undefined' ? lang : undefined))}</text>
             </svg>
         `;
     }
@@ -944,7 +956,11 @@
         if (dict && typeof dict[key] === 'string' && dict[key]) {
             return dict[key];
         }
-        return lang === 'en' ? enText : azText;
+        const strings = getUiStrings();
+        if (strings && typeof strings.t === 'function') {
+            return strings.t(key, enText, lang, azText);
+        }
+        return lang === 'az' ? azText : enText;
     }
 
     function stripHtmlPreserveFractions(str) {
@@ -1016,11 +1032,13 @@
         ['3 məchullu sistem', '3-var system']
     ];
 
-    function translateWorksheetField(str, isEn) {
+    function translateWorksheetField(str, lang) {
         let out = String(str || '');
+        // Non-AZ locales receive the neutral English terms (never Azerbaijani).
+        const toEn = getActiveLang(lang) !== 'az';
         for (const [az, en] of WORKSHEET_TERM_PAIRS) {
-            const from = isEn ? az : en;
-            const to = isEn ? en : az;
+            const from = toEn ? az : en;
+            const to = toEn ? en : az;
             if (out.includes(from)) {
                 out = out.split(from).join(to);
             }
@@ -1030,21 +1048,20 @@
 
     function buildTeacherStepsForItem(item, options = {}) {
         const lang = getActiveLang(options.lang);
-        const isEn = lang === 'en';
         const ss = resolveModule(options.stepSolver, 'StepSolver', './step-solver');
         const mc = resolveModule(options.mathCore, 'MathCore', './math-core');
         const angleMode = options.angleMode || 'DEG';
 
         const rawExpr = String(item && item.expression ? item.expression : '');
         const rawRes = String(item && item.result !== undefined ? item.result : '');
-        const cleanExpr = formatHumanMathClean(translateWorksheetField(rawExpr, isEn), ss);
-        const cleanRes = formatHumanMathClean(translateWorksheetField(rawRes, isEn), ss);
-        const typeLabel = translateWorksheetField(item && item.type ? item.type : (isEn ? 'Calculator' : 'Kalkulyator'), isEn);
+        const cleanExpr = formatHumanMathClean(translateWorksheetField(rawExpr, lang), ss);
+        const cleanRes = formatHumanMathClean(translateWorksheetField(rawRes, lang), ss);
+        const typeLabel = translateWorksheetField(item && item.type ? item.type : (ui('u31', 'Calculator', 'Kalkulyator', (typeof lang !== 'undefined' ? lang : undefined))), lang);
         const label = item && item.label ? String(item.label).trim() : '';
 
         if (Array.isArray(item && item.steps) && item.steps.length > 0) {
             const customSteps = item.steps.slice(0, 5).map((s, idx) => ({
-                title: s.title || `${isEn ? 'Step' : 'Addım'} ${idx + 1}`,
+                title: s.title || `${ui('u32', 'Step', 'Addım', (typeof lang !== 'undefined' ? lang : undefined))} ${idx + 1}`,
                 formula: formatHumanMathClean(s.formula || s.explanation || '', ss),
                 explanation: s.explanation ? stripHtmlPreserveFractions(s.explanation) : ''
             }));
@@ -1059,23 +1076,23 @@
             const targetStr = limMatch[1].trim().replace('−', '-').replace('+∞', 'inf').replace('−∞', '-inf').replace('∞', 'inf');
             const fx = limMatch[2].trim();
             steps.push({
-                title: isEn ? '1. Approach point' : '1. Yaxınlaşma nöqtəsi',
+                title: ui('u33', '1. Approach point', '1. Yaxınlaşma nöqtəsi', (typeof lang !== 'undefined' ? lang : undefined)),
                 formula: `f(x) = ${formatHumanMathClean(fx, ss)},  x → ${limMatch[1].trim()}`
             });
             if (mc && typeof mc.computeLimit === 'function') {
                 try {
                     const lim = mc.computeLimit(fx, targetStr);
                     if (!lim.isInfinity && lim.left && lim.right) {
-                        const fmtProbe = (p) => !p || p.kind === 'undefined' ? (isEn ? 'Undefined' : 'Təyin olunmayıb') : (p.kind === 'infinite' ? (p.value > 0 ? '+∞' : '−∞') : formatVal(p.value));
+                        const fmtProbe = (p) => !p || p.kind === 'undefined' ? (ui('u34', 'Undefined', 'Təyin olunmayıb', (typeof lang !== 'undefined' ? lang : undefined))) : (p.kind === 'infinite' ? (p.value > 0 ? '+∞' : '−∞') : formatVal(p.value));
                         steps.push({
-                            title: isEn ? '2. One-sided limits' : '2. Birtərəfli limitlər',
+                            title: ui('u35', '2. One-sided limits', '2. Birtərəfli limitlər', (typeof lang !== 'undefined' ? lang : undefined)),
                             formula: `x→a⁻: ${fmtProbe(lim.left)}  |  x→a⁺: ${fmtProbe(lim.right)}`
                         });
                     }
                 } catch (e) {}
             }
             steps.push({
-                title: isEn ? `${steps.length + 1}. Limit value` : `${steps.length + 1}. Limit qiyməti`,
+                title: ui('u36', `${steps.length + 1}. Limit value`, `${steps.length + 1}. Limit qiyməti`, (typeof lang !== 'undefined' ? lang : undefined)),
                 formula: `L = ${cleanRes}`
             });
             return { expression: cleanExpr, answer: cleanRes, typeLabel, label, steps };
@@ -1085,11 +1102,11 @@
         const derivMatch = rawExpr.match(/^d\/dx\s*\[(.+)\]$/i);
         if (derivMatch) {
             steps.push({
-                title: isEn ? '1. Differentiation' : '1. Törəmə qaydası',
+                title: ui('u37', '1. Differentiation', '1. Törəmə qaydası', (typeof lang !== 'undefined' ? lang : undefined)),
                 formula: `f(x) = ${formatHumanMathClean(derivMatch[1], ss)}`
             });
             steps.push({
-                title: isEn ? '2. Symbolic derivative' : '2. Simvolik törəmə',
+                title: ui('u38', '2. Symbolic derivative', '2. Simvolik törəmə', (typeof lang !== 'undefined' ? lang : undefined)),
                 formula: `f′(x) = ${cleanRes}`
             });
             return { expression: cleanExpr, answer: cleanRes, typeLabel, label, steps };
@@ -1099,11 +1116,11 @@
         const intMatch = rawExpr.match(/^∫\[([^,]+),([^\]]+)\]\s*(.+?)\s*dx$/i);
         if (intMatch) {
             steps.push({
-                title: isEn ? '1. Integration bounds' : '1. İnteqral sərhədləri',
+                title: ui('u39', '1. Integration bounds', '1. İnteqral sərhədləri', (typeof lang !== 'undefined' ? lang : undefined)),
                 formula: `[a, b] = [${intMatch[1].trim()}, ${intMatch[2].trim()}],  f(x) = ${formatHumanMathClean(intMatch[3], ss)}`
             });
             steps.push({
-                title: isEn ? '2. Numerical value' : '2. Müəyyən inteqral',
+                title: ui('u40', '2. Numerical value', '2. Müəyyən inteqral', (typeof lang !== 'undefined' ? lang : undefined)),
                 formula: `∫ f(x) dx ≈ ${cleanRes}`
             });
             return { expression: cleanExpr, answer: cleanRes, typeLabel, label, steps };
@@ -1120,11 +1137,11 @@
             if (isFinite(a) && isFinite(b) && isFinite(c) && a !== 0) {
                 const D = +(b * b - 4 * a * c).toPrecision(8);
                 steps.push({
-                    title: isEn ? '1. Discriminant' : '1. Diskriminant',
+                    title: ui('u41', '1. Discriminant', '1. Diskriminant', (typeof lang !== 'undefined' ? lang : undefined)),
                     formula: `D = (${formatVal(b)})² − 4·(${formatVal(a)})·(${formatVal(c)}) = ${formatVal(D)}`
                 });
                 steps.push({
-                    title: isEn ? '2. Quadratic formula' : '2. Kök düsturu',
+                    title: ui('u42', '2. Quadratic formula', '2. Kök düsturu', (typeof lang !== 'undefined' ? lang : undefined)),
                     formula: `x = (−b ± √D) / (2a)  →  ${cleanRes}`
                 });
                 return { expression: cleanExpr, answer: cleanRes, typeLabel, label, steps };
@@ -1141,11 +1158,11 @@
                 ? `P(${n}) = ${n}!`
                 : (kind === 'C' ? `C(${n},${k}) = ${n}! / (${k}!·(${n}−${k})!)` : `${kind}(${n},${k}) = ${n}! / (${n}−${k})!`);
             steps.push({
-                title: isEn ? '1. Combinatorial formula' : '1. Kombinatorika düsturu',
+                title: ui('u43', '1. Combinatorial formula', '1. Kombinatorika düsturu', (typeof lang !== 'undefined' ? lang : undefined)),
                 formula
             });
             steps.push({
-                title: isEn ? '2. Result' : '2. Hesablama nəticəsi',
+                title: ui('u44', '2. Result', '2. Hesablama nəticəsi', (typeof lang !== 'undefined' ? lang : undefined)),
                 formula: `= ${cleanRes}`
             });
             return { expression: cleanExpr, answer: cleanRes, typeLabel, label, steps };
@@ -1172,7 +1189,7 @@
                             const subF = formatHumanMathClean(sub.formula || '', ss);
                             if (subF && subF !== fStr) {
                                 extracted.push({
-                                    title: isEn ? 'Detail' : 'Təfərrüat',
+                                    title: ui('u45', 'Detail', 'Təfərrüat', (typeof lang !== 'undefined' ? lang : undefined)),
                                     formula: `↳ ${subF}`
                                 });
                             }
@@ -1180,7 +1197,7 @@
                     }
                     if (sol.altForms && sol.altForms.improper && sol.altForms.improper !== String(sol.finalResult)) {
                         extracted.push({
-                            title: isEn ? 'Alternative form' : 'Alternativ forma',
+                            title: ui('u46', 'Alternative form', 'Alternativ forma', (typeof lang !== 'undefined' ? lang : undefined)),
                             formula: sol.altForms.mixed ? `${sol.altForms.improper} = ${sol.altForms.mixed}` : sol.altForms.improper
                         });
                     }
@@ -1199,11 +1216,11 @@
 
         // 7. Generic fallback (geometry, statistics, systems, conversions)
         steps.push({
-            title: isEn ? '1. Given expression' : '1. Verilən ifadə',
+            title: ui('u47', '1. Given expression', '1. Verilən ifadə', (typeof lang !== 'undefined' ? lang : undefined)),
             formula: cleanExpr
         });
         steps.push({
-            title: isEn ? '2. Computed result' : '2. Hesablanmış nəticə',
+            title: ui('u48', '2. Computed result', '2. Hesablanmış nəticə', (typeof lang !== 'undefined' ? lang : undefined)),
             formula: `→ ${cleanRes}`
         });
         return { expression: cleanExpr, answer: cleanRes, typeLabel, label, steps };
@@ -1404,7 +1421,6 @@
      */
     function exportTeacherDualSheets(items, options = {}) {
         const lang = getActiveLang(options.lang);
-        const isEn = lang === 'en';
         const i18nMod = options.i18n;
 
         if (!Array.isArray(items) || items.length < 2 || items.length > 8) {
@@ -1446,7 +1462,7 @@
         const mCreated = createSheetCanvas(W, 100, 1, options.createCanvas);
         const mctx = mCreated ? mCreated.ctx : null;
 
-        const dateStr = new Date().toLocaleDateString(isEn ? 'en-US' : 'az-AZ', {
+        const dateStr = new Date().toLocaleDateString(ui('u49', 'en-US', 'az-AZ', (typeof lang !== 'undefined' ? lang : undefined)), {
             year: 'numeric', month: 'short', day: 'numeric'
         });
         const countWord = tr('worksheetProblemsCount', 'tapşırıq', 'problems', lang, i18nMod);

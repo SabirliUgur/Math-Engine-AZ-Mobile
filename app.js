@@ -1,10 +1,10 @@
 /* ============================================================
-   ELMI KALKULYATOR — APP.JS (Mobile v1.8.7 — Capacitor Android Edition)
+   ELMI KALKULYATOR — APP.JS (Mobile v1.8.8 — Capacitor Android Edition)
    Bütün riyazi hesablamalar lokal olaraq MathCore mühərriki ilə icra olunur.
    Heç bir eval() və ya new Function() istifadə olunmur.
    ============================================================ */
 
-const APP_MOBILE_VERSION = '1.8.7';
+const APP_MOBILE_VERSION = '1.8.8';
 const GITHUB_RELEASES_API = 'https://api.github.com/repos/SabirliUgur/Math-Engine-AZ-Mobile/releases/latest';
 const GITHUB_RELEASES_URL = 'https://github.com/SabirliUgur/Math-Engine-AZ-Mobile/releases';
 const TRUSTED_OTA_APK_PREFIX = 'https://github.com/SabirliUgur/Math-Engine-AZ-Mobile/releases/download/';
@@ -60,9 +60,20 @@ function getActiveLang() {
         : ((typeof localStorage !== 'undefined' && localStorage.getItem('math_engine_az_lang')) || 'az');
 }
 
-function isEnglish() {
-    return getActiveLang() === 'en';
+function getUiStrings() {
+    if (typeof window !== 'undefined' && window.UIStrings) return window.UIStrings;
+    if (typeof UIStrings !== 'undefined' && UIStrings) return UIStrings;
+    return null;
 }
+
+/** Nine-language lookup with the lang -> en -> az -> key fallback chain. */
+function ui(key, en, az, explicitLang) {
+    const strings = getUiStrings();
+    return strings && typeof strings.t === 'function'
+        ? strings.t(key, en, explicitLang, az)
+        : ((explicitLang || getActiveLang()) === 'az' ? az : en);
+}
+
 
 document.addEventListener('DOMContentLoaded', () => {
     if (window.GuideBot && typeof GuideBot.init === 'function') {
@@ -422,10 +433,9 @@ function showAppToast(message) {
 if (typeof window !== 'undefined') window.showAppToast = showAppToast;
 
 function showInvalidFormatToast() {
-    const isEn = isEnglish();
     const msg = window.I18n
-        ? I18n.t('errInvalidFormat', isEn ? 'Invalid format used' : 'Yanlış format istifadə edildi')
-        : (isEn ? 'Invalid format used' : 'Yanlış format istifadə edildi');
+        ? I18n.t('errInvalidFormat', ui('u159', 'Invalid format used', 'Yanlış format istifadə edildi', (typeof lang !== 'undefined' ? lang : undefined)))
+        : (ui('u159', 'Invalid format used', 'Yanlış format istifadə edildi', (typeof lang !== 'undefined' ? lang : undefined)));
     showAppToast(msg);
 }
 
@@ -975,8 +985,7 @@ function updateVisualCard(tabId, subtabId) {
             if (algebraContainer) {
                 algebraContainer.classList.remove('hidden');
                 if (!algebraContainer.innerHTML.trim()) {
-                    const isEn = isEnglish();
-                    algebraContainer.innerHTML = `<div class="text-text-muted text-xs p-4 text-center">${isEn ? 'Calculate to view interactive diagram' : 'İnteraktiv diaqramı görmək üçün hesablayın'}</div>`;
+                                    algebraContainer.innerHTML = `<div class="text-text-muted text-xs p-4 text-center">${ui('u160', 'Calculate to view interactive diagram', 'İnteraktiv diaqramı görmək üçün hesablayın', (typeof lang !== 'undefined' ? lang : undefined))}</div>`;
                 }
             }
         } else {
@@ -995,10 +1004,9 @@ function updateGeometryDiagram() {
     if (!geoContainer || !window.VisualCharts) return;
 
     const lang = getActiveLang();
-    const isEn = lang === 'en';
 
     if (!currentShape) {
-        geoContainer.innerHTML = `<div class="text-text-muted text-xs p-4 text-center">${isEn ? 'Please select a shape to view 2D diagram' : '2D çertyoju görmək üçün fiqur seçin'}</div>`;
+        geoContainer.innerHTML = `<div class="text-text-muted text-xs p-4 text-center">${ui('u161', 'Please select a shape to view 2D diagram', '2D çertyoju görmək üçün fiqur seçin', (typeof lang !== 'undefined' ? lang : undefined))}</div>`;
         return;
     }
 
@@ -1031,7 +1039,6 @@ function updateStatisticsChart(dataArray, statsObj) {
     if (!statsContainer || !window.VisualCharts) return;
 
     const lang = getActiveLang();
-    const isEn = lang === 'en';
 
     if (!dataArray || dataArray.length === 0) {
         const raw = document.getElementById('statData') ? document.getElementById('statData').value.trim() : '';
@@ -1039,7 +1046,7 @@ function updateStatisticsChart(dataArray, statsObj) {
     }
 
     if (dataArray.length === 0) {
-        statsContainer.innerHTML = `<div class="text-text-muted text-xs p-4 text-center">${isEn ? 'Enter numbers to view statistical distribution chart' : 'Statistik paylanma qrafikini görmək üçün ədədlər daxil edin'}</div>`;
+        statsContainer.innerHTML = `<div class="text-text-muted text-xs p-4 text-center">${ui('u162', 'Enter numbers to view statistical distribution chart', 'Statistik paylanma qrafikini görmək üçün ədədlər daxil edin', (typeof lang !== 'undefined' ? lang : undefined))}</div>`;
         return;
     }
 
@@ -1195,7 +1202,6 @@ function renderSolutionSteps(data) {
     const lang = (window.I18n && typeof I18n.getLanguage === 'function')
         ? I18n.getLanguage()
         : ((typeof localStorage !== 'undefined' && localStorage.getItem('math_engine_az_lang')) || 'az');
-    const isEn = lang === 'en';
     const errorBadgeText = I18n.t('errorBadge');
     const stepWord = I18n.t('stepWord');
 
@@ -1260,24 +1266,24 @@ function renderSolutionSteps(data) {
             <div class="alt-forms-card deck-card" data-deck-index="${deckCards.length}">
                 <div class="alt-forms-title">
                     <svg class="app-svg-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="17 2 21 6 17 10"></polyline><path d="M3 6h18"></path><polyline points="7 14 3 18 7 22"></polyline><path d="M21 18H3"></path></svg>
-                    <span>${isEn ? 'Alternative Forms' : 'Alternativ Formlar'}</span>
+                    <span>${ui('u163', 'Alternative Forms', 'Alternativ Formlar', (typeof lang !== 'undefined' ? lang : undefined))}</span>
                 </div>
                 <div class="alt-forms-grid">
                     ${alt.improper ? `
-                        <div class="alt-form-item" style="cursor: pointer;" data-alt-form="${escHtml(alt.improper)}" title="${isEn ? 'Click to use' : 'İstifadə etmək üçün klikləyin'}">
-                            <span class="alt-form-label">${isEn ? 'Fraction' : 'Düzgün/Qeyri-düzgün kəsr'}</span>
+                        <div class="alt-form-item" style="cursor: pointer;" data-alt-form="${escHtml(alt.improper)}" title="${ui('u164', 'Click to use', 'İstifadə etmək üçün klikləyin', (typeof lang !== 'undefined' ? lang : undefined))}">
+                            <span class="alt-form-label">${ui('u165', 'Fraction', 'Düzgün/Qeyri-düzgün kəsr', (typeof lang !== 'undefined' ? lang : undefined))}</span>
                             <span class="alt-form-val">${alt.improperHtml || escHtml(alt.improper)}</span>
                         </div>
                     ` : ''}
                     ${alt.mixed ? `
-                        <div class="alt-form-item" style="cursor: pointer;" data-alt-form="${escHtml(alt.mixed)}" title="${isEn ? 'Click to use' : 'İstifadə etmək üçün klikləyin'}">
-                            <span class="alt-form-label">${isEn ? 'Mixed Number' : 'Qarışıq kəsr'}</span>
+                        <div class="alt-form-item" style="cursor: pointer;" data-alt-form="${escHtml(alt.mixed)}" title="${ui('u164', 'Click to use', 'İstifadə etmək üçün klikləyin', (typeof lang !== 'undefined' ? lang : undefined))}">
+                            <span class="alt-form-label">${ui('u166', 'Mixed Number', 'Qarışıq kəsr', (typeof lang !== 'undefined' ? lang : undefined))}</span>
                             <span class="alt-form-val">${alt.mixedHtml || escHtml(alt.mixed)}</span>
                         </div>
                     ` : ''}
                     ${alt.decimal !== undefined ? `
-                        <div class="alt-form-item" style="cursor: pointer;" data-alt-form="${escHtml(alt.decimal)}" title="${isEn ? 'Click to use' : 'İstifadə etmək üçün klikləyin'}">
-                            <span class="alt-form-label">${isEn ? 'Decimal' : 'Onluq kəsr'}</span>
+                        <div class="alt-form-item" style="cursor: pointer;" data-alt-form="${escHtml(alt.decimal)}" title="${ui('u164', 'Click to use', 'İstifadə etmək üçün klikləyin', (typeof lang !== 'undefined' ? lang : undefined))}">
+                            <span class="alt-form-label">${ui('u167', 'Decimal', 'Onluq kəsr', (typeof lang !== 'undefined' ? lang : undefined))}</span>
                             <span class="alt-form-val">${escHtml(alt.decimal)}</span>
                         </div>
                     ` : ''}
@@ -1299,9 +1305,9 @@ function renderSolutionSteps(data) {
                 ${deckCards.join('')}
             </div>
             <div class="step-deck-controls">
-                <button type="button" class="step-deck-nav-btn" id="stepDeckPrevBtn" aria-label="${isEn ? 'Previous step' : 'Əvvəlki addım'}">《</button>
+                <button type="button" class="step-deck-nav-btn" id="stepDeckPrevBtn" aria-label="${ui('u168', 'Previous step', 'Əvvəlki addım', (typeof lang !== 'undefined' ? lang : undefined))}">《</button>
                 <span class="step-deck-counter" id="stepDeckCounter">1 / ${deckCards.length}</span>
-                <button type="button" class="step-deck-nav-btn" id="stepDeckNextBtn" aria-label="${isEn ? 'Next step' : 'Növbəti addım'}">》</button>
+                <button type="button" class="step-deck-nav-btn" id="stepDeckNextBtn" aria-label="${ui('u169', 'Next step', 'Növbəti addım', (typeof lang !== 'undefined' ? lang : undefined))}">》</button>
             </div>
         </div>
     `;
@@ -1448,7 +1454,6 @@ window.shareGraphImage = async function() {
     const canvas = document.getElementById('graphCanvas');
     if (!canvas || !graphRenderState) return;
 
-    const isEn = isEnglish();
     const isDark = document.body && document.body.classList.contains('dark-theme');
     const bg = isDark ? '#0B0F17' : '#FFFFFF';
     const cardBg = isDark ? '#162032' : '#F8FAFC';
@@ -1476,7 +1481,7 @@ window.shareGraphImage = async function() {
     ctx.fillRect(0, 0, srcW, headerH);
     ctx.fillStyle = accentCol;
     ctx.font = 'bold 14px Inter, sans-serif';
-    ctx.fillText(`Math EA · ${isEn ? '2D Graph' : '2D Qrafik'}`, 16, 24);
+    ctx.fillText(`Math EA · ${ui('u170', '2D Graph', '2D Qrafik', (typeof lang !== 'undefined' ? lang : undefined))}`, 16, 24);
 
     const fnLabels = (graphRenderState.curves || []).map(c => `${c.label} = ${c.expr}`).join('   |   ');
     ctx.fillStyle = textCol;
@@ -1485,10 +1490,10 @@ window.shareGraphImage = async function() {
 
     const poiSummary = [];
     if (graphRenderState.roots && graphRenderState.roots.length > 0) {
-        poiSummary.push(`${isEn ? 'Roots' : 'Köklər'}: ${graphRenderState.roots.slice(0, 3).map(r => `(${formatAxis(r.x)},0)`).join(', ')}`);
+        poiSummary.push(`${ui('u171', 'Roots', 'Köklər', (typeof lang !== 'undefined' ? lang : undefined))}: ${graphRenderState.roots.slice(0, 3).map(r => `(${formatAxis(r.x)},0)`).join(', ')}`);
     }
     if (graphRenderState.intersections && graphRenderState.intersections.length > 0) {
-        poiSummary.push(`${isEn ? 'Int' : 'Kəs'}: ${graphRenderState.intersections.slice(0, 2).map(p => `(${formatAxis(p.x)},${formatAxis(p.y)})`).join(', ')}`);
+        poiSummary.push(`${ui('u172', 'Int', 'Kəs', (typeof lang !== 'undefined' ? lang : undefined))}: ${graphRenderState.intersections.slice(0, 2).map(p => `(${formatAxis(p.x)},${formatAxis(p.y)})`).join(', ')}`);
     }
     ctx.fillStyle = mutedCol;
     ctx.font = '11px JetBrains Mono, monospace';
@@ -1507,7 +1512,7 @@ window.shareGraphImage = async function() {
     await sharePngDataUrl(
         out.toDataURL('image/png'),
         'math-engine-graph.png',
-        isEn ? 'Math EA — Graph' : 'Math EA — Qrafik'
+        ui('u173', 'Math EA — Graph', 'Math EA — Qrafik', (typeof lang !== 'undefined' ? lang : undefined))
     );
 };
 
@@ -1521,7 +1526,6 @@ function stripHtmlToUnicode(str) {
 window.shareSolutionImage = async function() {
     if (!lastSolvedSolutionData) return;
 
-    const isEn = isEnglish();
     const isDark = document.body && document.body.classList.contains('dark-theme');
     const bg = isDark ? '#0B0F17' : '#F8FAFC';
     const cardBg = isDark ? '#162032' : '#FFFFFF';
@@ -1550,7 +1554,7 @@ window.shareSolutionImage = async function() {
     ctx.fillRect(0, 0, W, 56);
     ctx.fillStyle = '#FFFFFF';
     ctx.font = 'bold 16px Inter, sans-serif';
-    ctx.fillText(`Math EA · ${isEn ? 'Solution Steps' : 'Həll Addımları'}`, 20, 34);
+    ctx.fillText(`Math EA · ${ui('u174', 'Solution Steps', 'Həll Addımları', (typeof lang !== 'undefined' ? lang : undefined))}`, 20, 34);
 
     // Expression Box
     ctx.fillStyle = cardBg;
@@ -1561,7 +1565,7 @@ window.shareSolutionImage = async function() {
 
     ctx.fillStyle = mutedCol;
     ctx.font = '600 11px Inter, sans-serif';
-    ctx.fillText(isEn ? 'EXPRESSION' : 'İFADƏ', 28, 90);
+    ctx.fillText(ui('u175', 'EXPRESSION', 'İFADƏ', (typeof lang !== 'undefined' ? lang : undefined)), 28, 90);
     ctx.fillStyle = textCol;
     ctx.font = 'bold 15px JetBrains Mono, monospace';
     const exprText = String(lastSolvedSolutionData.expression || '').slice(0, 42);
@@ -1593,12 +1597,12 @@ window.shareSolutionImage = async function() {
     ctx.fillRect(16, y + 4, W - 32, 42);
     ctx.fillStyle = '#FFFFFF';
     ctx.font = 'bold 15px JetBrains Mono, monospace';
-    ctx.fillText(`${isEn ? 'Result' : 'Nəticə'}: ${resStr}`, 28, y + 30);
+    ctx.fillText(`${ui('u176', 'Result', 'Nəticə', (typeof lang !== 'undefined' ? lang : undefined))}: ${resStr}`, 28, y + 30);
 
     await sharePngDataUrl(
         out.toDataURL('image/png'),
         'math-engine-solution.png',
-        isEn ? 'Math EA — Solution' : 'Math EA — Həll Addımları'
+        ui('u177', 'Math EA — Solution', 'Math EA — Həll Addımları', (typeof lang !== 'undefined' ? lang : undefined))
     );
 };
 
@@ -1685,7 +1689,6 @@ window.checkAndroidReleaseUpdate = async function() {
     const statusEl = document.getElementById('updateCheckStatus');
     if (!statusEl) return;
 
-    const isEn = isEnglish();
     const tr = (key, fb) => (window.I18n ? I18n.t(key, fb) : fb);
 
     if (!otaEnabled) {
@@ -1697,12 +1700,12 @@ window.checkAndroidReleaseUpdate = async function() {
 
     if (typeof navigator !== 'undefined' && navigator.onLine === false) {
         statusEl.classList.add('is-error');
-        statusEl.textContent = tr('updateOffline', isEn ? 'No internet connection (Offline).' : 'Şəbəkə bağlantısı yoxdur (Oflayn).');
+        statusEl.textContent = tr('updateOffline', ui('u178', 'No internet connection (Offline).', 'Şəbəkə bağlantısı yoxdur (Oflayn).', (typeof lang !== 'undefined' ? lang : undefined)));
         return;
     }
 
     if (btn) btn.disabled = true;
-    statusEl.textContent = tr('updateChecking', isEn ? 'Checking...' : 'Yoxlanılır...');
+    statusEl.textContent = tr('updateChecking', ui('u179', 'Checking...', 'Yoxlanılır...', (typeof lang !== 'undefined' ? lang : undefined)));
 
     try {
         const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
@@ -1715,7 +1718,7 @@ window.checkAndroidReleaseUpdate = async function() {
 
         if (res.status === 404) {
             statusEl.classList.add('is-success');
-            statusEl.textContent = tr('updateNoRelease', isEn ? 'No GitHub .apk releases published yet — running Mobile v1.8.7' : 'Hələ GitHub .apk buraxılışı dərc olunmayıb — Mobile v1.8.7 aktivdir.');
+            statusEl.textContent = tr('updateNoRelease', ui('u180', 'No GitHub .apk releases published yet — running Mobile v1.8.8', 'Hələ GitHub .apk buraxılışı dərc olunmayıb — Mobile v1.8.8 aktivdir.', (typeof lang !== 'undefined' ? lang : undefined)));
             return;
         }
         if (!res.ok) {
@@ -1733,13 +1736,13 @@ window.checkAndroidReleaseUpdate = async function() {
             const safeHtmlUrl = (typeof data.html_url === 'string' && data.html_url.startsWith(TRUSTED_OTA_RELEASE_URL_PREFIX))
                 ? data.html_url
                 : GITHUB_RELEASES_URL;
-            const label = tr('updateAvailable', isEn ? 'New version available:' : 'Yeni versiya mövcuddur:');
-            const dlLabel = tr('updateDownloadApk', isEn ? 'Update Now' : 'İndi Yenilə');
+            const label = tr('updateAvailable', ui('u181', 'New version available:', 'Yeni versiya mövcuddur:', (typeof lang !== 'undefined' ? lang : undefined)));
+            const dlLabel = tr('updateDownloadApk', ui('u182', 'Update Now', 'İndi Yenilə', (typeof lang !== 'undefined' ? lang : undefined)));
 
             if (apkAsset && apkAsset.browser_download_url) {
                 if (!isTrustedOtaApkUrl(apkAsset.browser_download_url)) {
                     statusEl.classList.add('is-error');
-                    statusEl.textContent = tr('otaUntrustedUrl', isEn ? 'Security warning: Untrusted download URL blocked.' : 'Təhlükəsizlik xəbərdarlığı: Etibarsız endirmə ünvanı bloklandı.');
+                    statusEl.textContent = tr('otaUntrustedUrl', ui('u183', 'Security warning: Untrusted download URL blocked.', 'Təhlükəsizlik xəbərdarlığı: Etibarsız endirmə ünvanı bloklandı.', (typeof lang !== 'undefined' ? lang : undefined)));
                     return;
                 }
                 statusEl.classList.add('is-update');
@@ -1762,11 +1765,11 @@ window.checkAndroidReleaseUpdate = async function() {
             }
         } else {
             statusEl.classList.add('is-success');
-            statusEl.textContent = tr('updateLatest', isEn ? 'You are using the latest version (Mobile v1.8.7).' : 'Ən son versiyadan istifadə edirsiniz (Mobile v1.8.7).');
+            statusEl.textContent = tr('updateLatest', ui('u184', 'You are using the latest version (Mobile v1.8.8).', 'Ən son versiyadan istifadə edirsiniz (Mobile v1.8.8).', (typeof lang !== 'undefined' ? lang : undefined)));
         }
     } catch (err) {
         statusEl.classList.add('is-error');
-        statusEl.textContent = tr('updateError', isEn ? 'Could not check for updates. Please try again later.' : 'Yeniləmə yoxlanıla bilmədi. Daha sonra yenidən cəhd edin.');
+        statusEl.textContent = tr('updateError', ui('u185', 'Could not check for updates. Please try again later.', 'Yeniləmə yoxlanıla bilmədi. Daha sonra yenidən cəhd edin.', (typeof lang !== 'undefined' ? lang : undefined)));
     } finally {
         if (btn) btn.disabled = false;
     }
@@ -1792,11 +1795,10 @@ window.startInAppApkUpdate = async function(downloadUrl, tagName = '', expectedS
     const statusTextEl = document.getElementById('otaUpdateStatusText');
     const cancelBtn = document.getElementById('otaCancelBtn');
     const checkStatusEl = document.getElementById('updateCheckStatus');
-    const isEn = isEnglish();
     const tr = (key, fb) => (window.I18n ? I18n.t(key, fb) : fb);
 
     if (!isTrustedOtaApkUrl(downloadUrl)) {
-        const blockedMsg = tr('otaUntrustedUrl', isEn ? 'Security warning: Untrusted download URL blocked.' : 'Təhlükəsizlik xəbərdarlığı: Etibarsız endirmə ünvanı bloklandı.');
+        const blockedMsg = tr('otaUntrustedUrl', ui('u183', 'Security warning: Untrusted download URL blocked.', 'Təhlükəsizlik xəbərdarlığı: Etibarsız endirmə ünvanı bloklandı.', (typeof lang !== 'undefined' ? lang : undefined)));
         if (checkStatusEl) {
             checkStatusEl.classList.remove('hidden', 'is-success', 'is-update');
             checkStatusEl.classList.add('is-error');
@@ -1820,11 +1822,11 @@ window.startInAppApkUpdate = async function(downloadUrl, tagName = '', expectedS
         modal.classList.add('hidden');
     };
 
-    if (subEl) subEl.textContent = tagName ? `${isEn ? 'Version' : 'Versiya'}: ${tagName}` : '';
+    if (subEl) subEl.textContent = tagName ? `${ui('u186', 'Version', 'Versiya', (typeof lang !== 'undefined' ? lang : undefined))}: ${tagName}` : '';
     if (barEl) barEl.style.width = '0%';
     if (pctEl) pctEl.textContent = '0%';
     if (bytesEl) bytesEl.textContent = '0.00 MB';
-    if (statusTextEl) statusTextEl.textContent = isEn ? 'Downloading APK package...' : 'APK paketi yüklənir...';
+    if (statusTextEl) statusTextEl.textContent = ui('u187', 'Downloading APK package...', 'APK paketi yüklənir...', (typeof lang !== 'undefined' ? lang : undefined));
     modal.classList.remove('hidden');
 
     const capPlugins = window.Capacitor && window.Capacitor.Plugins;
@@ -1867,9 +1869,7 @@ window.startInAppApkUpdate = async function(downloadUrl, tagName = '', expectedS
             if (cancelled) return;
             if (result && result.awaitingPermission) {
                 if (statusTextEl) {
-                    statusTextEl.textContent = isEn
-                        ? 'Allow "Install unknown apps" permission; installation will resume automatically.'
-                        : '"Naməlum tətbiqləri quraşdır" icazəsini aktiv edin; quraşdırma avtomatik davam edəcək.';
+                    statusTextEl.textContent = ui('u188', 'Allow "Install unknown apps" permission; installation will resume automatically.', '"Naməlum tətbiqləri quraşdır" icazəsini aktiv edin; quraşdırma avtomatik davam edəcək.', (typeof lang !== 'undefined' ? lang : undefined));
                 }
                 return;
             }
@@ -1933,7 +1933,7 @@ window.startInAppApkUpdate = async function(downloadUrl, tagName = '', expectedS
 
         const capPlugins = window.Capacitor && window.Capacitor.Plugins;
         if (capPlugins && capPlugins.Filesystem && typeof capPlugins.Filesystem.writeFile === 'function') {
-            if (statusTextEl) statusTextEl.textContent = isEn ? 'Preparing Android installer...' : 'Android quraşdırıcısı hazırlanır...';
+            if (statusTextEl) statusTextEl.textContent = ui('u189', 'Preparing Android installer...', 'Android quraşdırıcısı hazırlanır...', (typeof lang !== 'undefined' ? lang : undefined));
             const base64Data = uint8ArrayToBase64(merged);
             const fileName = 'math-engine-update.apk';
             await capPlugins.Filesystem.writeFile({
@@ -1943,7 +1943,7 @@ window.startInAppApkUpdate = async function(downloadUrl, tagName = '', expectedS
             });
 
             if (capPlugins.ApkInstaller && typeof capPlugins.ApkInstaller.installApk === 'function') {
-                if (statusTextEl) statusTextEl.textContent = isEn ? 'Launching Package Installer...' : 'Paket quraşdırıcısı açılır...';
+                if (statusTextEl) statusTextEl.textContent = ui('u190', 'Launching Package Installer...', 'Paket quraşdırıcısı açılır...', (typeof lang !== 'undefined' ? lang : undefined));
                 await capPlugins.ApkInstaller.installApk({ fileName });
                 closeModal();
                 return;
@@ -2311,7 +2311,6 @@ function updateWorksheetToolbarUI() {
     const shareLbl = document.getElementById('shareWorksheetBtnLabel');
     const dualBtn = document.getElementById('shareDualWorksheetBtn');
     const dualLbl = document.getElementById('shareDualWorksheetBtnLabel');
-    const isEn = isEnglish();
 
     // Prune stale IDs not in historyData
     const validIds = new Set(historyData.map(h => String(h.id)));
@@ -2327,14 +2326,14 @@ function updateWorksheetToolbarUI() {
     if (countInfo) countInfo.textContent = `${n} / ${MAX_WORKSHEET_ITEMS}`;
     if (shareBtn) shareBtn.disabled = !isRangeValid;
     if (shareLbl) {
-        const base = window.I18n ? I18n.t('worksheetShareLabel', isEn ? 'Share Worksheet' : 'Konspekt Paylaş') : (isEn ? 'Share Worksheet' : 'Konspekt Paylaş');
+        const base = window.I18n ? I18n.t('worksheetShareLabel', ui('u191', 'Share Worksheet', 'Konspekt Paylaş', (typeof lang !== 'undefined' ? lang : undefined))) : (ui('u191', 'Share Worksheet', 'Konspekt Paylaş', (typeof lang !== 'undefined' ? lang : undefined)));
         shareLbl.textContent = `${base} (${n})`;
     }
     if (dualBtn) {
         dualBtn.classList.toggle('is-not-ready', !isRangeValid);
     }
     if (dualLbl) {
-        const dualBase = window.I18n ? I18n.t('dualWorksheetBtn', isEn ? 'Share Dual Sheets' : 'Dual Vərəq Paylaş') : (isEn ? 'Share Dual Sheets' : 'Dual Vərəq Paylaş');
+        const dualBase = window.I18n ? I18n.t('dualWorksheetBtn', ui('u192', 'Share Dual Sheets', 'Dual Vərəq Paylaş', (typeof lang !== 'undefined' ? lang : undefined))) : (ui('u192', 'Share Dual Sheets', 'Dual Vərəq Paylaş', (typeof lang !== 'undefined' ? lang : undefined)));
         dualLbl.textContent = n > 0 ? `${dualBase} (${n})` : dualBase;
     }
     if (isRangeValid || !worksheetSelectMode) {
@@ -2361,10 +2360,9 @@ window.openDualWorksheetMode = function(event) {
         renderHistory();
     }
     if (historyData.length < 2) {
-        const isEn = isEnglish();
-        const msg = window.I18n
-            ? I18n.t('dualWorksheetRangeError', isEn ? 'Select 2–8 problems from history to export dual sheets.' : 'Dual vərəq ixracı üçün tarixçədən 2–8 misal seçin.')
-            : (isEn ? 'Select 2–8 problems from history to export dual sheets.' : 'Dual vərəq ixracı üçün tarixçədən 2–8 misal seçin.');
+            const msg = window.I18n
+            ? I18n.t('dualWorksheetRangeError', ui('u193', 'Select 2–8 problems from history to export dual sheets.', 'Dual vərəq ixracı üçün tarixçədən 2–8 misal seçin.', (typeof lang !== 'undefined' ? lang : undefined)))
+            : (ui('u193', 'Select 2–8 problems from history to export dual sheets.', 'Dual vərəq ixracı üçün tarixçədən 2–8 misal seçin.', (typeof lang !== 'undefined' ? lang : undefined)));
         showDualWorksheetError(msg);
     }
 };
@@ -2384,11 +2382,10 @@ window.shareDualHistoryWorksheet = async function(event) {
     if (event && typeof event.stopPropagation === 'function') event.stopPropagation();
     if (window.DiscoveryDots) window.DiscoveryDots.markSeen('dualWorksheet');
     const selected = historyData.filter(h => selectedWorksheetIds.has(String(h.id)));
-    const isEn = isEnglish();
     if (selected.length < 2 || selected.length > MAX_WORKSHEET_ITEMS) {
         const msg = window.I18n
-            ? I18n.t('dualWorksheetRangeError', isEn ? 'Select 2–8 problems from history to export dual sheets.' : 'Dual vərəq ixracı üçün tarixçədən 2–8 misal seçin.')
-            : (isEn ? 'Select 2–8 problems from history to export dual sheets.' : 'Dual vərəq ixracı üçün tarixçədən 2–8 misal seçin.');
+            ? I18n.t('dualWorksheetRangeError', ui('u193', 'Select 2–8 problems from history to export dual sheets.', 'Dual vərəq ixracı üçün tarixçədən 2–8 misal seçin.', (typeof lang !== 'undefined' ? lang : undefined)))
+            : (ui('u193', 'Select 2–8 problems from history to export dual sheets.', 'Dual vərəq ixracı üçün tarixçədən 2–8 misal seçin.', (typeof lang !== 'undefined' ? lang : undefined)));
         showDualWorksheetError(msg);
         return;
     }
@@ -2443,7 +2440,6 @@ window.shareHistoryWorksheet = async function() {
     const selected = historyData.filter(h => selectedWorksheetIds.has(String(h.id)));
     if (selected.length < 2 || selected.length > MAX_WORKSHEET_ITEMS) return;
 
-    const isEn = isEnglish();
     const isDark = document.body && document.body.classList.contains('dark-theme');
     const bg = isDark ? '#0B0F17' : '#F8FAFC';
     const cardBg = isDark ? '#162032' : '#FFFFFF';
@@ -2459,8 +2455,8 @@ window.shareHistoryWorksheet = async function() {
     mctx.font = '600 13px JetBrains Mono, monospace';
 
     const cardsLayout = selected.map((item) => {
-        const exprText = translateHistoryField(item.expression, isEn);
-        const resText = `= ${translateHistoryField(String(item.result), isEn)}`;
+        const exprText = translateHistoryField(item.expression, getActiveLang());
+        const resText = `= ${translateHistoryField(String(item.result), getActiveLang())}`;
         const exprLines = wrapCanvasText(mctx, exprText, W - 72).slice(0, 3);
         const hasLabel = Boolean(item.label && item.label.trim());
         const cardH = 56 + (hasLabel ? 22 : 0) + exprLines.length * 18;
@@ -2487,14 +2483,14 @@ window.shareHistoryWorksheet = async function() {
     ctx.fillRect(0, 0, W, headerH);
     ctx.fillStyle = '#FFFFFF';
     ctx.font = 'bold 18px Inter, sans-serif';
-    ctx.fillText(`Math EA · ${isEn ? 'Study Worksheet' : 'Riyaziyyat Konspekti'}`, 20, 32);
+    ctx.fillText(`Math EA · ${ui('u194', 'Study Worksheet', 'Riyaziyyat Konspekti', (typeof lang !== 'undefined' ? lang : undefined))}`, 20, 32);
 
-    const dateStr = new Date().toLocaleDateString(isEn ? 'en-US' : 'az-AZ', {
+    const dateStr = new Date().toLocaleDateString(ui('u49', 'en-US', 'az-AZ', (typeof lang !== 'undefined' ? lang : undefined)), {
         year: 'numeric', month: 'short', day: 'numeric'
     });
     ctx.fillStyle = '#E0E7FF';
     ctx.font = '500 12px Inter, sans-serif';
-    ctx.fillText(`${selected.length} ${isEn ? 'problems' : 'tapşırıq'}  •  ${dateStr}`, 20, 56);
+    ctx.fillText(`${selected.length} ${ui('u195', 'problems', 'tapşırıq', (typeof lang !== 'undefined' ? lang : undefined))}  •  ${dateStr}`, 20, 56);
 
     let y = headerH + 16;
     cardsLayout.forEach((layout, idx) => {
@@ -2508,7 +2504,7 @@ window.shareHistoryWorksheet = async function() {
         // Top row: index + type + time
         ctx.fillStyle = accentCol;
         ctx.font = 'bold 11px Inter, sans-serif';
-        ctx.fillText(`#${idx + 1}  ${translateHistoryField(item.type, isEn).toUpperCase()}`, 28, y + 20);
+        ctx.fillText(`#${idx + 1}  ${translateHistoryField(item.type, getActiveLang()).toUpperCase()}`, 28, y + 20);
 
         ctx.fillStyle = mutedCol;
         ctx.font = '11px JetBrains Mono, monospace';
@@ -2544,7 +2540,7 @@ window.shareHistoryWorksheet = async function() {
     await sharePngDataUrl(
         out.toDataURL('image/png'),
         'math-engine-worksheet.png',
-        isEn ? 'Math EA — Study Worksheet' : 'Math EA — Konspekt'
+        ui('u196', 'Math EA — Study Worksheet', 'Math EA — Konspekt', (typeof lang !== 'undefined' ? lang : undefined))
     );
 };
 
@@ -2607,11 +2603,12 @@ const HISTORY_LABEL_MAP = [
     ['Vuruqlara ayırma', 'Factorization']
 ];
 
-function translateHistoryField(str, isEn) {
+function translateHistoryField(str, lang) {
     let out = String(str || '');
+    const toEn = getActiveLang(lang) !== 'az';
     for (const [az, en] of HISTORY_LABEL_MAP) {
-        const from = isEn ? az : en;
-        const to = isEn ? en : az;
+        const from = toEn ? az : en;
+        const to = toEn ? en : az;
         if (out.includes(from)) {
             out = out.split(from).join(to);
         }
@@ -2622,16 +2619,15 @@ function translateHistoryField(str, isEn) {
 function renderHistory() {
     const list = document.getElementById('historyList');
     if (!list) return;
-    const isEn = isEnglish();
     updateWorksheetToolbarUI();
     if (historyData.length === 0) {
-        const emptyText = window.I18n ? I18n.t('historyEmpty', isEn ? 'No calculations yet' : 'Hələ hesablama yoxdur') : (isEn ? 'No calculations yet' : 'Hələ hesablama yoxdur');
+        const emptyText = window.I18n ? I18n.t('historyEmpty', ui('u197', 'No calculations yet', 'Hələ hesablama yoxdur', (typeof lang !== 'undefined' ? lang : undefined))) : (ui('u197', 'No calculations yet', 'Hələ hesablama yoxdur', (typeof lang !== 'undefined' ? lang : undefined)));
         list.innerHTML = `<p class="history-empty-msg" data-i18n="historyEmpty">${escHtml(emptyText)}</p>`;
         return;
     }
-    const insertTitle = window.I18n ? I18n.t('historyInsertTitle', isEn ? 'Click to insert result' : 'Klikləyin: Nəticəni daxil edin') : (isEn ? 'Click to insert result' : 'Klikləyin: Nəticəni daxil edin');
-    const pinTitle = window.I18n ? I18n.t('historyPinTitle', isEn ? 'Pin / Unpin item' : 'Bərkit / Bərkidilməni çıxar') : (isEn ? 'Pin / Unpin item' : 'Bərkit / Bərkidilməni çıxar');
-    const labelTitle = window.I18n ? I18n.t('historyLabelTitle', isEn ? 'Add note / label' : 'Qeyd / başlıq əlavə et') : (isEn ? 'Add note / label' : 'Qeyd / başlıq əlavə et');
+    const insertTitle = window.I18n ? I18n.t('historyInsertTitle', ui('u198', 'Click to insert result', 'Klikləyin: Nəticəni daxil edin', (typeof lang !== 'undefined' ? lang : undefined))) : (ui('u198', 'Click to insert result', 'Klikləyin: Nəticəni daxil edin', (typeof lang !== 'undefined' ? lang : undefined)));
+    const pinTitle = window.I18n ? I18n.t('historyPinTitle', ui('u199', 'Pin / Unpin item', 'Bərkit / Bərkidilməni çıxar', (typeof lang !== 'undefined' ? lang : undefined))) : (ui('u199', 'Pin / Unpin item', 'Bərkit / Bərkidilməni çıxar', (typeof lang !== 'undefined' ? lang : undefined)));
+    const labelTitle = window.I18n ? I18n.t('historyLabelTitle', ui('u200', 'Add note / label', 'Qeyd / başlıq əlavə et', (typeof lang !== 'undefined' ? lang : undefined))) : (ui('u200', 'Add note / label', 'Qeyd / başlıq əlavə et', (typeof lang !== 'undefined' ? lang : undefined)));
 
     const pinSvg = `<svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon></svg>`;
     const editSvg = `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"></path><path d="M16.5 3.5a2.121 2.121 0 1 1 3 3L7 19l-4 1 1-4Z"></path></svg>`;
@@ -2648,7 +2644,7 @@ function renderHistory() {
         return `
             <div class="history-item-btn history-item-card${isPinned ? ' is-pinned' : ''}${isSelected ? ' is-selected' : ''}" role="button" tabindex="0" data-history-index="${i}" data-history-id="${escHtml(idStr)}" title="${escHtml(insertTitle)} (${escHtml(String(h.result))})">
                 <div class="h-top">
-                    <span class="h-top-meta">${checkboxHtml}${escHtml(translateHistoryField(h.type, isEn))}</span>
+                    <span class="h-top-meta">${checkboxHtml}${escHtml(translateHistoryField(h.type, getActiveLang()))}</span>
                     <div class="h-top-right">
                         <span class="h-time">${escHtml(h.time || '')}</span>
                         <button type="button" class="h-row-icon-btn h-label-btn" title="${escHtml(labelTitle)}" data-label-id="${escHtml(idStr)}">${editSvg}</button>
@@ -2656,8 +2652,8 @@ function renderHistory() {
                     </div>
                 </div>
                 ${labelHtml}
-                <div class="h-expr">${escHtml(translateHistoryField(h.expression, isEn))}</div>
-                <div class="h-res">= ${escHtml(translateHistoryField(String(h.result), isEn))}</div>
+                <div class="h-expr">${escHtml(translateHistoryField(h.expression, getActiveLang()))}</div>
+                <div class="h-res">= ${escHtml(translateHistoryField(String(h.result), getActiveLang()))}</div>
             </div>
         `;
     }).join('');
@@ -3721,10 +3717,9 @@ function updateCalcDisplay(isError = false) {
         : !String(calcState.expression || '').trim();
 
     if (isEmpty && !isError) {
-        const isEn = isEnglish();
-        const placeholderText = window.I18n
-            ? I18n.t('calcPlaceholder', isEn ? 'Enter a math expression...' : 'Bir riyazi misal daxil edin...')
-            : (isEn ? 'Enter a math expression...' : 'Bir riyazi misal daxil edin...');
+            const placeholderText = window.I18n
+            ? I18n.t('calcPlaceholder', ui('u201', 'Enter a math expression...', 'Bir riyazi misal daxil edin...', (typeof lang !== 'undefined' ? lang : undefined)))
+            : (ui('u201', 'Enter a math expression...', 'Bir riyazi misal daxil edin...', (typeof lang !== 'undefined' ? lang : undefined)));
         if (chassisEl) chassisEl.classList.remove('is-result-mode', 'is-error-mode');
         exprEl.classList.remove('hidden');
         resEl.classList.remove('hidden', 'is-error', 'text-medium', 'text-long');
@@ -3794,7 +3789,6 @@ function evaluateCalc() {
     const lang = (window.I18n && typeof I18n.getLanguage === 'function')
         ? I18n.getLanguage()
         : ((typeof localStorage !== 'undefined' && localStorage.getItem('math_engine_az_lang')) || 'az');
-    const isEn = lang === 'en';
     try {
         const inputKind = (window.MathCore && typeof MathCore.detectExpressionKind === 'function')
             ? MathCore.detectExpressionKind(calcState.expression)
@@ -3820,7 +3814,7 @@ function evaluateCalc() {
 
         const result = evalMathExpr(calcState.expression);
         if (result === null || result === undefined || isNaN(result)) {
-            throw new Error(window.I18n ? I18n.t('errInvalidSyntax') : (isEn ? 'Evaluation failed' : 'Hesablana bilmədi'));
+            throw new Error(window.I18n ? I18n.t('errInvalidSyntax') : (ui('u202', 'Evaluation failed', 'Hesablana bilmədi', (typeof lang !== 'undefined' ? lang : undefined))));
         }
         const display = formatNumber(result);
         addToHistory(window.I18n ? I18n.t('tabCalculator', 'Kalkulyator') : 'Kalkulyator', calcState.expression, display);
@@ -3834,7 +3828,7 @@ function evaluateCalc() {
         updateCalcDisplay(false);
         updateSolverOrGraph(calcState.expression);
     } catch (err) {
-        const errMsg = (err && err.message) || (window.I18n ? I18n.t('errorGeneric') : (isEn ? 'Error' : 'Xəta'));
+        const errMsg = (err && err.message) || (window.I18n ? I18n.t('errorGeneric') : (ui('u203', 'Error', 'Xəta', (typeof lang !== 'undefined' ? lang : undefined))));
         calcState.result = '';
         calcState.justCalculated = false;
         calcState.stepsRevealed = false;
@@ -3855,7 +3849,6 @@ function evalMathExpr(expr) {
             lang: lang
         });
     }
-    const isEn = (window.I18n && typeof I18n.getLanguage === 'function') ? I18n.getLanguage() === 'en' : false;
     throw new Error(I18n.t('errMathCoreMissing'));
 }
 
@@ -3892,7 +3885,8 @@ function formatExprDisplay(expr) {
    ========================================================== */
 function locLabel(val) {
     if (val && typeof val === 'object') {
-        return isEnglish() ? (val.en || val.az) : (val.az || val.en);
+        const l = getActiveLang();
+        return (l === 'az' ? (val.az || val.en) : (val[l] || val.en || val.az));
     }
     return String(val || '');
 }
@@ -4077,7 +4071,7 @@ function renderShapeInputs() {
     const mode = shape.modes.find(m => m.id === currentMode);
     if (!mode) return;
 
-    const ph = window.I18n ? I18n.t('geoInputPlaceholder', isEnglish() ? 'Ex: 3, √3, 2√5, π/2' : 'Məs: 3, √3, 2√5, π/2') : 'Məs: 3, √3, 2√5, π/2';
+    const ph = window.I18n ? I18n.t('geoInputPlaceholder', ui('uGeoInputPlaceholder', 'Ex: 3, √3, 2√5, π/2', 'Məs: 3, √3, 2√5, π/2', (typeof lang !== 'undefined' ? lang : undefined))) : ui('uGeoInputPlaceholder', 'Ex: 3, √3, 2√5, π/2', 'Məs: 3, √3, 2√5, π/2', (typeof lang !== 'undefined' ? lang : undefined));
 
     document.getElementById('shapeInputs').innerHTML = mode.inputs.map(inp =>
         `<div class="input-group">
@@ -4124,7 +4118,6 @@ function calculateGeometry() {
     let errorMsg = '';
 
     const lang = getActiveLang();
-    const isEn = lang === 'en';
 
     mode.inputs.forEach(inp => {
         const el = document.getElementById('geo_' + inp.id);
@@ -4132,7 +4125,7 @@ function calculateGeometry() {
         const lbl = locLabel(inp.label);
         if (!rawVal) {
             valid = false;
-            errorMsg = isEn ? 'Please fill in all fields.' : 'Zəhmət olmasa bütün xanaları doldurun.';
+            errorMsg = ui('u204', 'Please fill in all fields.', 'Zəhmət olmasa bütün xanaları doldurun.', (typeof lang !== 'undefined' ? lang : undefined));
             return;
         }
         let v;
@@ -4148,25 +4141,25 @@ function calculateGeometry() {
         if (inp.isPolygonN) {
             if (isNaN(v) || !isFinite(v) || !Number.isInteger(v) || v < 3) {
                 valid = false;
-                errorMsg = lbl + (isEn ? ' must be an integer ≥ 3.' : ' ən azı 3 olan tam ədəd olmalıdır.');
+                errorMsg = lbl + (ui('u205', ' must be an integer ≥ 3.', ' ən azı 3 olan tam ədəd olmalıdır.', (typeof lang !== 'undefined' ? lang : undefined)));
                 return;
             }
         } else if (inp.allowZeroOrNeg) {
             if (isNaN(v) || !isFinite(v)) {
                 valid = false;
-                errorMsg = lbl + (isEn ? ' must be a valid finite number or expression.' : ' düzgün sonlu ədəd və ya riyazi ifadə olmalıdır.');
+                errorMsg = lbl + (ui('u206', ' must be a valid finite number or expression.', ' düzgün sonlu ədəd və ya riyazi ifadə olmalıdır.', (typeof lang !== 'undefined' ? lang : undefined)));
                 return;
             }
         } else if (isNaN(v) || !isFinite(v) || v <= 0) {
             valid = false;
-            errorMsg = lbl + (isEn ? ' must be a positive number or valid expression (> 0).' : ' müsbət ədəd və ya düzgün riyazi ifadə olmalıdır (> 0).');
+            errorMsg = lbl + (ui('u207', ' must be a positive number or valid expression (> 0).', ' müsbət ədəd və ya düzgün riyazi ifadə olmalıdır (> 0).', (typeof lang !== 'undefined' ? lang : undefined)));
             return;
         }
         vals[inp.id] = v;
     });
 
     if (!valid) {
-        showGeoResult(`<span class="error">${errorMsg || (isEn ? 'Side length must be a positive number or valid expression.' : 'Tərəfin uzunluğu müsbət ədəd və ya düzgün riyazi ifadə olmalıdır.')}</span>`);
+        showGeoResult(`<span class="error">${errorMsg || (ui('u208', 'Side length must be a positive number or valid expression.', 'Tərəfin uzunluğu müsbət ədəd və ya düzgün riyazi ifadə olmalıdır.', (typeof lang !== 'undefined' ? lang : undefined)))}</span>`);
         return;
     }
 
@@ -4177,45 +4170,45 @@ function calculateGeometry() {
     switch (currentShape) {
         case 'circle': {
             const r = vals.r;
-            results.push({ label: isEn ? 'Area' : 'Sahə', formula: 'S = π · r²', value: clean(π * r * r) });
-            results.push({ label: isEn ? 'Circumference' : 'Çevrə', formula: 'C = 2 · π · r', value: clean(2 * π * r) });
+            results.push({ label: ui('u209', 'Area', 'Sahə', (typeof lang !== 'undefined' ? lang : undefined)), formula: 'S = π · r²', value: clean(π * r * r) });
+            results.push({ label: ui('u210', 'Circumference', 'Çevrə', (typeof lang !== 'undefined' ? lang : undefined)), formula: 'C = 2 · π · r', value: clean(2 * π * r) });
             break;
         }
         case 'square': {
             const a = vals.a;
-            results.push({ label: isEn ? 'Area' : 'Sahə', formula: 'S = a²', value: clean(a * a) });
-            results.push({ label: isEn ? 'Perimeter' : 'Perimetr', formula: 'P = 4 · a', value: clean(4 * a) });
-            results.push({ label: isEn ? 'Diagonal' : 'Diaqonal', formula: 'd = a · √2', value: clean(a * Math.sqrt(2)) });
+            results.push({ label: ui('u209', 'Area', 'Sahə', (typeof lang !== 'undefined' ? lang : undefined)), formula: 'S = a²', value: clean(a * a) });
+            results.push({ label: ui('u211', 'Perimeter', 'Perimetr', (typeof lang !== 'undefined' ? lang : undefined)), formula: 'P = 4 · a', value: clean(4 * a) });
+            results.push({ label: ui('u212', 'Diagonal', 'Diaqonal', (typeof lang !== 'undefined' ? lang : undefined)), formula: 'd = a · √2', value: clean(a * Math.sqrt(2)) });
             break;
         }
         case 'rectangle': {
             const a = vals.a, b = vals.b;
-            results.push({ label: isEn ? 'Area' : 'Sahə', formula: 'S = a · b', value: clean(a * b) });
-            results.push({ label: isEn ? 'Perimeter' : 'Perimetr', formula: 'P = 2 · (a + b)', value: clean(2 * (a + b)) });
-            results.push({ label: isEn ? 'Diagonal' : 'Diaqonal', formula: 'd = √(a² + b²)', value: clean(Math.sqrt(a*a + b*b)) });
+            results.push({ label: ui('u209', 'Area', 'Sahə', (typeof lang !== 'undefined' ? lang : undefined)), formula: 'S = a · b', value: clean(a * b) });
+            results.push({ label: ui('u211', 'Perimeter', 'Perimetr', (typeof lang !== 'undefined' ? lang : undefined)), formula: 'P = 2 · (a + b)', value: clean(2 * (a + b)) });
+            results.push({ label: ui('u212', 'Diagonal', 'Diaqonal', (typeof lang !== 'undefined' ? lang : undefined)), formula: 'd = √(a² + b²)', value: clean(Math.sqrt(a*a + b*b)) });
             break;
         }
         case 'triangle': {
             if (currentMode === 'bh') {
                 const base = vals.base, h = vals.h;
-                results.push({ label: isEn ? 'Area' : 'Sahə', formula: 'S = (a · h) / 2', value: clean((base * h) / 2) });
+                results.push({ label: ui('u209', 'Area', 'Sahə', (typeof lang !== 'undefined' ? lang : undefined)), formula: 'S = (a · h) / 2', value: clean((base * h) / 2) });
             } else if (currentMode === 'heron') {
                 const a = vals.a, b = vals.b, c = vals.c;
                 if (a + b <= c || a + c <= b || b + c <= a) {
-                    showGeoResult('<span class="error">' + (isEn ? 'Cannot form a triangle with these sides (triangle inequality not satisfied).' : 'Bu tərəflərlə üçbucaq qurmaq mümkün deyil (üçbucaq bərabərsizliyi ödənmir).') + '</span>');
+                    showGeoResult('<span class="error">' + (ui('u213', 'Cannot form a triangle with these sides (triangle inequality not satisfied).', 'Bu tərəflərlə üçbucaq qurmaq mümkün deyil (üçbucaq bərabərsizliyi ödənmir).', (typeof lang !== 'undefined' ? lang : undefined))) + '</span>');
                     return;
                 }
                 const s = (a + b + c) / 2;
                 const area = Math.sqrt(s * (s-a) * (s-b) * (s-c));
-                results.push({ label: isEn ? 'Semiperimeter' : 'Yarımperimetr', formula: 's = (a + b + c) / 2', value: clean(s) });
-                results.push({ label: isEn ? 'Area' : 'Sahə', formula: 'S = √(s·(s−a)·(s−b)·(s−c))', value: clean(area) });
-                results.push({ label: isEn ? 'Perimeter' : 'Perimetr', formula: 'P = a + b + c', value: clean(a + b + c) });
+                results.push({ label: ui('u214', 'Semiperimeter', 'Yarımperimetr', (typeof lang !== 'undefined' ? lang : undefined)), formula: 's = (a + b + c) / 2', value: clean(s) });
+                results.push({ label: ui('u209', 'Area', 'Sahə', (typeof lang !== 'undefined' ? lang : undefined)), formula: 'S = √(s·(s−a)·(s−b)·(s−c))', value: clean(area) });
+                results.push({ label: ui('u211', 'Perimeter', 'Perimetr', (typeof lang !== 'undefined' ? lang : undefined)), formula: 'P = a + b + c', value: clean(a + b + c) });
             } else if (currentMode === 'right') {
                 const a = vals.a, b = vals.b;
                 const hyp = Math.sqrt(a*a + b*b);
-                results.push({ label: isEn ? 'Area' : 'Sahə', formula: 'S = (a · b) / 2', value: clean((a * b) / 2) });
-                results.push({ label: isEn ? 'Hypotenuse' : 'Hipotenuz', formula: 'c = √(a² + b²)', value: clean(hyp) });
-                results.push({ label: isEn ? 'Perimeter' : 'Perimetr', formula: 'P = a + b + c', value: clean(a + b + hyp) });
+                results.push({ label: ui('u209', 'Area', 'Sahə', (typeof lang !== 'undefined' ? lang : undefined)), formula: 'S = (a · b) / 2', value: clean((a * b) / 2) });
+                results.push({ label: ui('u215', 'Hypotenuse', 'Hipotenuz', (typeof lang !== 'undefined' ? lang : undefined)), formula: 'c = √(a² + b²)', value: clean(hyp) });
+                results.push({ label: ui('u211', 'Perimeter', 'Perimetr', (typeof lang !== 'undefined' ? lang : undefined)), formula: 'P = a + b + c', value: clean(a + b + hyp) });
             } else if (currentMode === 'right_hyp') {
                 const a = vals.a, c = vals.c;
                 if (a >= c) {
@@ -4228,87 +4221,87 @@ function calculateGeometry() {
                 const alpha = clean(Math.asin(a / c) * 180 / Math.PI);
                 const beta = clean(90 - alpha);
 
-                results.push({ label: isEn ? 'Unknown leg (b)' : 'Məchul katet (b)', formula: 'b = √(c² − a²)', value: b });
-                results.push({ label: isEn ? 'Perimeter' : 'Perimetr', formula: 'P = a + b + c', value: p });
-                results.push({ label: isEn ? 'Area' : 'Sahə', formula: 'S = (a · b) / 2', value: area });
-                results.push({ label: isEn ? 'Angle α (opposite a)' : 'Bucaq α (katet a qarşısı)', formula: 'α = arcsin(a / c)', value: alpha, unit: '°' });
-                results.push({ label: isEn ? 'Angle β (opposite b)' : 'Bucaq β (katet b qarşısı)', formula: 'β = 90° − α', value: beta, unit: '°' });
+                results.push({ label: ui('u216', 'Unknown leg (b)', 'Məchul katet (b)', (typeof lang !== 'undefined' ? lang : undefined)), formula: 'b = √(c² − a²)', value: b });
+                results.push({ label: ui('u211', 'Perimeter', 'Perimetr', (typeof lang !== 'undefined' ? lang : undefined)), formula: 'P = a + b + c', value: p });
+                results.push({ label: ui('u209', 'Area', 'Sahə', (typeof lang !== 'undefined' ? lang : undefined)), formula: 'S = (a · b) / 2', value: area });
+                results.push({ label: ui('u217', 'Angle α (opposite a)', 'Bucaq α (katet a qarşısı)', (typeof lang !== 'undefined' ? lang : undefined)), formula: 'α = arcsin(a / c)', value: alpha, unit: '°' });
+                results.push({ label: ui('u218', 'Angle β (opposite b)', 'Bucaq β (katet b qarşısı)', (typeof lang !== 'undefined' ? lang : undefined)), formula: 'β = 90° − α', value: beta, unit: '°' });
             }
             break;
         }
         case 'trapezoid': {
             const a = vals.a, b = vals.b, h = vals.h;
-            results.push({ label: isEn ? 'Area' : 'Sahə', formula: 'S = ((a + b) · h) / 2', value: clean(((a + b) * h) / 2) });
+            results.push({ label: ui('u209', 'Area', 'Sahə', (typeof lang !== 'undefined' ? lang : undefined)), formula: 'S = ((a + b) · h) / 2', value: clean(((a + b) * h) / 2) });
             break;
         }
         case 'cube': {
             const res = MathCore.solidCube(vals.a);
-            results.push({ label: isEn ? 'Volume' : 'Həcm', formula: 'V = a³', value: res.volume });
-            results.push({ label: isEn ? 'Total Surface Area' : 'Tam səthi', formula: 'S_tam = 6 · a²', value: res.totalArea });
-            results.push({ label: isEn ? 'Face Diagonal' : 'Üz diaqonalı', formula: 'd₁ = a · √2', value: res.faceDiagonal });
-            results.push({ label: isEn ? 'Space Diagonal' : 'Fəza diaqonalı', formula: 'd₂ = a · √3', value: res.spaceDiagonal });
+            results.push({ label: ui('u219', 'Volume', 'Həcm', (typeof lang !== 'undefined' ? lang : undefined)), formula: 'V = a³', value: res.volume });
+            results.push({ label: ui('u220', 'Total Surface Area', 'Tam səthi', (typeof lang !== 'undefined' ? lang : undefined)), formula: 'S_tam = 6 · a²', value: res.totalArea });
+            results.push({ label: ui('u221', 'Face Diagonal', 'Üz diaqonalı', (typeof lang !== 'undefined' ? lang : undefined)), formula: 'd₁ = a · √2', value: res.faceDiagonal });
+            results.push({ label: ui('u222', 'Space Diagonal', 'Fəza diaqonalı', (typeof lang !== 'undefined' ? lang : undefined)), formula: 'd₂ = a · √3', value: res.spaceDiagonal });
             break;
         }
         case 'cuboid': {
             const res = MathCore.solidCuboid(vals.a, vals.b, vals.c);
-            results.push({ label: isEn ? 'Volume' : 'Həcm', formula: 'V = a · b · c', value: res.volume });
-            results.push({ label: isEn ? 'Lateral Surface Area' : 'Yan səthi', formula: 'S_yan = 2 · (a + b) · c', value: res.lateralArea });
-            results.push({ label: isEn ? 'Total Surface Area' : 'Tam səthi', formula: 'S_tam = 2 · (ab + bc + ac)', value: res.totalArea });
-            results.push({ label: isEn ? 'Space Diagonal' : 'Fəza diaqonalı', formula: 'd = √(a² + b² + c²)', value: res.spaceDiagonal });
+            results.push({ label: ui('u219', 'Volume', 'Həcm', (typeof lang !== 'undefined' ? lang : undefined)), formula: 'V = a · b · c', value: res.volume });
+            results.push({ label: ui('u223', 'Lateral Surface Area', 'Yan səthi', (typeof lang !== 'undefined' ? lang : undefined)), formula: 'S_yan = 2 · (a + b) · c', value: res.lateralArea });
+            results.push({ label: ui('u220', 'Total Surface Area', 'Tam səthi', (typeof lang !== 'undefined' ? lang : undefined)), formula: 'S_tam = 2 · (ab + bc + ac)', value: res.totalArea });
+            results.push({ label: ui('u222', 'Space Diagonal', 'Fəza diaqonalı', (typeof lang !== 'undefined' ? lang : undefined)), formula: 'd = √(a² + b² + c²)', value: res.spaceDiagonal });
             break;
         }
         case 'cylinder': {
             const res = MathCore.solidCylinder(vals.r, vals.h);
-            results.push({ label: isEn ? 'Base Area' : 'Oturacağın sahəsi', formula: 'S_ot = π · r²', value: res.baseArea });
-            results.push({ label: isEn ? 'Lateral Surface Area' : 'Yan səthi', formula: 'S_yan = 2 · π · r · h', value: res.lateralArea });
-            results.push({ label: isEn ? 'Total Surface Area' : 'Tam səthi', formula: 'S_tam = 2 · π · r · (r + h)', value: res.totalArea });
-            results.push({ label: isEn ? 'Volume' : 'Həcm', formula: 'V = π · r² · h', value: res.volume });
+            results.push({ label: ui('u224', 'Base Area', 'Oturacağın sahəsi', (typeof lang !== 'undefined' ? lang : undefined)), formula: 'S_ot = π · r²', value: res.baseArea });
+            results.push({ label: ui('u223', 'Lateral Surface Area', 'Yan səthi', (typeof lang !== 'undefined' ? lang : undefined)), formula: 'S_yan = 2 · π · r · h', value: res.lateralArea });
+            results.push({ label: ui('u220', 'Total Surface Area', 'Tam səthi', (typeof lang !== 'undefined' ? lang : undefined)), formula: 'S_tam = 2 · π · r · (r + h)', value: res.totalArea });
+            results.push({ label: ui('u219', 'Volume', 'Həcm', (typeof lang !== 'undefined' ? lang : undefined)), formula: 'V = π · r² · h', value: res.volume });
             break;
         }
         case 'sphere': {
             const r = vals.r;
-            results.push({ label: isEn ? 'Volume' : 'Həcm', formula: 'V = (4/3) · π · r³', value: clean((4/3) * π * r * r * r) });
-            results.push({ label: isEn ? 'Surface Area' : 'Səthi', formula: 'S = 4 · π · r²', value: clean(4 * π * r * r) });
+            results.push({ label: ui('u219', 'Volume', 'Həcm', (typeof lang !== 'undefined' ? lang : undefined)), formula: 'V = (4/3) · π · r³', value: clean((4/3) * π * r * r * r) });
+            results.push({ label: ui('u225', 'Surface Area', 'Səthi', (typeof lang !== 'undefined' ? lang : undefined)), formula: 'S = 4 · π · r²', value: clean(4 * π * r * r) });
             break;
         }
         case 'cone': {
             const res = MathCore.solidCone(vals.r, vals.h);
-            results.push({ label: isEn ? 'Slant Height' : 'Çəpər hündürlük', formula: 'l = √(r² + h²)', value: res.slantHeight });
-            results.push({ label: isEn ? 'Base Area' : 'Oturacağın sahəsi', formula: 'S_ot = π · r²', value: res.baseArea });
-            results.push({ label: isEn ? 'Lateral Surface Area' : 'Yan səthi', formula: 'S_yan = π · r · l', value: res.lateralArea });
-            results.push({ label: isEn ? 'Total Surface Area' : 'Tam səthi', formula: 'S_tam = π · r · (r + l)', value: res.totalArea });
-            results.push({ label: isEn ? 'Volume' : 'Həcm', formula: 'V = (1/3) · π · r² · h', value: res.volume });
+            results.push({ label: ui('u226', 'Slant Height', 'Çəpər hündürlük', (typeof lang !== 'undefined' ? lang : undefined)), formula: 'l = √(r² + h²)', value: res.slantHeight });
+            results.push({ label: ui('u224', 'Base Area', 'Oturacağın sahəsi', (typeof lang !== 'undefined' ? lang : undefined)), formula: 'S_ot = π · r²', value: res.baseArea });
+            results.push({ label: ui('u223', 'Lateral Surface Area', 'Yan səthi', (typeof lang !== 'undefined' ? lang : undefined)), formula: 'S_yan = π · r · l', value: res.lateralArea });
+            results.push({ label: ui('u220', 'Total Surface Area', 'Tam səthi', (typeof lang !== 'undefined' ? lang : undefined)), formula: 'S_tam = π · r · (r + l)', value: res.totalArea });
+            results.push({ label: ui('u219', 'Volume', 'Həcm', (typeof lang !== 'undefined' ? lang : undefined)), formula: 'V = (1/3) · π · r² · h', value: res.volume });
             break;
         }
         case 'pyramid': {
             const res = MathCore.solidPyramid(vals.a, vals.h);
-            results.push({ label: isEn ? 'Slant Height' : 'Çəpər hündürlük', formula: 'l = √(h² + (a/2)²)', value: res.slantHeight });
-            results.push({ label: isEn ? 'Base Area' : 'Oturacağın sahəsi', formula: 'S_ot = a²', value: res.baseArea });
-            results.push({ label: isEn ? 'Lateral Surface Area' : 'Yan səthi', formula: 'S_yan = 2 · a · l', value: res.lateralArea });
-            results.push({ label: isEn ? 'Total Surface Area' : 'Tam səthi', formula: 'S_tam = a² + 2 · a · l', value: res.totalArea });
-            results.push({ label: isEn ? 'Volume' : 'Həcm', formula: 'V = (1/3) · a² · h', value: res.volume });
+            results.push({ label: ui('u226', 'Slant Height', 'Çəpər hündürlük', (typeof lang !== 'undefined' ? lang : undefined)), formula: 'l = √(h² + (a/2)²)', value: res.slantHeight });
+            results.push({ label: ui('u224', 'Base Area', 'Oturacağın sahəsi', (typeof lang !== 'undefined' ? lang : undefined)), formula: 'S_ot = a²', value: res.baseArea });
+            results.push({ label: ui('u223', 'Lateral Surface Area', 'Yan səthi', (typeof lang !== 'undefined' ? lang : undefined)), formula: 'S_yan = 2 · a · l', value: res.lateralArea });
+            results.push({ label: ui('u220', 'Total Surface Area', 'Tam səthi', (typeof lang !== 'undefined' ? lang : undefined)), formula: 'S_tam = a² + 2 · a · l', value: res.totalArea });
+            results.push({ label: ui('u219', 'Volume', 'Həcm', (typeof lang !== 'undefined' ? lang : undefined)), formula: 'V = (1/3) · a² · h', value: res.volume });
             break;
         }
         case 'frustum': {
             if (vals.R <= vals.r) {
-                showGeoResult(`<span class="error">${isEn ? 'Bottom radius (R) must be greater than top radius (r): R > r.' : 'Alt radius (R) üst radiusdan (r) böyük olmalıdır: R > r.'}</span>`);
+                showGeoResult(`<span class="error">${ui('u227', 'Bottom radius (R) must be greater than top radius (r): R > r.', 'Alt radius (R) üst radiusdan (r) böyük olmalıdır: R > r.', (typeof lang !== 'undefined' ? lang : undefined))}</span>`);
                 return;
             }
             const res = MathCore.solidFrustum(vals.R, vals.r, vals.h);
-            results.push({ label: isEn ? 'Slant Height' : 'Çəpər hündürlük', formula: 'l = √(h² + (R − r)²)', value: res.slantHeight });
-            results.push({ label: isEn ? 'Lateral Surface Area' : 'Yan səthi', formula: 'S_yan = π · (R + r) · l', value: res.lateralArea });
-            results.push({ label: isEn ? 'Total Surface Area' : 'Tam səthi', formula: 'S_tam = π · (R² + r² + (R + r) · l)', value: res.totalArea });
-            results.push({ label: isEn ? 'Volume' : 'Həcm', formula: 'V = (1/3) · π · h · (R² + Rr + r²)', value: res.volume });
+            results.push({ label: ui('u226', 'Slant Height', 'Çəpər hündürlük', (typeof lang !== 'undefined' ? lang : undefined)), formula: 'l = √(h² + (R − r)²)', value: res.slantHeight });
+            results.push({ label: ui('u223', 'Lateral Surface Area', 'Yan səthi', (typeof lang !== 'undefined' ? lang : undefined)), formula: 'S_yan = π · (R + r) · l', value: res.lateralArea });
+            results.push({ label: ui('u220', 'Total Surface Area', 'Tam səthi', (typeof lang !== 'undefined' ? lang : undefined)), formula: 'S_tam = π · (R² + r² + (R + r) · l)', value: res.totalArea });
+            results.push({ label: ui('u219', 'Volume', 'Həcm', (typeof lang !== 'undefined' ? lang : undefined)), formula: 'V = (1/3) · π · h · (R² + Rr + r²)', value: res.volume });
             break;
         }
         case 'polygon': {
             const res = MathCore.regularPolygon(vals.n, vals.a);
-            results.push({ label: isEn ? 'Sum of interior angles' : 'Daxili bucaqların cəmi', formula: 'Σ = (n − 2) · 180°', value: res.interiorSum, unit: '°' });
-            results.push({ label: isEn ? 'Single interior angle' : 'Bir daxili bucaq', formula: 'α = (n − 2) · 180° / n', value: res.interiorAngle, unit: '°' });
-            results.push({ label: isEn ? 'Single exterior angle' : 'Bir xarici bucaq', formula: 'β = 360° / n', value: res.exteriorAngle, unit: '°' });
-            results.push({ label: isEn ? 'Number of diagonals' : 'Diaqonalların sayı', formula: 'D = n(n − 3) / 2', value: res.diagonals });
-            results.push({ label: isEn ? 'Perimeter' : 'Perimetr', formula: 'P = n · a', value: res.perimeter });
-            results.push({ label: isEn ? 'Area' : 'Sahə', formula: 'S = (n · a²) / (4 · tan(π / n))', value: res.area });
+            results.push({ label: ui('u228', 'Sum of interior angles', 'Daxili bucaqların cəmi', (typeof lang !== 'undefined' ? lang : undefined)), formula: 'Σ = (n − 2) · 180°', value: res.interiorSum, unit: '°' });
+            results.push({ label: ui('u229', 'Single interior angle', 'Bir daxili bucaq', (typeof lang !== 'undefined' ? lang : undefined)), formula: 'α = (n − 2) · 180° / n', value: res.interiorAngle, unit: '°' });
+            results.push({ label: ui('u230', 'Single exterior angle', 'Bir xarici bucaq', (typeof lang !== 'undefined' ? lang : undefined)), formula: 'β = 360° / n', value: res.exteriorAngle, unit: '°' });
+            results.push({ label: ui('u231', 'Number of diagonals', 'Diaqonalların sayı', (typeof lang !== 'undefined' ? lang : undefined)), formula: 'D = n(n − 3) / 2', value: res.diagonals });
+            results.push({ label: ui('u211', 'Perimeter', 'Perimetr', (typeof lang !== 'undefined' ? lang : undefined)), formula: 'P = n · a', value: res.perimeter });
+            results.push({ label: ui('u209', 'Area', 'Sahə', (typeof lang !== 'undefined' ? lang : undefined)), formula: 'S = (n · a²) / (4 · tan(π / n))', value: res.area });
             break;
         }
     }
@@ -4321,7 +4314,7 @@ function calculateGeometry() {
     showGeoResult(html);
     updateGeometryDiagram();
     addToHistory(
-        isEn ? 'Geometry' : 'Həndəsə',
+        ui('u232', 'Geometry', 'Həndəsə', (typeof lang !== 'undefined' ? lang : undefined)),
         `${locLabel(shape.name)} (${locLabel(mode.label)})`,
         results.map(r => `${r.label} = ${r.textValue !== undefined ? r.textValue : formatNumber(r.value)}${r.unit || ''}`).join(', ')
     );
@@ -4339,38 +4332,37 @@ function solveQuadratic() {
     const b = parseFloat(document.getElementById('qb').value);
     const c = parseFloat(document.getElementById('qc').value);
     const out = document.getElementById('quadraticResult');
-    const isEn = isEnglish();
 
     if (isNaN(a) || isNaN(b) || isNaN(c)) {
-        out.innerHTML = `<span class="error">${isEn ? 'Please enter values for a, b, and c.' : 'Zəhmət olmasa a, b, c qiymətlərini daxil edin.'}</span>`;
+        out.innerHTML = `<span class="error">${ui('u233', 'Please enter values for a, b, and c.', 'Zəhmət olmasa a, b, c qiymətlərini daxil edin.', (typeof lang !== 'undefined' ? lang : undefined))}</span>`;
         return;
     }
     if (a === 0) {
-        out.innerHTML = `<span class="error">${isEn ? 'a ≠ 0 is required (otherwise this is a linear equation).' : 'a ≠ 0 olmalıdır (əks halda bu xətti tənlikdir).'}</span>`;
+        out.innerHTML = `<span class="error">${ui('u234', 'a ≠ 0 is required (otherwise this is a linear equation).', 'a ≠ 0 olmalıdır (əks halda bu xətti tənlikdir).', (typeof lang !== 'undefined' ? lang : undefined))}</span>`;
         return;
     }
 
     const clean = (window.MathCore && MathCore.cleanPrecision) ? MathCore.cleanPrecision : n => n;
     const D = clean(b * b - 4 * a * c);
     let html = `<span class="formula">D = b² − 4ac = ${b}² − 4·${a}·${c} = ${formatNumber(D)}</span>`;
-    const histBadge = isEn ? 'Algebra' : 'Cəbr';
+    const histBadge = ui('u235', 'Algebra', 'Cəbr', (typeof lang !== 'undefined' ? lang : undefined));
 
     if (D > 0) {
         const x1 = clean((-b + Math.sqrt(D)) / (2 * a));
         const x2 = clean((-b - Math.sqrt(D)) / (2 * a));
-        html += `<div>${isEn ? 'D &gt; 0 → two distinct real roots:' : 'D &gt; 0 → iki fərqli həqiqi kök var:'}</div>`;
+        html += `<div>${ui('u236', 'D &gt; 0 → two distinct real roots:', 'D &gt; 0 → iki fərqli həqiqi kök var:', (typeof lang !== 'undefined' ? lang : undefined))}</div>`;
         html += `<span class="formula">x₁ = (−b + √D) / 2a = ${formatNumber(x1)}</span>`;
         html += `<span class="formula">x₂ = (−b − √D) / 2a = ${formatNumber(x2)}</span>`;
         addToHistory(histBadge, `${a}x²+${b}x+${c}=0`, `x₁=${formatNumber(x1)}, x₂=${formatNumber(x2)}`);
     } else if (D === 0) {
         const x = clean(-b / (2 * a));
-        html += `<div>${isEn ? 'D = 0 → one repeated root:' : 'D = 0 → bir kök (qoşa kök):'}</div>`;
+        html += `<div>${ui('u237', 'D = 0 → one repeated root:', 'D = 0 → bir kök (qoşa kök):', (typeof lang !== 'undefined' ? lang : undefined))}</div>`;
         html += `<span class="formula">x = −b / 2a = ${formatNumber(x)}</span>`;
         addToHistory(histBadge, `${a}x²+${b}x+${c}=0`, `x=${formatNumber(x)}`);
     } else {
         const real = clean(-b / (2 * a));
         const imag = clean(Math.sqrt(-D) / (2 * a));
-        html += `<div>${isEn ? 'D &lt; 0 → complex roots:' : 'D &lt; 0 → kompleks köklər:'}</div>`;
+        html += `<div>${ui('u238', 'D &lt; 0 → complex roots:', 'D &lt; 0 → kompleks köklər:', (typeof lang !== 'undefined' ? lang : undefined))}</div>`;
         html += `<span class="formula">x₁ = ${formatNumber(real)} + ${formatNumber(imag)}i</span>`;
         html += `<span class="formula">x₂ = ${formatNumber(real)} − ${formatNumber(imag)}i</span>`;
         addToHistory(histBadge, `${a}x²+${b}x+${c}=0`, `${formatNumber(real)}±${formatNumber(imag)}i`);
@@ -4391,10 +4383,9 @@ function solveLinear2() {
     const b2 = parseFloat(document.getElementById('l2b2').value);
     const c2 = parseFloat(document.getElementById('l2c2').value);
     const out = document.getElementById('linear2Result');
-    const isEn = isEnglish();
 
     if ([a1,b1,c1,a2,b2,c2].some(isNaN)) {
-        out.innerHTML = `<span class="error">${isEn ? 'Please enter all coefficients.' : 'Bütün əmsalları daxil edin.'}</span>`;
+        out.innerHTML = `<span class="error">${ui('u239', 'Please enter all coefficients.', 'Bütün əmsalları daxil edin.', (typeof lang !== 'undefined' ? lang : undefined))}</span>`;
         return;
     }
 
@@ -4406,7 +4397,7 @@ function solveLinear2() {
     let html = `<span class="formula">D = a₁·b₂ − a₂·b₁ = ${formatNumber(D)}</span>`;
 
     if (Math.abs(D) < 1e-12) {
-        html += `<div class="error">${isEn ? 'D = 0: The system has no unique solution (infinitely many or none).' : 'D = 0: Sistemin yeganə həlli yoxdur (sonsuz sayda həll və ya həll yoxdur).'}</div>`;
+        html += `<div class="error">${ui('u240', 'D = 0: The system has no unique solution (infinitely many or none).', 'D = 0: Sistemin yeganə həlli yoxdur (sonsuz sayda həll və ya həll yoxdur).', (typeof lang !== 'undefined' ? lang : undefined))}</div>`;
     } else {
         const x = clean(Dx / D);
         const y = clean(Dy / D);
@@ -4414,7 +4405,7 @@ function solveLinear2() {
         html += `<span class="formula">Dy = a₁·c₂ − a₂·c₁ = ${formatNumber(Dy)}</span>`;
         html += `<div><span class="label">x = </span><span class="value">${formatNumber(x)}</span></div>`;
         html += `<div><span class="label">y = </span><span class="value">${formatNumber(y)}</span></div>`;
-        addToHistory(isEn ? 'Algebra' : 'Cəbr', isEn ? '2-var system' : '2 məchullu sistem', `x=${formatNumber(x)}, y=${formatNumber(y)}`);
+        addToHistory(ui('u235', 'Algebra', 'Cəbr', (typeof lang !== 'undefined' ? lang : undefined)), ui('u241', '2-var system', '2 məchullu sistem', (typeof lang !== 'undefined' ? lang : undefined)), `x=${formatNumber(x)}, y=${formatNumber(y)}`);
     }
     out.innerHTML = html;
 }
@@ -4436,10 +4427,9 @@ function solveLinear3() {
                [g('l3a3'),g('l3b3'),g('l3c3')]];
     const d = [g('l3d1'), g('l3d2'), g('l3d3')];
     const out = document.getElementById('linear3Result');
-    const isEn = isEnglish();
 
     if ([...a.flat(), ...d].some(isNaN)) {
-        out.innerHTML = `<span class="error">${isEn ? 'Please enter all coefficients.' : 'Bütün əmsalları daxil edin.'}</span>`;
+        out.innerHTML = `<span class="error">${ui('u239', 'Please enter all coefficients.', 'Bütün əmsalları daxil edin.', (typeof lang !== 'undefined' ? lang : undefined))}</span>`;
         return;
     }
 
@@ -4448,7 +4438,7 @@ function solveLinear3() {
     let html = `<span class="formula">D = ${formatNumber(D)}</span>`;
 
     if (Math.abs(D) < 1e-12) {
-        html += `<div class="error">${isEn ? 'D = 0: The system has no unique solution.' : 'D = 0: Sistemin yeganə həlli yoxdur.'}</div>`;
+        html += `<div class="error">${ui('u242', 'D = 0: The system has no unique solution.', 'D = 0: Sistemin yeganə həlli yoxdur.', (typeof lang !== 'undefined' ? lang : undefined))}</div>`;
     } else {
         const Dx = det3([[d[0],a[0][1],a[0][2]],[d[1],a[1][1],a[1][2]],[d[2],a[2][1],a[2][2]]]);
         const Dy = det3([[a[0][0],d[0],a[0][2]],[a[1][0],d[1],a[1][2]],[a[2][0],d[2],a[2][2]]]);
@@ -4459,7 +4449,7 @@ function solveLinear3() {
         html += `<div><span class="label">x = </span><span class="value">${formatNumber(x)}</span></div>`;
         html += `<div><span class="label">y = </span><span class="value">${formatNumber(y)}</span></div>`;
         html += `<div><span class="label">z = </span><span class="value">${formatNumber(z)}</span></div>`;
-        addToHistory(isEn ? 'Algebra' : 'Cəbr', isEn ? '3-var system' : '3 məchullu sistem', `x=${formatNumber(x)}, y=${formatNumber(y)}, z=${formatNumber(z)}`);
+        addToHistory(ui('u235', 'Algebra', 'Cəbr', (typeof lang !== 'undefined' ? lang : undefined)), ui('u243', '3-var system', '3 məchullu sistem', (typeof lang !== 'undefined' ? lang : undefined)), `x=${formatNumber(x)}, y=${formatNumber(y)}, z=${formatNumber(z)}`);
     }
     out.innerHTML = html;
 }
@@ -4475,14 +4465,13 @@ function updatePctInputs() {
     if (!typeEl || !div) return;
     const type = typeEl.value;
     document.getElementById('percentResult').innerHTML = '';
-    const isEn = isEnglish();
 
     const configs = {
-        findPercent:  [{id:'pctVal', label: isEn ? 'Number' : 'Ədəd'}, {id:'pctPct', label: isEn ? 'Percent (%)' : 'Faiz (%)'}],
-        whatPercent:  [{id:'pctPart', label: isEn ? 'Part' : 'Hissə'}, {id:'pctWhole', label: isEn ? 'Whole' : 'Tam'}],
-        findWhole:    [{id:'pctPart', label: isEn ? 'Part (X)' : 'Hissə (X)'}, {id:'pctPct', label: isEn ? 'Percent (%)' : 'Faiz (%)'}],
-        increase:     [{id:'pctVal', label: isEn ? 'Number' : 'Ədəd'}, {id:'pctPct', label: isEn ? 'Percent (%)' : 'Faiz (%)'}],
-        decrease:     [{id:'pctVal', label: isEn ? 'Number' : 'Ədəd'}, {id:'pctPct', label: isEn ? 'Percent (%)' : 'Faiz (%)'}]
+        findPercent:  [{id:'pctVal', label: ui('u244', 'Number', 'Ədəd', (typeof lang !== 'undefined' ? lang : undefined))}, {id:'pctPct', label: ui('u245', 'Percent (%)', 'Faiz (%)', (typeof lang !== 'undefined' ? lang : undefined))}],
+        whatPercent:  [{id:'pctPart', label: ui('u246', 'Part', 'Hissə', (typeof lang !== 'undefined' ? lang : undefined))}, {id:'pctWhole', label: ui('u247', 'Whole', 'Tam', (typeof lang !== 'undefined' ? lang : undefined))}],
+        findWhole:    [{id:'pctPart', label: ui('u248', 'Part (X)', 'Hissə (X)', (typeof lang !== 'undefined' ? lang : undefined))}, {id:'pctPct', label: ui('u245', 'Percent (%)', 'Faiz (%)', (typeof lang !== 'undefined' ? lang : undefined))}],
+        increase:     [{id:'pctVal', label: ui('u244', 'Number', 'Ədəd', (typeof lang !== 'undefined' ? lang : undefined))}, {id:'pctPct', label: ui('u245', 'Percent (%)', 'Faiz (%)', (typeof lang !== 'undefined' ? lang : undefined))}],
+        decrease:     [{id:'pctVal', label: ui('u244', 'Number', 'Ədəd', (typeof lang !== 'undefined' ? lang : undefined))}, {id:'pctPct', label: ui('u245', 'Percent (%)', 'Faiz (%)', (typeof lang !== 'undefined' ? lang : undefined))}]
     };
 
     const inputs = configs[type] || [];
@@ -4496,56 +4485,55 @@ function calcPercentage() {
     const out = document.getElementById('percentResult');
     const g = id => { const el = document.getElementById(id); return el ? parseFloat(el.value) : NaN; };
     const clean = (window.MathCore && MathCore.cleanPrecision) ? MathCore.cleanPrecision : n => n;
-    const isEn = isEnglish();
 
     let result, formula, label;
 
     switch(type) {
         case 'findPercent': {
             const val = g('pctVal'), pct = g('pctPct');
-            if (isNaN(val) || isNaN(pct)) { out.innerHTML = `<span class="error">${isEn ? 'Please enter values.' : 'Qiymətləri daxil edin.'}</span>`; return; }
+            if (isNaN(val) || isNaN(pct)) { out.innerHTML = `<span class="error">${ui('u249', 'Please enter values.', 'Qiymətləri daxil edin.', (typeof lang !== 'undefined' ? lang : undefined))}</span>`; return; }
             result = clean(val * pct / 100);
             formula = `${val} × ${pct}% = ${val} × ${pct}/100`;
-            label = isEn ? `${pct}% of ${val}` : `${val}-in ${pct}%-i`;
+            label = ui('u250', `${pct}% of ${val}`, `${val}-in ${pct}%-i`, (typeof lang !== 'undefined' ? lang : undefined));
             break;
         }
         case 'whatPercent': {
             const part = g('pctPart'), whole = g('pctWhole');
-            if (isNaN(part) || isNaN(whole) || whole === 0) { out.innerHTML = `<span class="error">${isEn ? 'Please enter values (whole ≠ 0).' : 'Qiymətləri daxil edin (tam ≠ 0).'}</span>`; return; }
+            if (isNaN(part) || isNaN(whole) || whole === 0) { out.innerHTML = `<span class="error">${ui('u251', 'Please enter values (whole ≠ 0).', 'Qiymətləri daxil edin (tam ≠ 0).', (typeof lang !== 'undefined' ? lang : undefined))}</span>`; return; }
             result = clean((part / whole) * 100);
             formula = `(${part} / ${whole}) × 100`;
-            label = isEn ? 'Percentage ratio' : 'Faiz nisbəti';
+            label = ui('u252', 'Percentage ratio', 'Faiz nisbəti', (typeof lang !== 'undefined' ? lang : undefined));
             break;
         }
         case 'findWhole': {
             const part = g('pctPart'), pct = g('pctPct');
-            if (isNaN(part) || isNaN(pct) || pct === 0) { out.innerHTML = `<span class="error">${isEn ? 'Please enter values (percent ≠ 0).' : 'Qiymətləri daxil edin (faiz ≠ 0).'}</span>`; return; }
+            if (isNaN(part) || isNaN(pct) || pct === 0) { out.innerHTML = `<span class="error">${ui('u253', 'Please enter values (percent ≠ 0).', 'Qiymətləri daxil edin (faiz ≠ 0).', (typeof lang !== 'undefined' ? lang : undefined))}</span>`; return; }
             result = clean(part * 100 / pct);
             formula = `${part} × 100 / ${pct}`;
-            label = isEn ? 'Whole number' : 'Tam ədəd';
+            label = ui('u254', 'Whole number', 'Tam ədəd', (typeof lang !== 'undefined' ? lang : undefined));
             break;
         }
         case 'increase': {
             const val = g('pctVal'), pct = g('pctPct');
-            if (isNaN(val) || isNaN(pct)) { out.innerHTML = `<span class="error">${isEn ? 'Please enter values.' : 'Qiymətləri daxil edin.'}</span>`; return; }
+            if (isNaN(val) || isNaN(pct)) { out.innerHTML = `<span class="error">${ui('u249', 'Please enter values.', 'Qiymətləri daxil edin.', (typeof lang !== 'undefined' ? lang : undefined))}</span>`; return; }
             result = clean(val * (1 + pct / 100));
             formula = `${val} × (1 + ${pct}/100)`;
-            label = isEn ? `Increased by ${pct}%` : `${pct}% artımla`;
+            label = ui('u255', `Increased by ${pct}%`, `${pct}% artımla`, (typeof lang !== 'undefined' ? lang : undefined));
             break;
         }
         case 'decrease': {
             const val = g('pctVal'), pct = g('pctPct');
-            if (isNaN(val) || isNaN(pct)) { out.innerHTML = `<span class="error">${isEn ? 'Please enter values.' : 'Qiymətləri daxil edin.'}</span>`; return; }
+            if (isNaN(val) || isNaN(pct)) { out.innerHTML = `<span class="error">${ui('u249', 'Please enter values.', 'Qiymətləri daxil edin.', (typeof lang !== 'undefined' ? lang : undefined))}</span>`; return; }
             result = clean(val * (1 - pct / 100));
             formula = `${val} × (1 − ${pct}/100)`;
-            label = isEn ? `Decreased by ${pct}%` : `${pct}% azalma ilə`;
+            label = ui('u256', `Decreased by ${pct}%`, `${pct}% azalma ilə`, (typeof lang !== 'undefined' ? lang : undefined));
             break;
         }
     }
 
     out.innerHTML = `<div><span class="label">${label}:</span> <span class="value">${formatNumber(result)}</span></div>
                      <span class="formula">${formula} = ${formatNumber(result)}</span>`;
-    addToHistory(isEn ? 'Algebra' : 'Cəbr', label, formatNumber(result));
+    addToHistory(ui('u235', 'Algebra', 'Cəbr', (typeof lang !== 'undefined' ? lang : undefined)), label, formatNumber(result));
 }
 
 /* ---------- Sequence ---------- */
@@ -4561,16 +4549,15 @@ function calcSequence() {
     const n = parseInt(document.getElementById('seqN').value);
     const out = document.getElementById('sequenceResult');
     const clean = (window.MathCore && MathCore.cleanPrecision) ? MathCore.cleanPrecision : n => n;
-    const isEn = isEnglish();
 
     if (isNaN(a1) || isNaN(d) || isNaN(n) || n < 1) {
-        out.innerHTML = `<span class="error">${isEn ? 'Please enter valid values (n ≥ 1).' : 'Zəhmət olmasa düzgün qiymətlər daxil edin (n ≥ 1).'}</span>`;
+        out.innerHTML = `<span class="error">${ui('u257', 'Please enter valid values (n ≥ 1).', 'Zəhmət olmasa düzgün qiymətlər daxil edin (n ≥ 1).', (typeof lang !== 'undefined' ? lang : undefined))}</span>`;
         return;
     }
 
     let html = '';
-    const seqPrefix = isEn ? 'Sequence:' : 'Silsilə:';
-    const histBadge = isEn ? 'Algebra' : 'Cəbr';
+    const seqPrefix = ui('u258', 'Sequence:', 'Silsilə:', (typeof lang !== 'undefined' ? lang : undefined));
+    const histBadge = ui('u235', 'Algebra', 'Cəbr', (typeof lang !== 'undefined' ? lang : undefined));
     if (type === 'arithmetic') {
         const an = clean(a1 + (n - 1) * d);
         const Sn = clean(n * (a1 + an) / 2);
@@ -4583,9 +4570,9 @@ function calcSequence() {
         for (let i = 0; i < Math.min(n, 8); i++) terms.push(formatNumber(clean(a1 + i * d)));
         if (n > 8) terms.push('...');
         html += `<div style="margin-top:.5rem;color:var(--text-sec)">${seqPrefix} ${terms.join(', ')}</div>`;
-        addToHistory(histBadge, `${isEn ? 'Arithmetic' : 'Ədədi'}: a₁=${a1}, d=${d}, n=${n}`, `aₙ=${formatNumber(an)}, Sₙ=${formatNumber(Sn)}`);
+        addToHistory(histBadge, `${ui('u259', 'Arithmetic', 'Ədədi', (typeof lang !== 'undefined' ? lang : undefined))}: a₁=${a1}, d=${d}, n=${n}`, `aₙ=${formatNumber(an)}, Sₙ=${formatNumber(Sn)}`);
     } else {
-        if (d === 0) { out.innerHTML = `<span class="error">${isEn ? 'q ≠ 0 is required.' : 'q ≠ 0 olmalıdır.'}</span>`; return; }
+        if (d === 0) { out.innerHTML = `<span class="error">${ui('u260', 'q ≠ 0 is required.', 'q ≠ 0 olmalıdır.', (typeof lang !== 'undefined' ? lang : undefined))}</span>`; return; }
         const an = clean(a1 * Math.pow(d, n - 1));
         const Sn = clean(d === 1 ? a1 * n : a1 * (Math.pow(d, n) - 1) / (d - 1));
         html += `<span class="formula">aₙ = a₁ · qⁿ⁻¹ = ${a1} · ${d}^${n-1} = ${formatNumber(an)}</span>`;
@@ -4597,7 +4584,7 @@ function calcSequence() {
         for (let i = 0; i < Math.min(n, 8); i++) terms.push(formatNumber(clean(a1 * Math.pow(d, i))));
         if (n > 8) terms.push('...');
         html += `<div style="margin-top:.5rem;color:var(--text-sec)">${seqPrefix} ${terms.join(', ')}</div>`;
-        addToHistory(histBadge, `${isEn ? 'Geometric' : 'Həndəsi'}: a₁=${a1}, q=${d}, n=${n}`, `aₙ=${formatNumber(an)}, Sₙ=${formatNumber(Sn)}`);
+        addToHistory(histBadge, `${ui('u261', 'Geometric', 'Həndəsi', (typeof lang !== 'undefined' ? lang : undefined))}: a₁=${a1}, q=${d}, n=${n}`, `aₙ=${formatNumber(an)}, Sₙ=${formatNumber(Sn)}`);
     }
     out.innerHTML = html;
 }
@@ -4625,7 +4612,6 @@ function showAlgebraChart(svgHtml) {
 function calcComplex() {
     const out = document.getElementById('complexResult');
     const lang = getActiveLang();
-    const isEn = lang === 'en';
     const evalInput = id => {
         const raw = document.getElementById(id).value.trim();
         if (!raw) return NaN;
@@ -4639,19 +4625,19 @@ function calcComplex() {
         c = evalInput('compC');
         d = evalInput('compD');
     } catch (e) {
-        out.innerHTML = `<span class="error">${escHtml(e.message || (isEn ? 'Invalid expression' : 'Yanlış ifadə'))}</span>`;
+        out.innerHTML = `<span class="error">${escHtml(e.message || (ui('u262', 'Invalid expression', 'Yanlış ifadə', (typeof lang !== 'undefined' ? lang : undefined))))}</span>`;
         return;
     }
 
     const res = MathCore.complexOps(a, b, c, d);
     if (!res) {
-        out.innerHTML = `<span class="error">${isEn ? 'Please enter valid numbers or expressions for a, b, c, d.' : 'Zəhmət olmasa a, b, c, d üçün düzgün ədəd və ya ifadələr daxil edin.'}</span>`;
+        out.innerHTML = `<span class="error">${ui('u263', 'Please enter valid numbers or expressions for a, b, c, d.', 'Zəhmət olmasa a, b, c, d üçün düzgün ədəd və ya ifadələr daxil edin.', (typeof lang !== 'undefined' ? lang : undefined))}</span>`;
         return;
     }
 
     const z1Str = formatComplexNum(a, b);
     const z2Str = formatComplexNum(c, d);
-    const quotStr = res.quot ? formatComplexNum(res.quot.re, res.quot.im) : (isEn ? 'Undefined (z₂ = 0)' : 'Təyin olunmayıb (z₂ = 0)');
+    const quotStr = res.quot ? formatComplexNum(res.quot.re, res.quot.im) : (ui('u264', 'Undefined (z₂ = 0)', 'Təyin olunmayıb (z₂ = 0)', (typeof lang !== 'undefined' ? lang : undefined)));
     const arg1Str = res.arg1Deg !== null ? `${formatNumber(res.arg1Deg)}° (${formatNumber(res.arg1Rad)} rad)` : '—';
     const arg2Str = res.arg2Deg !== null ? `${formatNumber(res.arg2Deg)}° (${formatNumber(res.arg2Rad)} rad)` : '—';
 
@@ -4661,14 +4647,14 @@ function calcComplex() {
         <div><span class="label">z₁ · z₂ = </span><span class="value">${escHtml(formatComplexNum(res.prod.re, res.prod.im))}</span></div>
         <div><span class="label">z₁ / z₂ = </span><span class="value">${escHtml(quotStr)}</span></div>
         <div><span class="label">|z₁|, |z₂| = </span><span class="value">${formatNumber(res.mod1)}, ${formatNumber(res.mod2)}</span></div>
-        <div><span class="label">${isEn ? 'Conjugates' : 'Qoşmalar'} (z̄₁, z̄₂) = </span><span class="value">${escHtml(formatComplexNum(res.conj1.re, res.conj1.im))}, ${escHtml(formatComplexNum(res.conj2.re, res.conj2.im))}</span></div>
+        <div><span class="label">${ui('u265', 'Conjugates', 'Qoşmalar', (typeof lang !== 'undefined' ? lang : undefined))} (z̄₁, z̄₂) = </span><span class="value">${escHtml(formatComplexNum(res.conj1.re, res.conj1.im))}, ${escHtml(formatComplexNum(res.conj2.re, res.conj2.im))}</span></div>
         <div><span class="label">arg(z₁), arg(z₂) = </span><span class="value">${arg1Str}; ${arg2Str}</span></div>
     `;
 
     if (window.VisualCharts && VisualCharts.renderComplexArgand) {
         showAlgebraChart(VisualCharts.renderComplexArgand(a, b, c, d, lang));
     }
-    addToHistory(isEn ? 'Algebra' : 'Cəbr', `${isEn ? 'Complex' : 'Kompleks'}: (${z1Str}), (${z2Str})`, `z₁·z₂=${formatComplexNum(res.prod.re, res.prod.im)}`);
+    addToHistory(ui('u235', 'Algebra', 'Cəbr', (typeof lang !== 'undefined' ? lang : undefined)), `${ui('u266', 'Complex', 'Kompleks', (typeof lang !== 'undefined' ? lang : undefined))}: (${z1Str}), (${z2Str})`, `z₁·z₂=${formatComplexNum(res.prod.re, res.prod.im)}`);
 }
 
 /* ---------- Quadratic & Linear Inequalities (v3.4.0) ---------- */
@@ -4679,29 +4665,28 @@ function solveInequalityUI() {
     const op = document.getElementById('ineqOp').value;
     const out = document.getElementById('inequalityResult');
     const lang = getActiveLang();
-    const isEn = lang === 'en';
 
     const sol = MathCore.solveInequality(a, b, c, op);
     if (!sol) {
-        out.innerHTML = `<span class="error">${isEn ? 'Please enter valid numeric coefficients a, b, c.' : 'Zəhmət olmasa a, b, c üçün düzgün əmsallar daxil edin.'}</span>`;
+        out.innerHTML = `<span class="error">${ui('u267', 'Please enter valid numeric coefficients a, b, c.', 'Zəhmət olmasa a, b, c üçün düzgün əmsallar daxil edin.', (typeof lang !== 'undefined' ? lang : undefined))}</span>`;
         return;
     }
 
     let html = '';
     if (!sol.isLinear) {
-        html += `<div><span class="label">${isEn ? 'Discriminant' : 'Diskriminant'} (D) = </span><span class="value">${formatNumber(sol.discriminant)}</span></div>`;
+        html += `<div><span class="label">${ui('u268', 'Discriminant', 'Diskriminant', (typeof lang !== 'undefined' ? lang : undefined))} (D) = </span><span class="value">${formatNumber(sol.discriminant)}</span></div>`;
     }
     if (sol.roots.length > 0) {
         const rootStr = sol.roots.map((r, i) => `x${sol.roots.length > 1 ? (i === 0 ? '₁' : '₂') : '₀'} = ${formatNumber(r)}`).join(', ');
-        html += `<div><span class="label">${isEn ? 'Roots' : 'Köklər'}: </span><span class="value">${rootStr}</span></div>`;
+        html += `<div><span class="label">${ui('u171', 'Roots', 'Köklər', (typeof lang !== 'undefined' ? lang : undefined))}: </span><span class="value">${rootStr}</span></div>`;
     }
-    html += `<div><span class="label">${isEn ? 'Solution interval' : 'Həll aralığı'}: </span><span class="value">${escHtml(sol.intervalStr)}</span></div>`;
+    html += `<div><span class="label">${ui('u269', 'Solution interval', 'Həll aralığı', (typeof lang !== 'undefined' ? lang : undefined))}: </span><span class="value">${escHtml(sol.intervalStr)}</span></div>`;
     out.innerHTML = html;
 
     if (window.VisualCharts && VisualCharts.renderInequalityGraph) {
         showAlgebraChart(VisualCharts.renderInequalityGraph(sol, lang));
     }
-    addToHistory(isEn ? 'Algebra' : 'Cəbr', `${isEn ? 'Inequality' : 'Bərabərsizlik'}: ${a}x²+${b}x+${c} ${op} 0`, sol.intervalStr);
+    addToHistory(ui('u235', 'Algebra', 'Cəbr', (typeof lang !== 'undefined' ? lang : undefined)), `${ui('u270', 'Inequality', 'Bərabərsizlik', (typeof lang !== 'undefined' ? lang : undefined))}: ${a}x²+${b}x+${c} ${op} 0`, sol.intervalStr);
 }
 
 /* ---------- Geometric Progression (v3.4.0) ---------- */
@@ -4711,30 +4696,29 @@ function calcGeometricProg() {
     const n = parseInt(document.getElementById('gpN').value, 10);
     const out = document.getElementById('gpResult');
     const lang = getActiveLang();
-    const isEn = lang === 'en';
 
     const gp = MathCore.geometricProgression(b1, q, n);
     if (!gp) {
-        out.innerHTML = `<span class="error">${isEn ? 'Please enter valid b₁, q and integer n ≥ 1.' : 'Zəhmət olmasa düzgün b₁, q və tam n ≥ 1 daxil edin.'}</span>`;
+        out.innerHTML = `<span class="error">${ui('u271', 'Please enter valid b₁, q and integer n ≥ 1.', 'Zəhmət olmasa düzgün b₁, q və tam n ≥ 1 daxil edin.', (typeof lang !== 'undefined' ? lang : undefined))}</span>`;
         return;
     }
 
     const infText = gp.converges
         ? formatNumber(gp.infSum)
-        : (isEn ? 'Does not converge (|q| ≥ 1)' : 'Mövcud deyil (|q| ≥ 1)');
+        : (ui('u272', 'Does not converge (|q| ≥ 1)', 'Mövcud deyil (|q| ≥ 1)', (typeof lang !== 'undefined' ? lang : undefined)));
 
     out.innerHTML = `
         <span class="formula">bₙ = b₁ · qⁿ⁻¹ = ${b1} · ${q}^${n - 1}</span>
         <div><span class="label">bₙ = </span><span class="value">${formatNumber(gp.bn)}</span></div>
         <span class="formula">Sₙ = ${Math.abs(q - 1) < 1e-12 ? 'n · b₁' : 'b₁ · (qⁿ − 1) / (q − 1)'}</span>
         <div><span class="label">Sₙ = </span><span class="value">${formatNumber(gp.Sn)}</span></div>
-        <div><span class="label">${isEn ? 'Infinite sum (S)' : 'Sonsuz azalan cəm (S)'}: </span><span class="value">${escHtml(infText)}</span></div>
+        <div><span class="label">${ui('u273', 'Infinite sum (S)', 'Sonsuz azalan cəm (S)', (typeof lang !== 'undefined' ? lang : undefined))}: </span><span class="value">${escHtml(infText)}</span></div>
     `;
 
     if (window.VisualCharts && VisualCharts.renderGeometricProgression) {
         showAlgebraChart(VisualCharts.renderGeometricProgression(gp, lang));
     }
-    addToHistory(isEn ? 'Algebra' : 'Cəbr', `${isEn ? 'Geometric prog.' : 'Həndəsi silsilə'}: b₁=${b1}, q=${q}, n=${n}`, `bₙ=${formatNumber(gp.bn)}, Sₙ=${formatNumber(gp.Sn)}`);
+    addToHistory(ui('u235', 'Algebra', 'Cəbr', (typeof lang !== 'undefined' ? lang : undefined)), `${ui('u274', 'Geometric prog.', 'Həndəsi silsilə', (typeof lang !== 'undefined' ? lang : undefined))}: b₁=${b1}, q=${q}, n=${n}`, `bₙ=${formatNumber(gp.bn)}, Sₙ=${formatNumber(gp.Sn)}`);
 }
 
 /* ==========================================================
@@ -4743,9 +4727,8 @@ function calcGeometricProg() {
 function calcDerivative() {
     const expr = document.getElementById('derivFunc').value.trim();
     const out = document.getElementById('derivativeResult');
-    const isEn = isEnglish();
 
-    if (!expr) { out.innerHTML = `<span class="error">${isEn ? 'Please enter a function.' : 'Funksiya daxil edin.'}</span>`; return; }
+    if (!expr) { out.innerHTML = `<span class="error">${ui('u275', 'Please enter a function.', 'Funksiya daxil edin.', (typeof lang !== 'undefined' ? lang : undefined))}</span>`; return; }
 
     try {
         let simplified;
@@ -4760,7 +4743,7 @@ function calcDerivative() {
         out.innerHTML = `<div><span class="label">f(x) = </span>${escHtml(expr)}</div>
                          <div><span class="label">f′(x) = </span><span class="value">${escHtml(simplified)}</span></div>
                          <span class="formula">d/dx [${expr}] = ${escHtml(simplified)}</span>`;
-        addToHistory(isEn ? 'Calculus' : 'Analiz', `d/dx [${expr}]`, simplified);
+        addToHistory(ui('u276', 'Calculus', 'Analiz', (typeof lang !== 'undefined' ? lang : undefined)), `d/dx [${expr}]`, simplified);
     } catch (err) {
         out.innerHTML = `<span class="error">${I18n.t('errorGeneric')}: ${escHtml(err.message)}</span>`;
     }
@@ -4772,10 +4755,9 @@ function calcIntegral() {
     const a = parseFloat(document.getElementById('intA').value);
     const b = parseFloat(document.getElementById('intB').value);
     const out = document.getElementById('integralResult');
-    const isEn = isEnglish();
 
-    if (!expr) { out.innerHTML = `<span class="error">${isEn ? 'Please enter a function.' : 'Funksiya daxil edin.'}</span>`; return; }
-    if (isNaN(a) || isNaN(b)) { out.innerHTML = `<span class="error">${isEn ? 'Please enter integration limits.' : 'Hədləri daxil edin.'}</span>`; return; }
+    if (!expr) { out.innerHTML = `<span class="error">${ui('u275', 'Please enter a function.', 'Funksiya daxil edin.', (typeof lang !== 'undefined' ? lang : undefined))}</span>`; return; }
+    if (isNaN(a) || isNaN(b)) { out.innerHTML = `<span class="error">${ui('u277', 'Please enter integration limits.', 'Hədləri daxil edin.', (typeof lang !== 'undefined' ? lang : undefined))}</span>`; return; }
 
     try {
         let result;
@@ -4787,26 +4769,26 @@ function calcIntegral() {
 
         out.innerHTML = `<div><span class="label">∫ f(x) dx = </span><span class="value">${formatNumber(result)}</span></div>
                          <span class="formula">∫[${a}, ${b}] (${expr}) dx ≈ ${formatNumber(result)}</span>
-                         <div style="color:var(--text-muted);font-size:.82rem;margin-top:.4rem">${isEn ? "Via Simpson's rule (n=1000)" : 'Simpson qaydası ilə (n=1000)'}</div>`;
-        addToHistory(isEn ? 'Calculus' : 'Analiz', `∫[${a},${b}] ${expr} dx`, formatNumber(result));
+                         <div style="color:var(--text-muted);font-size:.82rem;margin-top:.4rem">${ui('u278', "Via Simpson's rule (n=1000)", 'Simpson qaydası ilə (n=1000)', (typeof lang !== 'undefined' ? lang : undefined))}</div>`;
+        addToHistory(ui('u276', 'Calculus', 'Analiz', (typeof lang !== 'undefined' ? lang : undefined)), `∫[${a},${b}] ${expr} dx`, formatNumber(result));
     } catch (err) {
         out.innerHTML = `<span class="error">${I18n.t('errorGeneric')}: ${escHtml(err.message)}</span>`;
     }
 }
 
 /* ---------- Limit Calculator (v3.5.0) ---------- */
-function formatLimitVal(val, isEn) {
+function formatLimitVal(val) {
     if (val === Infinity) return '+∞';
     if (val === -Infinity) return '−∞';
     if (val === null || val === undefined || isNaN(val)) {
-        return isEn ? 'Does not exist' : 'Mövcud deyil';
+        return ui('u279', 'Does not exist', 'Mövcud deyil', (typeof lang !== 'undefined' ? lang : undefined));
     }
     return formatNumber(val);
 }
 
-function formatOneSidedProbe(probe, isEn) {
+function formatOneSidedProbe(probe) {
     if (!probe || probe.kind === 'undefined') {
-        return isEn ? 'Undefined' : 'Təyin olunmayıb';
+        return ui('u34', 'Undefined', 'Təyin olunmayıb', (typeof lang !== 'undefined' ? lang : undefined));
     }
     if (probe.kind === 'infinite') {
         return probe.value > 0 ? '+∞' : '−∞';
@@ -4814,21 +4796,20 @@ function formatOneSidedProbe(probe, isEn) {
     if (probe.kind === 'finite') {
         return formatNumber(probe.value);
     }
-    return isEn ? 'Does not exist' : 'Mövcud deyil';
+    return ui('u279', 'Does not exist', 'Mövcud deyil', (typeof lang !== 'undefined' ? lang : undefined));
 }
 
 function calcLimit() {
     const expr = document.getElementById('limitFunc')?.value.trim();
     const targetStr = document.getElementById('limitPoint')?.value.trim();
     const out = document.getElementById('limitResult');
-    const isEn = isEnglish();
 
     if (!expr) {
-        if (out) out.innerHTML = `<span class="error">${isEn ? 'Please enter a function.' : 'Funksiya daxil edin.'}</span>`;
+        if (out) out.innerHTML = `<span class="error">${ui('u275', 'Please enter a function.', 'Funksiya daxil edin.', (typeof lang !== 'undefined' ? lang : undefined))}</span>`;
         return;
     }
     if (!targetStr) {
-        if (out) out.innerHTML = `<span class="error">${isEn ? 'Please enter an approach point.' : 'Yaxınlaşma nöqtəsini daxil edin.'}</span>`;
+        if (out) out.innerHTML = `<span class="error">${ui('u280', 'Please enter an approach point.', 'Yaxınlaşma nöqtəsini daxil edin.', (typeof lang !== 'undefined' ? lang : undefined))}</span>`;
         return;
     }
 
@@ -4839,28 +4820,28 @@ function calcLimit() {
         const res = MathCore.computeLimit(expr, targetStr);
         const targetDisp = res.isInfinity ? (res.target > 0 ? '+∞' : '−∞') : formatNumber(res.target);
         const twoSidedStr = res.status === 'finite' || res.status === 'infinite'
-            ? formatLimitVal(res.twoSided, isEn)
-            : (isEn ? 'Does not exist' : 'Mövcud deyil');
+            ? formatLimitVal(res.twoSided)
+            : (ui('u279', 'Does not exist', 'Mövcud deyil', (typeof lang !== 'undefined' ? lang : undefined)));
 
         let note = '';
         if (res.discontinuity === 'removable') {
-            note = window.I18n ? I18n.t('limitRemovableNote') : (isEn ? 'Removable discontinuity' : 'Aradan qaldırıla bilən kəsilmə');
+            note = window.I18n ? I18n.t('limitRemovableNote') : (ui('u281', 'Removable discontinuity', 'Aradan qaldırıla bilən kəsilmə', (typeof lang !== 'undefined' ? lang : undefined)));
         } else if (res.discontinuity === 'jump') {
-            note = window.I18n ? I18n.t('limitJumpNote') : (isEn ? 'Jump discontinuity' : 'Sıçrayışlı kəsilmə');
+            note = window.I18n ? I18n.t('limitJumpNote') : (ui('u282', 'Jump discontinuity', 'Sıçrayışlı kəsilmə', (typeof lang !== 'undefined' ? lang : undefined)));
         } else if (res.discontinuity === 'asymptotic') {
-            note = window.I18n ? I18n.t('limitAsymptoteNote') : (isEn ? 'Infinite discontinuity / vertical asymptote' : 'Sonsuz kəsilmə / şaquli asimptot');
+            note = window.I18n ? I18n.t('limitAsymptoteNote') : (ui('u283', 'Infinite discontinuity / vertical asymptote', 'Sonsuz kəsilmə / şaquli asimptot', (typeof lang !== 'undefined' ? lang : undefined)));
         } else if (res.discontinuity === 'boundary') {
-            note = window.I18n ? I18n.t('limitOneSidedNote') : (isEn ? 'Only one-sided approach is in domain' : 'Yalnız birtərəfli yaxınlaşma mövcuddur');
+            note = window.I18n ? I18n.t('limitOneSidedNote') : (ui('u284', 'Only one-sided approach is in domain', 'Yalnız birtərəfli yaxınlaşma mövcuddur', (typeof lang !== 'undefined' ? lang : undefined)));
         }
 
-        let html = `<div><span class="label">${isEn ? 'Two-sided limit:' : 'İkitərəfli limit:'}</span> <span class="value">${escHtml(twoSidedStr)}</span></div>`;
+        let html = `<div><span class="label">${ui('u285', 'Two-sided limit:', 'İkitərəfli limit:', (typeof lang !== 'undefined' ? lang : undefined))}</span> <span class="value">${escHtml(twoSidedStr)}</span></div>`;
         html += `<span class="formula">lim (x → ${escHtml(targetDisp)}) [${escHtml(expr)}] = ${escHtml(twoSidedStr)}</span>`;
 
         if (!res.isInfinity) {
-            const leftStr = formatOneSidedProbe(res.left, isEn);
-            const rightStr = formatOneSidedProbe(res.right, isEn);
-            html += `<div style="margin-top:.35rem"><span class="label">${isEn ? 'Left-hand limit (x → a⁻):' : 'Sol limit (x → a⁻):'}</span> <span class="value">${escHtml(leftStr)}</span></div>`;
-            html += `<div><span class="label">${isEn ? 'Right-hand limit (x → a⁺):' : 'Sağ limit (x → a⁺):'}</span> <span class="value">${escHtml(rightStr)}</span></div>`;
+            const leftStr = formatOneSidedProbe(res.left);
+            const rightStr = formatOneSidedProbe(res.right);
+            html += `<div style="margin-top:.35rem"><span class="label">${ui('u286', 'Left-hand limit (x → a⁻):', 'Sol limit (x → a⁻):', (typeof lang !== 'undefined' ? lang : undefined))}</span> <span class="value">${escHtml(leftStr)}</span></div>`;
+            html += `<div><span class="label">${ui('u287', 'Right-hand limit (x → a⁺):', 'Sağ limit (x → a⁺):', (typeof lang !== 'undefined' ? lang : undefined))}</span> <span class="value">${escHtml(rightStr)}</span></div>`;
         }
         if (note) {
             html += `<div style="color:var(--text-muted);font-size:.82rem;margin-top:.4rem">${escHtml(note)}</div>`;
@@ -4869,8 +4850,8 @@ function calcLimit() {
 
         const histRes = (res.status === 'finite' || res.status === 'infinite')
             ? twoSidedStr
-            : (isEn ? 'Does not exist' : 'Limit mövcud deyil');
-        addToHistory(isEn ? 'Calculus' : 'Analiz', `lim(x→${targetDisp}) ${expr}`, histRes);
+            : (ui('u288', 'Does not exist', 'Limit mövcud deyil', (typeof lang !== 'undefined' ? lang : undefined)));
+        addToHistory(ui('u276', 'Calculus', 'Analiz', (typeof lang !== 'undefined' ? lang : undefined)), `lim(x→${targetDisp}) ${expr}`, histRes);
 
         // Plot f(x) and mark the limit point on the right-hand coordinate plane
         const plotMin = res.isInfinity ? (res.target > 0 ? -2 : -20) : res.target - 5;
@@ -4948,9 +4929,9 @@ function renderGraphFunctionRows(focusId) {
     if (!listEl) return;
 
     const tr = (key, fb) => (window.I18n ? I18n.t(key, fb) : fb);
-    const placeholder = tr('graphExprPlaceholder', isEnglish() ? 'Ex: x^2 - 4 or y = k*x' : 'Məs: x^2 - 4 və ya y = k*x');
-    const visTitle = tr('graphToggleVisibility', isEnglish() ? 'Toggle visibility' : 'Görünüşü dəyiş');
-    const delTitle = tr('graphDeleteRow', isEnglish() ? 'Remove expression' : 'Funksiyanı sil');
+    const placeholder = tr('graphExprPlaceholder', ui('uGraphExprPlaceholder', 'Ex: x^2 - 4 or y = k*x', 'Məs: x^2 - 4 və ya y = k*x', (typeof lang !== 'undefined' ? lang : undefined)));
+    const visTitle = tr('graphToggleVisibility', ui('uGraphToggleVisibility', 'Toggle visibility', 'Görünüşü dəyiş', (typeof lang !== 'undefined' ? lang : undefined)));
+    const delTitle = tr('graphDeleteRow', ui('uGraphDeleteRow', 'Remove expression', 'Funksiyanı sil', (typeof lang !== 'undefined' ? lang : undefined)));
 
     listEl.innerHTML = graphingState.functions.map((fn, idx) => {
         const label = `f${toSubscriptIndex(idx + 1)}(x) =`;
@@ -5341,20 +5322,19 @@ function insertGraphingSymbol(subId, sym) {
 window.insertGraphingSymbol = insertGraphingSymbol;
 
 function readNumericExprPair(ids, lang) {
-    const isEn = lang === 'en';
     const out = {};
     for (const item of ids) {
         const el = document.getElementById(item.elId);
         const raw = el ? el.value.trim() : '';
         if (!raw) {
-            return { error: isEn ? 'Please fill in all fields.' : 'Zəhmət olmasa bütün xanaları doldurun.' };
+            return { error: ui('u204', 'Please fill in all fields.', 'Zəhmət olmasa bütün xanaları doldurun.', (typeof lang !== 'undefined' ? lang : undefined)) };
         }
         try {
             const val = (window.MathCore && typeof MathCore.evaluate === 'function')
                 ? MathCore.evaluate(raw, { angleMode: 'DEG', lang })
                 : parseFloat(raw);
             if (isNaN(val) || !isFinite(val)) {
-                return { error: `${item.label} ${isEn ? 'must be a valid finite number or expression.' : 'düzgün sonlu ədəd və ya riyazi ifadə olmalıdır.'}` };
+                return { error: `${item.label} ${ui('u289', 'must be a valid finite number or expression.', 'düzgün sonlu ədəd və ya riyazi ifadə olmalıdır.', (typeof lang !== 'undefined' ? lang : undefined))}` };
             }
             out[item.key] = val;
         } catch (e) {
@@ -5389,7 +5369,6 @@ function calcCoordinateMethod(skipHistory = false) {
     const out = document.getElementById('coordResult');
     if (!out) return;
     const lang = getActiveLang();
-    const isEn = lang === 'en';
     const parsed = readNumericExprPair([
         { elId: 'coordX1', key: 'x1', label: 'x₁' },
         { elId: 'coordY1', key: 'y1', label: 'y₁' },
@@ -5405,10 +5384,10 @@ function calcCoordinateMethod(skipHistory = false) {
     const v = parsed.vals;
     const res = MathCore.coordinateGeometry(v.x1, v.y1, v.x2, v.y2);
     const items = [
-        { label: isEn ? 'Distance |AB|' : 'Məsafə |AB|', formula: '|AB| = √((x₂ − x₁)² + (y₂ − y₁)²)', val: formatNumber(res.distance) },
-        { label: isEn ? 'Midpoint M' : 'Orta nöqtə M', formula: 'M((x₁ + x₂)/2, (y₁ + y₂)/2)', val: `(${formatNumber(res.midpoint.x)}, ${formatNumber(res.midpoint.y)})` },
-        { label: isEn ? 'Slope (k)' : 'Bucaq əmsalı (k)', formula: 'k = (y₂ − y₁) / (x₂ − x₁)', val: res.isVertical ? (isEn ? 'Undefined (vertical line)' : 'Təyin olunmayıb (şaquli xətt)') : formatNumber(res.slope) },
-        { label: isEn ? 'Line equation' : 'Düz xətt tənliyi', formula: res.isVertical ? 'x = x₁' : 'y = kx + b', val: res.equation }
+        { label: ui('u290', 'Distance |AB|', 'Məsafə |AB|', (typeof lang !== 'undefined' ? lang : undefined)), formula: '|AB| = √((x₂ − x₁)² + (y₂ − y₁)²)', val: formatNumber(res.distance) },
+        { label: ui('u291', 'Midpoint M', 'Orta nöqtə M', (typeof lang !== 'undefined' ? lang : undefined)), formula: 'M((x₁ + x₂)/2, (y₁ + y₂)/2)', val: `(${formatNumber(res.midpoint.x)}, ${formatNumber(res.midpoint.y)})` },
+        { label: ui('u292', 'Slope (k)', 'Bucaq əmsalı (k)', (typeof lang !== 'undefined' ? lang : undefined)), formula: 'k = (y₂ − y₁) / (x₂ − x₁)', val: res.isVertical ? (ui('u293', 'Undefined (vertical line)', 'Təyin olunmayıb (şaquli xətt)', (typeof lang !== 'undefined' ? lang : undefined))) : formatNumber(res.slope) },
+        { label: ui('u294', 'Line equation', 'Düz xətt tənliyi', (typeof lang !== 'undefined' ? lang : undefined)), formula: res.isVertical ? 'x = x₁' : 'y = kx + b', val: res.equation }
     ];
 
     out.innerHTML = items.map(r =>
@@ -5418,7 +5397,7 @@ function calcCoordinateMethod(skipHistory = false) {
 
     updateCoordinateDiagram();
     if (!skipHistory) {
-        addToHistory(isEn ? 'Graphing' : 'Qrafik', `A(${v.x1},${v.y1}) B(${v.x2},${v.y2})`, `|AB|=${formatNumber(res.distance)}, ${res.equation}`);
+        addToHistory(ui('u295', 'Graphing', 'Qrafik', (typeof lang !== 'undefined' ? lang : undefined)), `A(${v.x1},${v.y1}) B(${v.x2},${v.y2})`, `|AB|=${formatNumber(res.distance)}, ${res.equation}`);
     }
 }
 window.calcCoordinateMethod = calcCoordinateMethod;
@@ -5448,7 +5427,6 @@ function calcPlaneVectors(skipHistory = false) {
     const out = document.getElementById('vectorResult');
     if (!out) return;
     const lang = getActiveLang();
-    const isEn = lang === 'en';
     const parsed = readNumericExprPair([
         { elId: 'vecX1', key: 'x1', label: 'x₁' },
         { elId: 'vecY1', key: 'y1', label: 'y₁' },
@@ -5465,15 +5443,15 @@ function calcPlaneVectors(skipHistory = false) {
     const res = MathCore.planeVectors(v.x1, v.y1, v.x2, v.y2);
     const angleStr = res.angleDeg !== null
         ? `${formatNumber(res.angleDeg)}° (${formatNumber(res.angleRad)} rad)`
-        : (isEn ? 'Undefined (zero vector)' : 'Təyin olunmayıb (sıfır vektor)');
+        : (ui('u296', 'Undefined (zero vector)', 'Təyin olunmayıb (sıfır vektor)', (typeof lang !== 'undefined' ? lang : undefined)));
 
     const items = [
         { label: 'u + v', formula: '(x₁ + x₂, y₁ + y₂)', val: `(${formatNumber(res.sum.x)}, ${formatNumber(res.sum.y)})` },
         { label: 'u − v', formula: '(x₁ − x₂, y₁ − y₂)', val: `(${formatNumber(res.diff.x)}, ${formatNumber(res.diff.y)})` },
         { label: '|u|', formula: '|u| = √(x₁² + y₁²)', val: formatNumber(res.magU) },
         { label: '|v|', formula: '|v| = √(x₂² + y₂²)', val: formatNumber(res.magV) },
-        { label: isEn ? 'Dot product (u·v)' : 'Skalyar hasil (u·v)', formula: 'u · v = x₁x₂ + y₁y₂', val: formatNumber(res.dot) },
-        { label: isEn ? 'Angle θ (DEG / RAD)' : 'Bucaq θ (DEG / RAD)', formula: 'cos θ = (u · v) / (|u| · |v|)', val: angleStr }
+        { label: ui('u297', 'Dot product (u·v)', 'Skalyar hasil (u·v)', (typeof lang !== 'undefined' ? lang : undefined)), formula: 'u · v = x₁x₂ + y₁y₂', val: formatNumber(res.dot) },
+        { label: ui('u298', 'Angle θ (DEG / RAD)', 'Bucaq θ (DEG / RAD)', (typeof lang !== 'undefined' ? lang : undefined)), formula: 'cos θ = (u · v) / (|u| · |v|)', val: angleStr }
     ];
 
     out.innerHTML = items.map(r =>
@@ -5483,7 +5461,7 @@ function calcPlaneVectors(skipHistory = false) {
 
     updateVectorDiagram();
     if (!skipHistory) {
-        addToHistory(isEn ? 'Graphing' : 'Qrafik', `u(${v.x1},${v.y1}) · v(${v.x2},${v.y2})`, `${formatNumber(res.dot)}, θ=${angleStr}`);
+        addToHistory(ui('u295', 'Graphing', 'Qrafik', (typeof lang !== 'undefined' ? lang : undefined)), `u(${v.x1},${v.y1}) · v(${v.x2},${v.y2})`, `${formatNumber(res.dot)}, θ=${angleStr}`);
     }
 }
 window.calcPlaneVectors = calcPlaneVectors;
@@ -5531,8 +5509,8 @@ function setGraphFullscreen(force) {
         btn.setAttribute('aria-expanded', next ? 'true' : 'false');
         const titleKey = next ? 'graphFullscreenExit' : 'graphFullscreenEnter';
         const fallbackTitle = next
-            ? (isEnglish() ? 'Exit fullscreen' : 'Tam ekrandan çıx')
-            : (isEnglish() ? 'Fullscreen' : 'Tam ekran');
+            ? ui('uFullscreenExit', 'Exit fullscreen', 'Tam ekrandan çıx', (typeof lang !== 'undefined' ? lang : undefined))
+            : ui('uFullscreenEnter', 'Fullscreen', 'Tam ekran', (typeof lang !== 'undefined' ? lang : undefined));
         const resolvedTitle = window.I18n ? I18n.t(titleKey, fallbackTitle) : fallbackTitle;
         btn.dataset.i18nTitle = titleKey;
         btn.title = resolvedTitle;
@@ -5617,14 +5595,13 @@ function initGraphCrosshair() {
     let lastSnappedPoiKey = null;
 
     const getLocalizedPoiLabel = (kind) => {
-        const isEn = isEnglish();
-        switch (kind) {
-            case 'root': return isEn ? 'Root' : 'Kök';
-            case 'yIntercept': return isEn ? 'Y-intercept' : 'Y-kəsişmə';
-            case 'max': return isEn ? 'Local Max' : 'Maksimum';
-            case 'min': return isEn ? 'Local Min' : 'Minimum';
-            case 'intersection': return isEn ? 'Intersection' : 'Kəsişmə';
-            default: return isEn ? 'Point' : 'Nöqtə';
+            switch (kind) {
+            case 'root': return ui('u299', 'Root', 'Kök', (typeof lang !== 'undefined' ? lang : undefined));
+            case 'yIntercept': return ui('u300', 'Y-intercept', 'Y-kəsişmə', (typeof lang !== 'undefined' ? lang : undefined));
+            case 'max': return ui('u301', 'Local Max', 'Maksimum', (typeof lang !== 'undefined' ? lang : undefined));
+            case 'min': return ui('u302', 'Local Min', 'Minimum', (typeof lang !== 'undefined' ? lang : undefined));
+            case 'intersection': return ui('u303', 'Intersection', 'Kəsişmə', (typeof lang !== 'undefined' ? lang : undefined));
+            default: return ui('u304', 'Point', 'Nöqtə', (typeof lang !== 'undefined' ? lang : undefined));
         }
     };
 
@@ -5983,17 +5960,16 @@ function plotGraphingHub(skipHistory = false) {
         if (curves.length === 0) {
             summaryEl.innerHTML = '';
         } else {
-            const isEn = isEnglish();
-            const noneTxt = isEn ? 'None in visible range' : 'Görünən diapazonda tapılmadı';
+                    const noneTxt = ui('u305', 'None in visible range', 'Görünən diapazonda tapılmadı', (typeof lang !== 'undefined' ? lang : undefined));
             const rootsTxt = roots.length > 0
                 ? roots.map(r => `(${formatNumber(r.x)}, 0)`).join(', ')
                 : noneTxt;
-            let sumHtml = `<div><span class="label">${escHtml(curves[0].label)} ${isEn ? 'Roots (y = 0):' : 'Köklər (y = 0):'}</span> <span class="value">${escHtml(rootsTxt)}</span></div>`;
+            let sumHtml = `<div><span class="label">${escHtml(curves[0].label)} ${ui('u306', 'Roots (y = 0):', 'Köklər (y = 0):', (typeof lang !== 'undefined' ? lang : undefined))}</span> <span class="value">${escHtml(rootsTxt)}</span></div>`;
             if (curves.length >= 2) {
                 const interTxt = intersections.length > 0
                     ? intersections.map(p => `(${formatNumber(p.x)}, ${formatNumber(p.y)})`).join(', ')
                     : noneTxt;
-                sumHtml += `<div><span class="label">${isEn ? 'Intersections' : 'Kəsişmə nöqtələri'} (${escHtml(curves[0].label)} = ${escHtml(curves[1].label)}):</span> <span class="value">${escHtml(interTxt)}</span></div>`;
+                sumHtml += `<div><span class="label">${ui('u307', 'Intersections', 'Kəsişmə nöqtələri', (typeof lang !== 'undefined' ? lang : undefined))} (${escHtml(curves[0].label)} = ${escHtml(curves[1].label)}):</span> <span class="value">${escHtml(interTxt)}</span></div>`;
             }
             summaryEl.innerHTML = sumHtml;
         }
@@ -6001,7 +5977,7 @@ function plotGraphingHub(skipHistory = false) {
 
     if (!skipHistory && curves.length > 0) {
         const histExpr = curves.map(c => `${c.label}=${c.expr}`).join(', ');
-        addToHistory(isEnglish() ? 'Graphing' : 'Qrafik', histExpr, `[${xMin}, ${xMax}]`);
+        addToHistory(ui('uHistGraphing', 'Graphing', 'Qrafik', (typeof lang !== 'undefined' ? lang : undefined)), histExpr, `[${xMin}, ${xMax}]`);
     }
 }
 
@@ -6364,12 +6340,11 @@ function calcStatistics() {
     const raw = document.getElementById('statData').value.trim();
     const out = document.getElementById('statsResult');
     const clean = (window.MathCore && MathCore.cleanPrecision) ? MathCore.cleanPrecision : n => n;
-    const isEn = isEnglish();
 
-    if (!raw) { out.innerHTML = `<span class="error">${isEn ? 'Please enter numbers.' : 'Ədədlər daxil edin.'}</span>`; return; }
+    if (!raw) { out.innerHTML = `<span class="error">${ui('u308', 'Please enter numbers.', 'Ədədlər daxil edin.', (typeof lang !== 'undefined' ? lang : undefined))}</span>`; return; }
 
     const data = raw.split(/[,;\s]+/).map(Number).filter(n => !isNaN(n));
-    if (data.length === 0) { out.innerHTML = `<span class="error">${isEn ? 'No valid numbers found.' : 'Düzgün ədədlər tapılmadı.'}</span>`; return; }
+    if (data.length === 0) { out.innerHTML = `<span class="error">${ui('u309', 'No valid numbers found.', 'Düzgün ədədlər tapılmadı.', (typeof lang !== 'undefined' ? lang : undefined))}</span>`; return; }
 
     const n = data.length;
     const sum = clean(data.reduce((a, b) => a + b, 0));
@@ -6385,7 +6360,7 @@ function calcStatistics() {
     const maxFreq = Math.max(...Object.values(freq));
     const modes = Object.keys(freq).filter(k => freq[k] === maxFreq).map(Number);
     const modeStr = maxFreq === 1
-        ? (isEn ? 'none (all values are unique)' : 'yoxdur (bütün ədədlər fərqlidir)')
+        ? (ui('u310', 'none (all values are unique)', 'yoxdur (bütün ədədlər fərqlidir)', (typeof lang !== 'undefined' ? lang : undefined)))
         : modes.join(', ');
 
     // Variance & Std deviation
@@ -6394,20 +6369,20 @@ function calcStatistics() {
     const range = clean(sorted[n-1] - sorted[0]);
 
     let html = `
-        <div><span class="label">${isEn ? 'Count (n):' : 'Ədəd sayı (n):'}</span> <span class="value">${n}</span></div>
-        <div><span class="label">${isEn ? 'Sum:' : 'Cəmi:'}</span> <span class="value">${formatNumber(sum)}</span></div>
-        <div><span class="label">${isEn ? 'Mean (x̄):' : 'Ədədi orta (x̄):'}</span> <span class="value">${formatNumber(mean)}</span></div>
+        <div><span class="label">${ui('u311', 'Count (n):', 'Ədəd sayı (n):', (typeof lang !== 'undefined' ? lang : undefined))}</span> <span class="value">${n}</span></div>
+        <div><span class="label">${ui('u312', 'Sum:', 'Cəmi:', (typeof lang !== 'undefined' ? lang : undefined))}</span> <span class="value">${formatNumber(sum)}</span></div>
+        <div><span class="label">${ui('u313', 'Mean (x̄):', 'Ədədi orta (x̄):', (typeof lang !== 'undefined' ? lang : undefined))}</span> <span class="value">${formatNumber(mean)}</span></div>
         <span class="formula">x̄ = Σxᵢ / n = ${formatNumber(sum)} / ${n} = ${formatNumber(mean)}</span>
-        <div><span class="label">${isEn ? 'Median:' : 'Median:'}</span> <span class="value">${formatNumber(median)}</span></div>
-        <div><span class="label">${isEn ? 'Mode:' : 'Moda:'}</span> <span class="value">${modeStr}</span></div>
-        <div><span class="label">${isEn ? 'Range:' : 'Yayılma (Range):'}</span> <span class="value">${formatNumber(range)}</span></div>
-        <div><span class="label">${isEn ? 'Variance (σ²):' : 'Dispersiya (σ²):'}</span> <span class="value">${formatNumber(variance)}</span></div>
-        <div><span class="label">${isEn ? 'Standard Deviation (σ):' : 'Standart kənarlaşma (σ):'}</span> <span class="value">${formatNumber(stdDev)}</span></div>
+        <div><span class="label">${ui('u314', 'Median:', 'Median:', (typeof lang !== 'undefined' ? lang : undefined))}</span> <span class="value">${formatNumber(median)}</span></div>
+        <div><span class="label">${ui('u315', 'Mode:', 'Moda:', (typeof lang !== 'undefined' ? lang : undefined))}</span> <span class="value">${modeStr}</span></div>
+        <div><span class="label">${ui('u316', 'Range:', 'Yayılma (Range):', (typeof lang !== 'undefined' ? lang : undefined))}</span> <span class="value">${formatNumber(range)}</span></div>
+        <div><span class="label">${ui('u317', 'Variance (σ²):', 'Dispersiya (σ²):', (typeof lang !== 'undefined' ? lang : undefined))}</span> <span class="value">${formatNumber(variance)}</span></div>
+        <div><span class="label">${ui('u318', 'Standard Deviation (σ):', 'Standart kənarlaşma (σ):', (typeof lang !== 'undefined' ? lang : undefined))}</span> <span class="value">${formatNumber(stdDev)}</span></div>
         <span class="formula">σ = √(Σ(xᵢ − x̄)² / n) = ${formatNumber(stdDev)}</span>
     `;
     out.innerHTML = html;
     updateStatisticsChart(data, { n, sum, mean, median, modes, variance, stdDev, range });
-    addToHistory(isEn ? 'Statistics' : 'Statistika', `n=${n}`, `x̄=${formatNumber(mean)}, σ=${formatNumber(stdDev)}`);
+    addToHistory(ui('u319', 'Statistics', 'Statistika', (typeof lang !== 'undefined' ? lang : undefined)), `n=${n}`, `x̄=${formatNumber(mean)}, σ=${formatNumber(stdDev)}`);
 }
 window.calcStatistics = calcStatistics;
 
@@ -6425,19 +6400,18 @@ function calcPermutation() {
     const r = parseInt(document.getElementById('probR').value);
     const out = document.getElementById('probResult');
     const clean = (window.MathCore && MathCore.cleanPrecision) ? MathCore.cleanPrecision : val => val;
-    const isEn = isEnglish();
 
     if (isNaN(n) || isNaN(r) || n < 0 || r < 0) {
-        out.innerHTML = `<span class="error">${isEn ? 'n and r must be non-negative integers.' : 'n və r müsbət tam ədəd olmalıdır.'}</span>`; return;
+        out.innerHTML = `<span class="error">${ui('u320', 'n and r must be non-negative integers.', 'n və r müsbət tam ədəd olmalıdır.', (typeof lang !== 'undefined' ? lang : undefined))}</span>`; return;
     }
     if (r > n) {
-        out.innerHTML = `<span class="error">${isEn ? 'r ≤ n is required.' : 'r ≤ n olmalıdır.'}</span>`; return;
+        out.innerHTML = `<span class="error">${ui('u321', 'r ≤ n is required.', 'r ≤ n olmalıdır.', (typeof lang !== 'undefined' ? lang : undefined))}</span>`; return;
     }
 
     const result = clean(factorial(n) / factorial(n - r));
     out.innerHTML = `<div><span class="label">P(${n}, ${r}) = </span><span class="value">${formatNumber(result)}</span></div>
                      <span class="formula">P(n, r) = n! / (n−r)! = ${n}! / ${n-r}! = ${formatNumber(result)}</span>`;
-    addToHistory(isEn ? 'Statistics' : 'Statistika', `P(${n},${r})`, formatNumber(result));
+    addToHistory(ui('u319', 'Statistics', 'Statistika', (typeof lang !== 'undefined' ? lang : undefined)), `P(${n},${r})`, formatNumber(result));
 }
 
 function calcCombination() {
@@ -6445,19 +6419,18 @@ function calcCombination() {
     const r = parseInt(document.getElementById('probR').value);
     const out = document.getElementById('probResult');
     const clean = (window.MathCore && MathCore.cleanPrecision) ? MathCore.cleanPrecision : val => val;
-    const isEn = isEnglish();
 
     if (isNaN(n) || isNaN(r) || n < 0 || r < 0) {
-        out.innerHTML = `<span class="error">${isEn ? 'n and r must be non-negative integers.' : 'n və r müsbət tam ədəd olmalıdır.'}</span>`; return;
+        out.innerHTML = `<span class="error">${ui('u320', 'n and r must be non-negative integers.', 'n və r müsbət tam ədəd olmalıdır.', (typeof lang !== 'undefined' ? lang : undefined))}</span>`; return;
     }
     if (r > n) {
-        out.innerHTML = `<span class="error">${isEn ? 'r ≤ n is required.' : 'r ≤ n olmalıdır.'}</span>`; return;
+        out.innerHTML = `<span class="error">${ui('u321', 'r ≤ n is required.', 'r ≤ n olmalıdır.', (typeof lang !== 'undefined' ? lang : undefined))}</span>`; return;
     }
 
     const result = clean(factorial(n) / (factorial(r) * factorial(n - r)));
     out.innerHTML = `<div><span class="label">C(${n}, ${r}) = </span><span class="value">${formatNumber(result)}</span></div>
                      <span class="formula">C(n, r) = n! / (r! · (n−r)!) = ${n}! / (${r}! · ${n-r}!) = ${formatNumber(result)}</span>`;
-    addToHistory(isEn ? 'Statistics' : 'Statistika', `C(${n},${r})`, formatNumber(result));
+    addToHistory(ui('u319', 'Statistics', 'Statistika', (typeof lang !== 'undefined' ? lang : undefined)), `C(${n},${r})`, formatNumber(result));
 }
 
 /* ==========================================================
@@ -6518,9 +6491,8 @@ function calcMatrix() {
     const A = getMatrix('matrixA', size);
     const out = document.getElementById('matrixResult');
     const clean = (window.MathCore && MathCore.cleanPrecision) ? MathCore.cleanPrecision : val => val;
-    const isEn = isEnglish();
-    const histBadge = isEn ? 'Matrix' : 'Matris';
-    const resWord = isEn ? 'result' : 'nəticə';
+    const histBadge = ui('u322', 'Matrix', 'Matris', (typeof lang !== 'undefined' ? lang : undefined));
+    const resWord = ui('u323', 'result', 'nəticə', (typeof lang !== 'undefined' ? lang : undefined));
 
     let html = '';
 
@@ -6538,15 +6510,15 @@ function calcMatrix() {
         if (op === 'add') {
             result = matAdd(A, B, size);
             html = `<div><span class="label">A + B =</span></div><pre style="color:var(--text);margin:.4rem 0">${matToStr(result)}</pre>`;
-            addToHistory(histBadge, `${size}×${size} ${isEn ? 'addition' : 'toplama'}`, resWord);
+            addToHistory(histBadge, `${size}×${size} ${ui('u324', 'addition', 'toplama', (typeof lang !== 'undefined' ? lang : undefined))}`, resWord);
         } else if (op === 'subtract') {
             result = matSubtract(A, B, size);
             html = `<div><span class="label">A − B =</span></div><pre style="color:var(--text);margin:.4rem 0">${matToStr(result)}</pre>`;
-            addToHistory(histBadge, `${size}×${size} ${isEn ? 'subtraction' : 'çıxma'}`, resWord);
+            addToHistory(histBadge, `${size}×${size} ${ui('u325', 'subtraction', 'çıxma', (typeof lang !== 'undefined' ? lang : undefined))}`, resWord);
         } else if (op === 'multiply') {
             result = matMultiply(A, B, size);
             html = `<div><span class="label">A × B =</span></div><pre style="color:var(--text);margin:.4rem 0">${matToStr(result)}</pre>`;
-            addToHistory(histBadge, `${size}×${size} ${isEn ? 'multiplication' : 'vurma'}`, resWord);
+            addToHistory(histBadge, `${size}×${size} ${ui('u326', 'multiplication', 'vurma', (typeof lang !== 'undefined' ? lang : undefined))}`, resWord);
         }
     }
 
@@ -6611,28 +6583,27 @@ function formatPrimeFactorization(n) {
 function calcGcdLcm() {
     const raw = document.getElementById('gcdLcmInput').value.trim();
     const out = document.getElementById('gcdLcmResult');
-    const isEn = isEnglish();
 
     if (!raw) {
-        out.innerHTML = `<span class="error">${isEn ? 'Please enter 2 or more positive integers.' : 'Zəhmət olmasa 2 və ya daha çox müsbət tam ədəd daxil edin.'}</span>`;
+        out.innerHTML = `<span class="error">${ui('u327', 'Please enter 2 or more positive integers.', 'Zəhmət olmasa 2 və ya daha çox müsbət tam ədəd daxil edin.', (typeof lang !== 'undefined' ? lang : undefined))}</span>`;
         return;
     }
 
     const parts = raw.split(',').map(s => s.trim()).filter(s => s !== '');
     if (parts.length < 2) {
-        out.innerHTML = `<span class="error">${isEn ? 'Please enter at least 2 comma-separated positive integers.' : 'Vergüllə ayrılmış ən azı 2 müsbət tam ədəd daxil edin.'}</span>`;
+        out.innerHTML = `<span class="error">${ui('u328', 'Please enter at least 2 comma-separated positive integers.', 'Vergüllə ayrılmış ən azı 2 müsbət tam ədəd daxil edin.', (typeof lang !== 'undefined' ? lang : undefined))}</span>`;
         return;
     }
 
     const nums = [];
     for (const p of parts) {
         if (!/^\d+$/.test(p)) {
-            out.innerHTML = `<span class="error">${isEn ? 'All values must be positive integers.' : 'Bütün qiymətlər müsbət tam ədəd olmalıdır.'}</span>`;
+            out.innerHTML = `<span class="error">${ui('u329', 'All values must be positive integers.', 'Bütün qiymətlər müsbət tam ədəd olmalıdır.', (typeof lang !== 'undefined' ? lang : undefined))}</span>`;
             return;
         }
         const val = parseInt(p, 10);
         if (val <= 0) {
-            out.innerHTML = `<span class="error">${isEn ? 'All integers must be greater than 0.' : 'Bütün tam ədədlər 0-dan böyük olmalıdır.'}</span>`;
+            out.innerHTML = `<span class="error">${ui('u330', 'All integers must be greater than 0.', 'Bütün tam ədədlər 0-dan böyük olmalıdır.', (typeof lang !== 'undefined' ? lang : undefined))}</span>`;
             return;
         }
         nums.push(val);
@@ -6640,9 +6611,9 @@ function calcGcdLcm() {
 
     const gcdVal = MathCore.gcdMulti(nums);
     const lcmVal = MathCore.lcmMulti(nums);
-    const gcdLabel = isEn ? 'GCD' : 'ƏBOB';
-    const lcmLabel = isEn ? 'LCM' : 'ƏKOB';
-    const primeLabel = isEn ? 'Prime factorization:' : 'Sadə vuruqlara ayırma:';
+    const gcdLabel = ui('u331', 'GCD', 'ƏBOB', (typeof lang !== 'undefined' ? lang : undefined));
+    const lcmLabel = ui('u332', 'LCM', 'ƏKOB', (typeof lang !== 'undefined' ? lang : undefined));
+    const primeLabel = ui('u333', 'Prime factorization:', 'Sadə vuruqlara ayırma:', (typeof lang !== 'undefined' ? lang : undefined));
     const factorLines = nums.map(n => `<div class="formula">${formatPrimeFactorization(n)}</div>`).join('');
 
     out.innerHTML = `
@@ -6653,7 +6624,7 @@ function calcGcdLcm() {
     `;
 
     addToHistory(
-        isEn ? 'Statistics' : 'Statistika',
+        ui('u319', 'Statistics', 'Statistika', (typeof lang !== 'undefined' ? lang : undefined)),
         `${gcdLabel}/${lcmLabel}(${nums.join(', ')})`,
         `${gcdLabel}=${formatNumber(gcdVal)}, ${lcmLabel}=${formatNumber(lcmVal)}`
     );
@@ -6663,33 +6634,31 @@ window.calcGcdLcm = calcGcdLcm;
 function readNtCombInputs(requireK) {
     const nRaw = document.getElementById('ntCombN').value.trim();
     const kRaw = document.getElementById('ntCombK').value.trim();
-    const isEn = isEnglish();
 
     if (!/^\d+$/.test(nRaw)) {
-        return { error: isEn ? 'n must be a non-negative integer.' : 'n mənfi olmayan tam ədəd olmalıdır.' };
+        return { error: ui('u334', 'n must be a non-negative integer.', 'n mənfi olmayan tam ədəd olmalıdır.', (typeof lang !== 'undefined' ? lang : undefined)) };
     }
     const n = parseInt(nRaw, 10);
     if (!requireK) {
-        if (n > 170) return { error: isEn ? 'n must be ≤ 170 to avoid overflow.' : 'Daşmanın qarşısını almaq üçün n ≤ 170 olmalıdır.' };
+        if (n > 170) return { error: ui('u335', 'n must be ≤ 170 to avoid overflow.', 'Daşmanın qarşısını almaq üçün n ≤ 170 olmalıdır.', (typeof lang !== 'undefined' ? lang : undefined)) };
         return { n, k: 0 };
     }
 
     if (!/^\d+$/.test(kRaw)) {
-        return { error: isEn ? 'n and k must be non-negative integers.' : 'n və k mənfi olmayan tam ədəd olmalıdır.' };
+        return { error: ui('u336', 'n and k must be non-negative integers.', 'n və k mənfi olmayan tam ədəd olmalıdır.', (typeof lang !== 'undefined' ? lang : undefined)) };
     }
     const k = parseInt(kRaw, 10);
     if (k < 0 || k > n) {
-        return { error: isEn ? '0 ≤ k ≤ n is required.' : '0 ≤ k ≤ n şərti ödənilməlidir.' };
+        return { error: ui('u337', '0 ≤ k ≤ n is required.', '0 ≤ k ≤ n şərti ödənilməlidir.', (typeof lang !== 'undefined' ? lang : undefined)) };
     }
     if (n > 170) {
-        return { error: isEn ? 'n must be ≤ 170 to avoid overflow.' : 'Daşmanın qarşısını almaq üçün n ≤ 170 olmalıdır.' };
+        return { error: ui('u335', 'n must be ≤ 170 to avoid overflow.', 'Daşmanın qarşısını almaq üçün n ≤ 170 olmalıdır.', (typeof lang !== 'undefined' ? lang : undefined)) };
     }
     return { n, k };
 }
 
 function calcFullPermutation() {
     const out = document.getElementById('ntCombResult');
-    const isEn = isEnglish();
     const parsed = readNtCombInputs(false);
     if (parsed.error) {
         out.innerHTML = `<span class="error">${escHtml(parsed.error)}</span>`;
@@ -6698,15 +6667,14 @@ function calcFullPermutation() {
     const { n } = parsed;
     const res = MathCore.permutation(n);
     out.innerHTML = `
-        <div><span class="label">${isEn ? 'Permutation' : 'Permutasiya'} P(${n}) = </span><span class="value">${formatNumber(res)}</span></div>
+        <div><span class="label">${ui('u338', 'Permutation', 'Permutasiya', (typeof lang !== 'undefined' ? lang : undefined))} P(${n}) = </span><span class="value">${formatNumber(res)}</span></div>
         <span class="formula">Pₙ = n! = ${n}! = ${formatNumber(res)}</span>
     `;
-    addToHistory(isEn ? 'Statistics' : 'Statistika', `P(${n})`, formatNumber(res));
+    addToHistory(ui('u319', 'Statistics', 'Statistika', (typeof lang !== 'undefined' ? lang : undefined)), `P(${n})`, formatNumber(res));
 }
 
 function calcArrangement() {
     const out = document.getElementById('ntCombResult');
-    const isEn = isEnglish();
     const parsed = readNtCombInputs(true);
     if (parsed.error) {
         out.innerHTML = `<span class="error">${escHtml(parsed.error)}</span>`;
@@ -6715,15 +6683,14 @@ function calcArrangement() {
     const { n, k } = parsed;
     const res = MathCore.arrangement(n, k);
     out.innerHTML = `
-        <div><span class="label">${isEn ? 'Arrangement' : 'Aranjeman'} A(${n}, ${k}) = </span><span class="value">${formatNumber(res)}</span></div>
+        <div><span class="label">${ui('u339', 'Arrangement', 'Aranjeman', (typeof lang !== 'undefined' ? lang : undefined))} A(${n}, ${k}) = </span><span class="value">${formatNumber(res)}</span></div>
         <span class="formula">Aₙᵏ = n! / (n − k)! = ${n}! / ${n - k}! = ${formatNumber(res)}</span>
     `;
-    addToHistory(isEn ? 'Statistics' : 'Statistika', `A(${n},${k})`, formatNumber(res));
+    addToHistory(ui('u319', 'Statistics', 'Statistika', (typeof lang !== 'undefined' ? lang : undefined)), `A(${n},${k})`, formatNumber(res));
 }
 
 function calcFullCombination() {
     const out = document.getElementById('ntCombResult');
-    const isEn = isEnglish();
     const parsed = readNtCombInputs(true);
     if (parsed.error) {
         out.innerHTML = `<span class="error">${escHtml(parsed.error)}</span>`;
@@ -6732,10 +6699,10 @@ function calcFullCombination() {
     const { n, k } = parsed;
     const res = MathCore.combination(n, k);
     out.innerHTML = `
-        <div><span class="label">${isEn ? 'Combination' : 'Kombinezon'} C(${n}, ${k}) = </span><span class="value">${formatNumber(res)}</span></div>
+        <div><span class="label">${ui('u340', 'Combination', 'Kombinezon', (typeof lang !== 'undefined' ? lang : undefined))} C(${n}, ${k}) = </span><span class="value">${formatNumber(res)}</span></div>
         <span class="formula">Cₙᵏ = n! / (k!(n − k)!) = ${n}! / (${k}! · ${n - k}!) = ${formatNumber(res)}</span>
     `;
-    addToHistory(isEn ? 'Statistics' : 'Statistika', `C(${n},${k})`, formatNumber(res));
+    addToHistory(ui('u319', 'Statistics', 'Statistika', (typeof lang !== 'undefined' ? lang : undefined)), `C(${n},${k})`, formatNumber(res));
 }
 
 /* ==========================================================
@@ -7015,7 +6982,6 @@ window.convertUnitsUI = function(skipHistory = false) {
     if (!catSel || !fromSel || !toSel || !valInput || !out) return;
 
     const lang = getActiveLang();
-    const isEn = lang === 'en';
     const category = catSel.value || 'angle';
     const fromUnit = fromSel.value;
     const toUnit = toSel.value;
@@ -7038,7 +7004,7 @@ window.convertUnitsUI = function(skipHistory = false) {
         const fUnit = MathCore.findUnit(fromUnit);
         const tUnit = MathCore.findUnit(toUnit);
         if (fUnit && tUnit && fUnit.category.id !== tUnit.category.id) {
-            const errMsg = window.I18n ? I18n.t('unitErrorIncompatible') : (isEn ? 'Selected units belong to different categories.' : 'Seçilən vahidlər eyni kateqoriyaya aid deyil.');
+            const errMsg = window.I18n ? I18n.t('unitErrorIncompatible') : (ui('u341', 'Selected units belong to different categories.', 'Seçilən vahidlər eyni kateqoriyaya aid deyil.', (typeof lang !== 'undefined' ? lang : undefined)));
             out.innerHTML = `<span class="error">${escHtml(errMsg)}</span>`;
             return;
         }
@@ -7046,7 +7012,7 @@ window.convertUnitsUI = function(skipHistory = false) {
 
     const res = MathCore.convertUnit(rawVal, fromUnit, toUnit, category);
     if (!res || !res.ok) {
-        const errMsg = window.I18n ? I18n.t('unitErrorInvalid') : (isEn ? 'Please enter a valid value and compatible units.' : 'Düzgün ədəd və ya uyğun vahidlər daxil edin.');
+        const errMsg = window.I18n ? I18n.t('unitErrorInvalid') : (ui('u342', 'Please enter a valid value and compatible units.', 'Düzgün ədəd və ya uyğun vahidlər daxil edin.', (typeof lang !== 'undefined' ? lang : undefined)));
         out.innerHTML = `<span class="error">${escHtml(errMsg)}</span>`;
         lastUnitConversionSolveData = null;
         if (isUnitConverterActive()) {
@@ -7057,8 +7023,8 @@ window.convertUnitsUI = function(skipHistory = false) {
         return;
     }
 
-    const resultLbl = window.I18n ? I18n.t('unitResultLabel', isEn ? 'Result:' : 'Nəticə:') : (isEn ? 'Result:' : 'Nəticə:');
-    const formulaLbl = window.I18n ? I18n.t('unitFormulaLabel', isEn ? 'Conversion ratio:' : 'Çevirmə əmsalı:') : (isEn ? 'Conversion ratio:' : 'Çevirmə əmsalı:');
+    const resultLbl = window.I18n ? I18n.t('unitResultLabel', ui('u343', 'Result:', 'Nəticə:', (typeof lang !== 'undefined' ? lang : undefined))) : (ui('u343', 'Result:', 'Nəticə:', (typeof lang !== 'undefined' ? lang : undefined)));
+    const formulaLbl = window.I18n ? I18n.t('unitFormulaLabel', ui('u344', 'Conversion ratio:', 'Çevirmə əmsalı:', (typeof lang !== 'undefined' ? lang : undefined))) : (ui('u344', 'Conversion ratio:', 'Çevirmə əmsalı:', (typeof lang !== 'undefined' ? lang : undefined)));
     const fromDisp = res.fromUnit === 'DMS' ? String(res.value) : `${res.value} ${res.fromSymbol}`;
     const toDisp = res.toUnit === 'DMS' ? String(res.formattedResult) : `${res.formattedResult} ${res.toSymbol}`;
     const piNote = (res.angleSummary && res.angleSummary.piMultiple && res.toUnit === 'RAD')
@@ -7101,7 +7067,7 @@ window.convertUnitsUI = function(skipHistory = false) {
     }
 
     if (!skipHistory) {
-        addToHistory(isEn ? 'Unit Converter' : 'Vahid Çeviricisi', fromDisp, toDisp);
+        addToHistory(ui('u345', 'Unit Converter', 'Vahid Çeviricisi', (typeof lang !== 'undefined' ? lang : undefined)), fromDisp, toDisp);
     }
 };
 
@@ -7141,7 +7107,7 @@ const FACTOR_METHOD_KEYS = {
     prime_factorization: 'algFactorMethodPrime'
 };
 
-function getFactorMethodLabel(method, methodsUsed, isEn) {
+function getFactorMethodLabel(method, methodsUsed) {
     const mapKey = (m) => {
         const key = FACTOR_METHOD_KEYS[m];
         return key && window.I18n ? I18n.t(key, m) : m;
@@ -7155,7 +7121,7 @@ function getFactorMethodLabel(method, methodsUsed, isEn) {
     if (Array.isArray(methodsUsed) && methodsUsed.length > 0) {
         return methodsUsed.map(mapKey).join(' + ');
     }
-    return isEn ? 'Polynomial factorization' : 'Çoxhədlinin vuruqlara ayrılması';
+    return ui('u346', 'Polynomial factorization', 'Çoxhədlinin vuruqlara ayrılması', (typeof lang !== 'undefined' ? lang : undefined));
 }
 
 function initFactorization() {
@@ -7195,10 +7161,9 @@ window.solveFactorizationUI = function(explicitExpr, skipHistory = false) {
 
     const expr = inp.value.trim();
     const lang = getActiveLang();
-    const isEn = lang === 'en';
 
     if (!expr || !window.MathCore || typeof MathCore.factorPolynomial !== 'function') {
-        const errMsg = window.I18n ? I18n.t('algFactorErrorInvalid') : (isEn ? 'Please enter a valid polynomial expression.' : 'Düzgün çoxhədli ifadəsi daxil edin.');
+        const errMsg = window.I18n ? I18n.t('algFactorErrorInvalid') : (ui('u347', 'Please enter a valid polynomial expression.', 'Düzgün çoxhədli ifadəsi daxil edin.', (typeof lang !== 'undefined' ? lang : undefined)));
         out.innerHTML = `<span class="error">${escHtml(errMsg)}</span>`;
         lastFactorSolveData = null;
         return;
@@ -7206,7 +7171,7 @@ window.solveFactorizationUI = function(explicitExpr, skipHistory = false) {
 
     const res = MathCore.factorPolynomial(expr);
     if (!res || !res.ok) {
-        const errMsg = window.I18n ? I18n.t('algFactorErrorInvalid') : (isEn ? 'Please enter a valid polynomial expression.' : 'Düzgün çoxhədli ifadəsi daxil edin.');
+        const errMsg = window.I18n ? I18n.t('algFactorErrorInvalid') : (ui('u347', 'Please enter a valid polynomial expression.', 'Düzgün çoxhədli ifadəsi daxil edin.', (typeof lang !== 'undefined' ? lang : undefined)));
         out.innerHTML = `<span class="error">${escHtml(errMsg)}</span>`;
         lastFactorSolveData = null;
         const activeTab = document.querySelector('.tab-btn.active')?.dataset.tab;
@@ -7219,11 +7184,11 @@ window.solveFactorizationUI = function(explicitExpr, skipHistory = false) {
         return;
     }
 
-    const resLbl = window.I18n ? I18n.t('algFactorResultLabel', isEn ? 'Factored form:' : 'Vuruqlara ayrılış:') : (isEn ? 'Factored form:' : 'Vuruqlara ayrılış:');
-    const methodLbl = window.I18n ? I18n.t('algFactorMethodLabel', isEn ? 'Method:' : 'Üsul:') : (isEn ? 'Method:' : 'Üsul:');
-    const commonLbl = window.I18n ? I18n.t('algFactorCommonLabel', isEn ? 'Common factor:' : 'Ortaq vuruq:') : (isEn ? 'Common factor:' : 'Ortaq vuruq:');
+    const resLbl = window.I18n ? I18n.t('algFactorResultLabel', ui('u348', 'Factored form:', 'Vuruqlara ayrılış:', (typeof lang !== 'undefined' ? lang : undefined))) : (ui('u348', 'Factored form:', 'Vuruqlara ayrılış:', (typeof lang !== 'undefined' ? lang : undefined)));
+    const methodLbl = window.I18n ? I18n.t('algFactorMethodLabel', ui('u349', 'Method:', 'Üsul:', (typeof lang !== 'undefined' ? lang : undefined))) : (ui('u349', 'Method:', 'Üsul:', (typeof lang !== 'undefined' ? lang : undefined)));
+    const commonLbl = window.I18n ? I18n.t('algFactorCommonLabel', ui('u350', 'Common factor:', 'Ortaq vuruq:', (typeof lang !== 'undefined' ? lang : undefined))) : (ui('u350', 'Common factor:', 'Ortaq vuruq:', (typeof lang !== 'undefined' ? lang : undefined)));
 
-    const methodText = getFactorMethodLabel(res.method, res.methodsUsed, isEn);
+    const methodText = getFactorMethodLabel(res.method, res.methodsUsed);
     const cleanNorm = formatHumanMathSafe(res.normalized);
     const cleanFactored = formatHumanMathSafe(res.factored);
     const commonHtml = res.commonFactor
@@ -7255,7 +7220,7 @@ window.solveFactorizationUI = function(explicitExpr, skipHistory = false) {
     }
 
     if (!skipHistory) {
-        addToHistory(isEn ? 'Algebra' : 'Cəbr', `${isEn ? 'Factorization' : 'Vuruqlara ayırma'}: ${cleanNorm}`, cleanFactored);
+        addToHistory(ui('u235', 'Algebra', 'Cəbr', (typeof lang !== 'undefined' ? lang : undefined)), `${ui('u351', 'Factorization', 'Vuruqlara ayırma', (typeof lang !== 'undefined' ? lang : undefined))}: ${cleanNorm}`, cleanFactored);
     }
 };
 
