@@ -1,10 +1,10 @@
 /* ============================================================
-   ELMI KALKULYATOR — APP.JS (Mobile v1.8.8 — Capacitor Android Edition)
+   ELMI KALKULYATOR — APP.JS (Mobile v1.8.9 — Capacitor Android Edition)
    Bütün riyazi hesablamalar lokal olaraq MathCore mühərriki ilə icra olunur.
    Heç bir eval() və ya new Function() istifadə olunmur.
    ============================================================ */
 
-const APP_MOBILE_VERSION = '1.8.8';
+const APP_MOBILE_VERSION = '1.8.9';
 const GITHUB_RELEASES_API = 'https://api.github.com/repos/SabirliUgur/Math-Engine-AZ-Mobile/releases/latest';
 const GITHUB_RELEASES_URL = 'https://github.com/SabirliUgur/Math-Engine-AZ-Mobile/releases';
 const TRUSTED_OTA_APK_PREFIX = 'https://github.com/SabirliUgur/Math-Engine-AZ-Mobile/releases/download/';
@@ -360,7 +360,16 @@ function applyThemeSetting(setting) {
     }
 }
 
+let lastAppliedThemeDark = null;
 function applyTheme(isDark) {
+    isDark = !!isDark;
+    try {
+        if (document.documentElement && document.documentElement.style) {
+            document.documentElement.style.backgroundColor = '';
+        }
+    } catch (e) {}
+    if (lastAppliedThemeDark === isDark) return;
+    lastAppliedThemeDark = isDark;
     if (isDark) {
         document.documentElement.classList.add('dark');
         document.body.classList.remove('light-theme');
@@ -387,8 +396,8 @@ function applyTheme(isDark) {
     } catch (e) {}
 }
 
-const CALC_KEYPAD_HAPTIC_MS = 1;
-const CALC_KEYPAD_SELECTION_MS = 1;
+const CALC_KEYPAD_HAPTIC_MS = 12;
+const CALC_KEYPAD_SELECTION_MS = 10;
 let appToastTimer = null;
 
 function showWebToast(message) {
@@ -448,6 +457,12 @@ function triggerKeypadHaptic() {
             if (p && typeof p.catch === 'function') p.catch(() => {});
             return;
         }
+        const hapticsPlugin = window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.Haptics;
+        if (hapticsPlugin && typeof hapticsPlugin.impact === 'function') {
+            const p = hapticsPlugin.impact({ style: 'LIGHT' });
+            if (p && typeof p.catch === 'function') p.catch(() => {});
+            return;
+        }
         if (typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function') {
             navigator.vibrate(CALC_KEYPAD_HAPTIC_MS);
         }
@@ -455,8 +470,9 @@ function triggerKeypadHaptic() {
 }
 
 function triggerHaptic() {
-    // Vibration is restricted strictly to calculator keypad keys.
+    triggerKeypadHaptic();
 }
+if (typeof window !== 'undefined') window.triggerHaptic = triggerHaptic;
 
 function triggerHapticSelection() {
     if (!isHapticEnabled) return;
@@ -1718,7 +1734,7 @@ window.checkAndroidReleaseUpdate = async function() {
 
         if (res.status === 404) {
             statusEl.classList.add('is-success');
-            statusEl.textContent = tr('updateNoRelease', ui('u180', 'No GitHub .apk releases published yet — running Mobile v1.8.8', 'Hələ GitHub .apk buraxılışı dərc olunmayıb — Mobile v1.8.8 aktivdir.', (typeof lang !== 'undefined' ? lang : undefined)));
+            statusEl.textContent = tr('updateNoRelease', ui('u180', 'No GitHub .apk releases published yet — running Mobile v1.8.9', 'Hələ GitHub .apk buraxılışı dərc olunmayıb — Mobile v1.8.9 aktivdir.', (typeof lang !== 'undefined' ? lang : undefined)));
             return;
         }
         if (!res.ok) {
@@ -1765,7 +1781,7 @@ window.checkAndroidReleaseUpdate = async function() {
             }
         } else {
             statusEl.classList.add('is-success');
-            statusEl.textContent = tr('updateLatest', ui('u184', 'You are using the latest version (Mobile v1.8.8).', 'Ən son versiyadan istifadə edirsiniz (Mobile v1.8.8).', (typeof lang !== 'undefined' ? lang : undefined)));
+            statusEl.textContent = tr('updateLatest', ui('u184', 'You are using the latest version (Mobile v1.8.9).', 'Ən son versiyadan istifadə edirsiniz (Mobile v1.8.9).', (typeof lang !== 'undefined' ? lang : undefined)));
         }
     } catch (err) {
         statusEl.classList.add('is-error');

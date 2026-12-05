@@ -69,9 +69,9 @@ public class ApkUpdaterPlugin extends Plugin {
                 Vibrator vibrator = (Vibrator) ctx.getSystemService(Context.VIBRATOR_SERVICE);
                 if (vibrator != null && vibrator.hasVibrator()) {
                     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-                        vibrator.vibrate(VibrationEffect.createOneShot(2, 45));
+                        vibrator.vibrate(VibrationEffect.createOneShot(12, 60));
                     } else {
-                        vibrator.vibrate(2);
+                        vibrator.vibrate(12);
                     }
                 }
             }

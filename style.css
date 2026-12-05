@@ -320,7 +320,11 @@ html, body {
     line-height: 1.5;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
-    transition: background-color 0.2s ease, color 0.2s ease;
+    color-scheme: light;
+}
+
+html.dark {
+    color-scheme: dark;
 }
 
 button, input, select, textarea {
@@ -5101,7 +5105,7 @@ body.dark-theme .unit-swap-btn:active {
 /* Layer stage: every layer replaces the previous one inside the same box */
 .calc-keypad-grid.is-abc {
     grid-template-columns: repeat(10, minmax(0, 1fr));
-    grid-template-rows: repeat(5, 1fr);
+    grid-template-rows: repeat(5, minmax(0, 1fr));
     gap: 0.3rem;
     align-content: stretch;
 }
@@ -5419,5 +5423,87 @@ body.dark-theme .unit-swap-btn:active {
 
     .formula-math-box {
         overflow-x: auto;
+    }
+}
+
+
+/* ---------- v1.8.9: FLICKER GUARD, NAV-BAR SAFE LAYOUT & EQUAL KEYPAD HEIGHTS ---------- */
+html,
+body {
+    overflow-x: hidden;
+    max-width: 100%;
+}
+
+#sec-calculator.tab-section,
+#sec-calculator.tab-section.active {
+    animation: none;
+    will-change: auto;
+}
+
+.left-panel-col,
+.workspace-card,
+.calc-main-panel,
+.calc-display-chassis,
+.calc-readout-wrap {
+    min-width: 0;
+    max-width: 100%;
+}
+
+.calc-display-chassis,
+.calc-readout-wrap {
+    overflow-x: hidden;
+}
+
+.calc-keypad-grid {
+    contain: layout paint;
+    backface-visibility: hidden;
+}
+
+.calc-keypad-grid.is-besit {
+    grid-template-rows: repeat(6, minmax(0, 1fr));
+}
+
+.calc-keypad-grid.is-elmi,
+.calc-keypad-grid.is-abc {
+    grid-template-rows: repeat(5, minmax(0, 1fr));
+}
+
+.calc-keypad-grid.is-abc .key-span-2 {
+    grid-column: span 2 / span 2;
+}
+
+.calc-buttons-wrap {
+    height: clamp(300px, 46dvh, 400px);
+    flex: 0 0 clamp(300px, 46dvh, 400px);
+    overflow: visible;
+}
+
+@media (max-width: 1024px) {
+    .main-workspace:has(#sec-calculator.tab-section.active) {
+        height: 100dvh;
+        max-height: 100dvh;
+        overflow: hidden;
+    }
+
+    .main-workspace:has(#sec-calculator.tab-section.active) .split-workspace-grid,
+    .main-workspace:has(#sec-calculator.tab-section.active) .left-panel-col {
+        min-height: 0;
+        flex: 1 1 auto;
+    }
+
+    .main-workspace:has(#sec-calculator.tab-section.active) .split-workspace-grid {
+        grid-template-rows: minmax(0, 1fr);
+    }
+
+    #sec-calculator.tab-section.active {
+        min-height: 0;
+        height: 100%;
+        padding-bottom: 0;
+    }
+
+    #sec-calculator > .workspace-card {
+        height: auto;
+        min-height: 0;
+        flex: 1 1 auto;
     }
 }
