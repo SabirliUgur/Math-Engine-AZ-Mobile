@@ -15,18 +15,25 @@ import com.getcapacitor.PluginCall;
 import com.getcapacitor.PluginMethod;
 import com.getcapacitor.annotation.CapacitorPlugin;
 import java.io.BufferedInputStream;
+import java.io.BufferedReader;
 import java.io.File;
 import java.io.FileOutputStream;
 import java.io.InputStream;
+import java.io.InputStreamReader;
 import java.net.HttpURLConnection;
 import java.net.URL;
+import java.nio.charset.StandardCharsets;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
 @CapacitorPlugin(name = "ApkUpdater")
 public class ApkUpdaterPlugin extends Plugin {
 
+    private static final String RELEASE_API_PREFIX =
+        "https://api.github.com/repos/SabirliUgur/Math-Engine-AZ-Mobile/releases";
+
     private final ExecutorService executor = Executors.newSingleThreadExecutor();
+    private final ExecutorService fetchExecutor = Executors.newSingleThreadExecutor();
     private volatile boolean isCancelled = false;
     private File pendingApkFile = null;
 
@@ -41,6 +48,69 @@ public class ApkUpdaterPlugin extends Plugin {
     public void cancelDownload(PluginCall call) {
         isCancelled = true;
         call.resolve();
+    }
+
+    @PluginMethod
+    public void fetchReleaseJson(PluginCall call) {
+        String url = call.getString("url", "");
+        Integer requestedTimeout = call.getInt("timeoutMs", 8000);
+
+        if (url == null || url.trim().isEmpty()) {
+            call.reject("Release API URL is required");
+            return;
+        }
+
+        final String targetUrl = url.trim();
+        if (!targetUrl.startsWith(RELEASE_API_PREFIX)) {
+            call.reject("Untrusted release API URL");
+            return;
+        }
+
+        final int timeout = Math.max(2000, Math.min(requestedTimeout == null ? 8000 : requestedTimeout, 20000));
+        call.setKeepAlive(true);
+
+        fetchExecutor.execute(() -> {
+            HttpURLConnection conn = null;
+            try {
+                conn = (HttpURLConnection) new URL(targetUrl).openConnection();
+                conn.setInstanceFollowRedirects(true);
+                conn.setConnectTimeout(timeout);
+                conn.setReadTimeout(timeout);
+                conn.setRequestMethod("GET");
+                conn.setRequestProperty("Accept", "application/vnd.github+json");
+                conn.setRequestProperty("X-GitHub-Api-Version", "2022-11-28");
+                conn.setRequestProperty("User-Agent", "Math-Engine-AZ-Mobile-Updater");
+
+                int status = conn.getResponseCode();
+                boolean ok = status >= 200 && status < 300;
+                String body = readStream(ok ? conn.getInputStream() : conn.getErrorStream());
+
+                JSObject ret = new JSObject();
+                ret.put("status", status);
+                ret.put("ok", ok);
+                ret.put("body", body);
+                call.resolve(ret);
+            } catch (Exception ex) {
+                call.reject("Release fetch failed: " + ex.getMessage(), ex);
+            } finally {
+                if (conn != null) {
+                    conn.disconnect();
+                }
+            }
+        });
+    }
+
+    private static String readStream(InputStream stream) throws Exception {
+        if (stream == null) return "";
+        StringBuilder sb = new StringBuilder();
+        try (BufferedReader reader = new BufferedReader(new InputStreamReader(stream, StandardCharsets.UTF_8))) {
+            char[] buffer = new char[8192];
+            int read;
+            while ((read = reader.read(buffer)) != -1) {
+                sb.append(buffer, 0, read);
+            }
+        }
+        return sb.toString();
     }
 
     @PluginMethod

@@ -6,6 +6,13 @@
 
 const APP_MOBILE_VERSION = '1.8.9';
 const GITHUB_RELEASES_API = 'https://api.github.com/repos/SabirliUgur/Math-Engine-AZ-Mobile/releases/latest';
+const GITHUB_RELEASES_LIST_API = 'https://api.github.com/repos/SabirliUgur/Math-Engine-AZ-Mobile/releases?per_page=30';
+const GITHUB_API_HEADERS = {
+    'Accept': 'application/vnd.github+json',
+    'X-GitHub-Api-Version': '2022-11-28',
+    'User-Agent': 'Math-Engine-AZ-Mobile-Updater'
+};
+const UPDATE_CHECK_TIMEOUT_MS = 8000;
 const GITHUB_RELEASES_URL = 'https://github.com/SabirliUgur/Math-Engine-AZ-Mobile/releases';
 const TRUSTED_OTA_APK_PREFIX = 'https://github.com/SabirliUgur/Math-Engine-AZ-Mobile/releases/download/';
 const TRUSTED_OTA_RELEASE_URL_PREFIX = 'https://github.com/SabirliUgur/Math-Engine-AZ-Mobile/releases';
@@ -1700,6 +1707,90 @@ function compareSemver(aTag, bTag) {
     return 0;
 }
 
+function isRateLimitStatus(status) {
+    return status === 403 || status === 429;
+}
+
+async function fetchReleaseJsonWeb(url) {
+    const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
+    const timer = controller ? setTimeout(() => controller.abort(), UPDATE_CHECK_TIMEOUT_MS) : null;
+    try {
+        const res = await fetch(url, {
+            headers: GITHUB_API_HEADERS,
+            cache: 'no-store',
+            signal: controller ? controller.signal : undefined
+        });
+        let body = null;
+        try {
+            body = await res.json();
+        } catch (parseErr) {
+            body = null;
+        }
+        return { ok: res.ok, status: res.status, body };
+    } finally {
+        if (timer) clearTimeout(timer);
+    }
+}
+
+async function fetchReleaseJsonNative(url) {
+    const capPlugins = window.Capacitor && window.Capacitor.Plugins;
+    const apkUpdater = capPlugins && capPlugins.ApkUpdater;
+    if (!apkUpdater || typeof apkUpdater.fetchReleaseJson !== 'function') return null;
+    try {
+        const res = await apkUpdater.fetchReleaseJson({ url, timeoutMs: UPDATE_CHECK_TIMEOUT_MS });
+        if (!res || typeof res.body !== 'string') return null;
+        let body = null;
+        try {
+            body = JSON.parse(res.body);
+        } catch (parseErr) {
+            body = null;
+        }
+        return { ok: !!res.ok, status: Number(res.status) || 0, body };
+    } catch (err) {
+        return null;
+    }
+}
+
+async function fetchReleaseJson(url) {
+    let webResult = null;
+    try {
+        webResult = await fetchReleaseJsonWeb(url);
+    } catch (err) {
+        webResult = null;
+    }
+    if (webResult && webResult.status > 0) return webResult;
+    const nativeResult = await fetchReleaseJsonNative(url);
+    if (nativeResult) return nativeResult;
+    return webResult || { ok: false, status: 0, body: null };
+}
+
+function pickNewestRelease(payload) {
+    const list = Array.isArray(payload) ? payload : (payload && typeof payload === 'object' ? [payload] : []);
+    const candidates = list.filter(r => r && typeof r === 'object' && r.draft !== true && (r.tag_name || r.name));
+    if (!candidates.length) return null;
+    let best = candidates[0];
+    for (let i = 1; i < candidates.length; i++) {
+        if (compareSemver(candidates[i].tag_name || candidates[i].name, best.tag_name || best.name) > 0) {
+            best = candidates[i];
+        }
+    }
+    return best;
+}
+
+async function resolveLatestRelease() {
+    const attempts = [];
+    const endpoints = [GITHUB_RELEASES_API, GITHUB_RELEASES_LIST_API];
+    for (const url of endpoints) {
+        const result = await fetchReleaseJson(url);
+        attempts.push({ url, status: result.status });
+        if (result.ok && result.body) {
+            const release = pickNewestRelease(result.body);
+            if (release) return { release, attempts };
+        }
+    }
+    return { release: null, attempts };
+}
+
 window.checkAndroidReleaseUpdate = async function() {
     const btn = document.getElementById('checkUpdateBtn');
     const statusEl = document.getElementById('updateCheckStatus');
@@ -1724,33 +1815,35 @@ window.checkAndroidReleaseUpdate = async function() {
     statusEl.textContent = tr('updateChecking', ui('u179', 'Checking...', 'Yoxlanılır...', (typeof lang !== 'undefined' ? lang : undefined)));
 
     try {
-        const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
-        const timer = controller ? setTimeout(() => controller.abort(), 8000) : null;
-        const res = await fetch(GITHUB_RELEASES_API, {
-            headers: { 'Accept': 'application/vnd.github+json' },
-            signal: controller ? controller.signal : undefined
-        });
-        if (timer) clearTimeout(timer);
+        const resolved = await resolveLatestRelease();
+        const release = resolved.release;
 
-        if (res.status === 404) {
-            statusEl.classList.add('is-success');
-            statusEl.textContent = tr('updateNoRelease', ui('u180', 'No GitHub .apk releases published yet — running Mobile v1.8.9', 'Hələ GitHub .apk buraxılışı dərc olunmayıb — Mobile v1.8.9 aktivdir.', (typeof lang !== 'undefined' ? lang : undefined)));
+        if (!release) {
+            const statuses = resolved.attempts.map(a => a.status);
+            const allNotFound = statuses.length > 0 && statuses.every(s => s === 404);
+            if (allNotFound) {
+                statusEl.classList.add('is-success');
+                statusEl.textContent = tr('updateNoRelease', ui('u180', 'No GitHub .apk releases published yet — running Mobile v1.8.9', 'Hələ GitHub .apk buraxılışı dərc olunmayıb — Mobile v1.8.9 aktivdir.', (typeof lang !== 'undefined' ? lang : undefined)));
+                return;
+            }
+            statusEl.classList.add('is-error');
+            if (statuses.some(isRateLimitStatus)) {
+                statusEl.textContent = tr('updateRateLimited', ui('u200', 'GitHub API rate limit reached. Please try again in a few minutes.', 'GitHub API limiti aşıldı. Bir neçə dəqiqə sonra yenidən cəhd edin.', (typeof lang !== 'undefined' ? lang : undefined)));
+            } else {
+                statusEl.textContent = tr('updateNetworkError', ui('u201', 'Network error: could not reach GitHub. Check your connection and try again.', 'Şəbəkə xətası: GitHub-a qoşulmaq mümkün olmadı. Bağlantını yoxlayıb yenidən cəhd edin.', (typeof lang !== 'undefined' ? lang : undefined)));
+            }
             return;
         }
-        if (!res.ok) {
-            throw new Error(`HTTP ${res.status}`);
-        }
 
-        const data = await res.json();
-        const latestTag = String(data.tag_name || data.name || '').trim();
-        const apkAsset = Array.isArray(data.assets)
-            ? data.assets.find(a => typeof a.name === 'string' && a.name.toLowerCase().endsWith('.apk') && typeof a.browser_download_url === 'string')
+        const latestTag = String(release.tag_name || release.name || '').trim();
+        const apkAsset = Array.isArray(release.assets)
+            ? release.assets.find(a => typeof a.name === 'string' && a.name.toLowerCase().endsWith('.apk') && typeof a.browser_download_url === 'string')
             : null;
         const cmp = compareSemver(latestTag, APP_MOBILE_VERSION);
 
         if (cmp > 0) {
-            const safeHtmlUrl = (typeof data.html_url === 'string' && data.html_url.startsWith(TRUSTED_OTA_RELEASE_URL_PREFIX))
-                ? data.html_url
+            const safeHtmlUrl = (typeof release.html_url === 'string' && release.html_url.startsWith(TRUSTED_OTA_RELEASE_URL_PREFIX))
+                ? release.html_url
                 : GITHUB_RELEASES_URL;
             const label = tr('updateAvailable', ui('u181', 'New version available:', 'Yeni versiya mövcuddur:', (typeof lang !== 'undefined' ? lang : undefined)));
             const dlLabel = tr('updateDownloadApk', ui('u182', 'Update Now', 'İndi Yenilə', (typeof lang !== 'undefined' ? lang : undefined)));
