@@ -1777,8 +1777,45 @@ function pickNewestRelease(payload) {
     return best;
 }
 
+async function fetchWebLatestRelease() {
+    const capPlugins = window.Capacitor && window.Capacitor.Plugins;
+    const apkUpdater = capPlugins && capPlugins.ApkUpdater;
+    if (!apkUpdater || typeof apkUpdater.fetchWebRelease !== 'function') return null;
+    try {
+        const res = await apkUpdater.fetchWebRelease({ timeoutMs: UPDATE_CHECK_TIMEOUT_MS });
+        if (!res || !res.ok || !res.tag) return null;
+        const tag = String(res.tag).trim();
+        const apkUrl = typeof res.apkUrl === 'string' ? res.apkUrl.trim() : '';
+        const htmlUrl = typeof res.htmlUrl === 'string' && res.htmlUrl.startsWith(TRUSTED_OTA_RELEASE_URL_PREFIX)
+            ? res.htmlUrl
+            : `${GITHUB_RELEASES_URL}/tag/${tag}`;
+        return {
+            tag_name: tag,
+            name: tag,
+            html_url: htmlUrl,
+            assets: apkUrl
+                ? [{
+                    name: apkUrl.split('/').pop() || 'app-github-release.apk',
+                    browser_download_url: apkUrl,
+                    size: 0
+                }]
+                : []
+        };
+    } catch (err) {
+        return null;
+    }
+}
+
 async function resolveLatestRelease() {
     const attempts = [];
+    // Primary (No Rate Limit): Direct GitHub web release redirect + expanded_assets
+    const webRelease = await fetchWebLatestRelease();
+    if (webRelease && webRelease.tag_name) {
+        attempts.push({ url: `${GITHUB_RELEASES_URL}/latest`, status: 200 });
+        return { release: webRelease, attempts };
+    }
+
+    // Fallback: GitHub REST API (subject to 403/429 rate limits)
     const endpoints = [GITHUB_RELEASES_API, GITHUB_RELEASES_LIST_API];
     for (const url of endpoints) {
         const result = await fetchReleaseJson(url);

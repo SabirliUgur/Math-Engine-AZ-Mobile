@@ -25,12 +25,20 @@ import java.net.URL;
 import java.nio.charset.StandardCharsets;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 @CapacitorPlugin(name = "ApkUpdater")
 public class ApkUpdaterPlugin extends Plugin {
 
     private static final String RELEASE_API_PREFIX =
         "https://api.github.com/repos/SabirliUgur/Math-Engine-AZ-Mobile/releases";
+    private static final String WEB_LATEST_RELEASE_URL =
+        "https://github.com/SabirliUgur/Math-Engine-AZ-Mobile/releases/latest";
+    private static final String WEB_EXPANDED_ASSETS_PREFIX =
+        "https://github.com/SabirliUgur/Math-Engine-AZ-Mobile/releases/expanded_assets/";
+    private static final Pattern APK_HREF_PATTERN =
+        Pattern.compile("(/SabirliUgur/Math-Engine-AZ-Mobile/releases/download/[^\"'\\s<>]+?\\.apk)");
 
     private final ExecutorService executor = Executors.newSingleThreadExecutor();
     private final ExecutorService fetchExecutor = Executors.newSingleThreadExecutor();
@@ -48,6 +56,117 @@ public class ApkUpdaterPlugin extends Plugin {
     public void cancelDownload(PluginCall call) {
         isCancelled = true;
         call.resolve();
+    }
+
+    @PluginMethod
+    public void fetchWebRelease(PluginCall call) {
+        Integer requestedTimeout = call.getInt("timeoutMs", 8000);
+        final int timeout = Math.max(2000, Math.min(requestedTimeout == null ? 8000 : requestedTimeout, 20000));
+        call.setKeepAlive(true);
+
+        fetchExecutor.execute(() -> {
+            try {
+                String currentUrl = WEB_LATEST_RELEASE_URL;
+                String tagUrl = "";
+                int status = 0;
+
+                for (int i = 0; i < 6; i++) {
+                    HttpURLConnection conn = null;
+                    try {
+                        URL urlObj = new URL(currentUrl);
+                        conn = (HttpURLConnection) urlObj.openConnection();
+                        conn.setInstanceFollowRedirects(false);
+                        conn.setConnectTimeout(timeout);
+                        conn.setReadTimeout(timeout);
+                        conn.setRequestMethod("GET");
+                        conn.setRequestProperty("User-Agent", "Math-Engine-AZ-Mobile-Updater");
+                        conn.connect();
+
+                        status = conn.getResponseCode();
+                        if (status == HttpURLConnection.HTTP_MOVED_PERM ||
+                            status == HttpURLConnection.HTTP_MOVED_TEMP ||
+                            status == HttpURLConnection.HTTP_SEE_OTHER ||
+                            status == 307 || status == 308) {
+                            String loc = conn.getHeaderField("Location");
+                            if (loc == null || loc.trim().isEmpty()) break;
+                            currentUrl = new URL(urlObj, loc.trim()).toString();
+                            if (currentUrl.contains("/releases/tag/")) {
+                                tagUrl = currentUrl;
+                                break;
+                            }
+                            continue;
+                        }
+                        if (currentUrl.contains("/releases/tag/")) {
+                            tagUrl = currentUrl;
+                        }
+                        break;
+                    } finally {
+                        if (conn != null) conn.disconnect();
+                    }
+                }
+
+                if (tagUrl.isEmpty()) {
+                    JSObject ret = new JSObject();
+                    ret.put("ok", false);
+                    ret.put("status", status == 0 ? 404 : status);
+                    ret.put("tag", "");
+                    ret.put("apkUrl", "");
+                    ret.put("htmlUrl", "");
+                    call.resolve(ret);
+                    return;
+                }
+
+                int tagIdx = tagUrl.indexOf("/releases/tag/");
+                String tag = tagUrl.substring(tagIdx + "/releases/tag/".length());
+                int qIdx = tag.indexOf('?');
+                if (qIdx >= 0) tag = tag.substring(0, qIdx);
+                int hIdx = tag.indexOf('#');
+                if (hIdx >= 0) tag = tag.substring(0, hIdx);
+                tag = tag.trim();
+
+                String apkUrl = "";
+                if (!tag.isEmpty()) {
+                    apkUrl = findApkUrlInHtml(WEB_EXPANDED_ASSETS_PREFIX + tag, timeout);
+                    if (apkUrl.isEmpty()) {
+                        apkUrl = findApkUrlInHtml(tagUrl, timeout);
+                    }
+                }
+
+                JSObject ret = new JSObject();
+                ret.put("ok", !tag.isEmpty());
+                ret.put("status", 200);
+                ret.put("tag", tag);
+                ret.put("apkUrl", apkUrl);
+                ret.put("htmlUrl", tagUrl);
+                call.resolve(ret);
+            } catch (Exception ex) {
+                call.reject("Web release fetch failed: " + ex.getMessage(), ex);
+            }
+        });
+    }
+
+    private static String findApkUrlInHtml(String pageUrl, int timeout) {
+        HttpURLConnection conn = null;
+        try {
+            conn = (HttpURLConnection) new URL(pageUrl).openConnection();
+            conn.setInstanceFollowRedirects(true);
+            conn.setConnectTimeout(timeout);
+            conn.setReadTimeout(timeout);
+            conn.setRequestMethod("GET");
+            conn.setRequestProperty("Accept", "text/html,application/xhtml+xml");
+            conn.setRequestProperty("User-Agent", "Math-Engine-AZ-Mobile-Updater");
+            int status = conn.getResponseCode();
+            if (status < 200 || status >= 300) return "";
+            String html = readStream(conn.getInputStream());
+            Matcher m = APK_HREF_PATTERN.matcher(html);
+            if (m.find()) {
+                return "https://github.com" + m.group(1);
+            }
+        } catch (Exception ignored) {
+        } finally {
+            if (conn != null) conn.disconnect();
+        }
+        return "";
     }
 
     @PluginMethod

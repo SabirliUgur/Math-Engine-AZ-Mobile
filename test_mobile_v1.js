@@ -2349,6 +2349,15 @@ it('style.css locks horizontal overflow and calculator height', () => {
         assert.ok(/\.split-workspace-grid:not\(\.is-calc-full\)[^}]*\.solver-container\s*\{[^}]*overflow-y:\s*visible/.test(css), 'solver-container must flow naturally below keypad on mobile');
     });
 
+    it('OTA Updater: Direct GitHub web release redirect is primary and API is fallback', () => {
+        const updaterJava = fs.readFileSync(path.join(ROOT, 'android/app/src/main/java/com/sabirliugur/mathengineaz/ApkUpdaterPlugin.java'), 'utf8');
+        assert.ok(updaterJava.includes('public void fetchWebRelease'), 'ApkUpdaterPlugin must implement fetchWebRelease');
+        assert.ok(updaterJava.includes('/releases/latest') && updaterJava.includes('/releases/expanded_assets/'), 'ApkUpdaterPlugin must resolve /releases/latest and /releases/expanded_assets/');
+        const webIdx = appJs.indexOf('await fetchWebLatestRelease()');
+        const apiIdx = appJs.indexOf('const endpoints = [GITHUB_RELEASES_API');
+        assert.ok(webIdx > 0 && apiIdx > webIdx, 'resolveLatestRelease must try fetchWebLatestRelease before API fallback');
+    });
+
 console.log(`\n========================================`);
 console.log(`Mobile v1.0.0 Summary: ${passed} / ${total} tests passed (${Math.round((passed / total) * 100)}%)`);
 console.log(`========================================\n`);
