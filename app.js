@@ -1,10 +1,10 @@
 /* ============================================================
-   ELMI KALKULYATOR — APP.JS (Mobile v1.9.0 — Capacitor Android Edition)
+   ELMI KALKULYATOR — APP.JS (Mobile v1.9.2 — Capacitor Android Edition)
    Bütün riyazi hesablamalar lokal olaraq MathCore mühərriki ilə icra olunur.
    Heç bir eval() və ya new Function() istifadə olunmur.
    ============================================================ */
 
-const APP_MOBILE_VERSION = '1.9.0';
+const APP_MOBILE_VERSION = '1.9.2';
 const GITHUB_RELEASES_API = 'https://api.github.com/repos/SabirliUgur/Math-Engine-AZ-Mobile/releases/latest';
 const GITHUB_RELEASES_LIST_API = 'https://api.github.com/repos/SabirliUgur/Math-Engine-AZ-Mobile/releases?per_page=30';
 const GITHUB_API_HEADERS = {
@@ -1785,7 +1785,13 @@ async function fetchWebLatestRelease() {
         const res = await apkUpdater.fetchWebRelease({ timeoutMs: UPDATE_CHECK_TIMEOUT_MS });
         if (!res || !res.ok || !res.tag) return null;
         const tag = String(res.tag).trim();
-        const apkUrl = typeof res.apkUrl === 'string' ? res.apkUrl.trim() : '';
+        let apkUrl = typeof res.apkUrl === 'string' ? res.apkUrl.trim() : '';
+        if (apkUrl.startsWith('/')) {
+            apkUrl = `https://github.com${apkUrl}`;
+        }
+        if (!apkUrl && tag) {
+            apkUrl = `${TRUSTED_OTA_APK_PREFIX}${tag}/app-github-release.apk`;
+        }
         const htmlUrl = typeof res.htmlUrl === 'string' && res.htmlUrl.startsWith(TRUSTED_OTA_RELEASE_URL_PREFIX)
             ? res.htmlUrl
             : `${GITHUB_RELEASES_URL}/tag/${tag}`;
@@ -1860,7 +1866,7 @@ window.checkAndroidReleaseUpdate = async function() {
             const allNotFound = statuses.length > 0 && statuses.every(s => s === 404);
             if (allNotFound) {
                 statusEl.classList.add('is-success');
-                statusEl.textContent = tr('updateNoRelease', ui('u180', 'No GitHub .apk releases published yet — running Mobile v1.9.0', 'Hələ GitHub .apk buraxılışı dərc olunmayıb — Mobile v1.9.0 aktivdir.', (typeof lang !== 'undefined' ? lang : undefined)));
+                statusEl.textContent = tr('updateNoRelease', ui('u180', 'No GitHub .apk releases published yet — running Mobile v1.9.2', 'Hələ GitHub .apk buraxılışı dərc olunmayıb — Mobile v1.9.2 aktivdir.', (typeof lang !== 'undefined' ? lang : undefined)));
                 return;
             }
             statusEl.classList.add('is-error');
@@ -1911,7 +1917,7 @@ window.checkAndroidReleaseUpdate = async function() {
             }
         } else {
             statusEl.classList.add('is-success');
-            statusEl.textContent = tr('updateLatest', ui('u184', 'You are using the latest version (Mobile v1.9.0).', 'Ən son versiyadan istifadə edirsiniz (Mobile v1.9.0).', (typeof lang !== 'undefined' ? lang : undefined)));
+            statusEl.textContent = tr('updateLatest', ui('u184', 'You are using the latest version (Mobile v1.9.2).', 'Ən son versiyadan istifadə edirsiniz (Mobile v1.9.2).', (typeof lang !== 'undefined' ? lang : undefined)));
         }
     } catch (err) {
         statusEl.classList.add('is-error');
@@ -1966,6 +1972,19 @@ window.startInAppApkUpdate = async function(downloadUrl, tagName = '', expectedS
             progressHandle = null;
         }
         modal.classList.add('hidden');
+    };
+
+    const reportOtaFailure = (msg) => {
+        if (progressHandle && typeof progressHandle.remove === 'function') {
+            progressHandle.remove();
+            progressHandle = null;
+        }
+        if (statusTextEl) statusTextEl.textContent = msg;
+        if (checkStatusEl) {
+            checkStatusEl.classList.remove('hidden', 'is-success', 'is-update');
+            checkStatusEl.classList.add('is-error');
+            checkStatusEl.textContent = msg;
+        }
     };
 
     if (subEl) subEl.textContent = tagName ? `${ui('u186', 'Version', 'Versiya', (typeof lang !== 'undefined' ? lang : undefined))}: ${tagName}` : '';
@@ -2023,9 +2042,7 @@ window.startInAppApkUpdate = async function(downloadUrl, tagName = '', expectedS
             return;
         } catch (err) {
             if (cancelled) return;
-            if (statusTextEl) {
-                statusTextEl.textContent = I18n.t('errUpdateFailed', { msg: err.message || I18n.t('errUnknownError') });
-            }
+            reportOtaFailure(I18n.t('errUpdateFailed', { msg: (err && err.message) || I18n.t('errUnknownError') }));
             return;
         }
     }
@@ -2109,9 +2126,7 @@ window.startInAppApkUpdate = async function(downloadUrl, tagName = '', expectedS
         closeModal();
     } catch (err) {
         if (cancelled || (err && err.name === 'AbortError')) return;
-        if (statusTextEl) {
-            statusTextEl.textContent = I18n.t('errDownloadFailed', { msg: err.message || I18n.t('errUnknownError') });
-        }
+        reportOtaFailure(I18n.t('errDownloadFailed', { msg: (err && err.message) || I18n.t('errUnknownError') }));
     }
 };
 

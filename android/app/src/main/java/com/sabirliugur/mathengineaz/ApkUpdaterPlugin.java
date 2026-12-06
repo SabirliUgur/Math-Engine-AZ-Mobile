@@ -37,8 +37,11 @@ public class ApkUpdaterPlugin extends Plugin {
         "https://github.com/SabirliUgur/Math-Engine-AZ-Mobile/releases/latest";
     private static final String WEB_EXPANDED_ASSETS_PREFIX =
         "https://github.com/SabirliUgur/Math-Engine-AZ-Mobile/releases/expanded_assets/";
+    private static final String WEB_DOWNLOAD_PREFIX =
+        "https://github.com/SabirliUgur/Math-Engine-AZ-Mobile/releases/download/";
+    private static final String DEFAULT_APK_FILENAME = "app-github-release.apk";
     private static final Pattern APK_HREF_PATTERN =
-        Pattern.compile("(/SabirliUgur/Math-Engine-AZ-Mobile/releases/download/[^\"'\\s<>]+?\\.apk)");
+        Pattern.compile("(?:https://github\\.com)?(/SabirliUgur/Math-Engine-AZ-Mobile/releases/download/[^\"'\\s<>]+?\\.apk)");
 
     private final ExecutorService executor = Executors.newSingleThreadExecutor();
     private final ExecutorService fetchExecutor = Executors.newSingleThreadExecutor();
@@ -129,6 +132,9 @@ public class ApkUpdaterPlugin extends Plugin {
                     apkUrl = findApkUrlInHtml(WEB_EXPANDED_ASSETS_PREFIX + tag, timeout);
                     if (apkUrl.isEmpty()) {
                         apkUrl = findApkUrlInHtml(tagUrl, timeout);
+                    }
+                    if (apkUrl.isEmpty()) {
+                        apkUrl = WEB_DOWNLOAD_PREFIX + tag + "/" + DEFAULT_APK_FILENAME;
                     }
                 }
 
