@@ -1,10 +1,10 @@
 /* ============================================================
-   ELMI KALKULYATOR — APP.JS (Mobile v1.8.9 — Capacitor Android Edition)
+   ELMI KALKULYATOR — APP.JS (Mobile v1.9.0 — Capacitor Android Edition)
    Bütün riyazi hesablamalar lokal olaraq MathCore mühərriki ilə icra olunur.
    Heç bir eval() və ya new Function() istifadə olunmur.
    ============================================================ */
 
-const APP_MOBILE_VERSION = '1.8.9';
+const APP_MOBILE_VERSION = '1.9.0';
 const GITHUB_RELEASES_API = 'https://api.github.com/repos/SabirliUgur/Math-Engine-AZ-Mobile/releases/latest';
 const GITHUB_RELEASES_LIST_API = 'https://api.github.com/repos/SabirliUgur/Math-Engine-AZ-Mobile/releases?per_page=30';
 const GITHUB_API_HEADERS = {
@@ -1823,7 +1823,7 @@ window.checkAndroidReleaseUpdate = async function() {
             const allNotFound = statuses.length > 0 && statuses.every(s => s === 404);
             if (allNotFound) {
                 statusEl.classList.add('is-success');
-                statusEl.textContent = tr('updateNoRelease', ui('u180', 'No GitHub .apk releases published yet — running Mobile v1.8.9', 'Hələ GitHub .apk buraxılışı dərc olunmayıb — Mobile v1.8.9 aktivdir.', (typeof lang !== 'undefined' ? lang : undefined)));
+                statusEl.textContent = tr('updateNoRelease', ui('u180', 'No GitHub .apk releases published yet — running Mobile v1.9.0', 'Hələ GitHub .apk buraxılışı dərc olunmayıb — Mobile v1.9.0 aktivdir.', (typeof lang !== 'undefined' ? lang : undefined)));
                 return;
             }
             statusEl.classList.add('is-error');
@@ -1874,7 +1874,7 @@ window.checkAndroidReleaseUpdate = async function() {
             }
         } else {
             statusEl.classList.add('is-success');
-            statusEl.textContent = tr('updateLatest', ui('u184', 'You are using the latest version (Mobile v1.8.9).', 'Ən son versiyadan istifadə edirsiniz (Mobile v1.8.9).', (typeof lang !== 'undefined' ? lang : undefined)));
+            statusEl.textContent = tr('updateLatest', ui('u184', 'You are using the latest version (Mobile v1.9.0).', 'Ən son versiyadan istifadə edirsiniz (Mobile v1.9.0).', (typeof lang !== 'undefined' ? lang : undefined)));
         }
     } catch (err) {
         statusEl.classList.add('is-error');

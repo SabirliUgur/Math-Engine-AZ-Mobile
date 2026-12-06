@@ -2580,8 +2580,8 @@ body.dark-theme .geo-sym-btn:active {
     }
 
     .calc-buttons-wrap {
-        height: 356px;
-        flex: 0 0 356px;
+        height: clamp(310px, 47dvh, 460px);
+        flex: 0 0 clamp(310px, 47dvh, 460px);
     }
 
     .calc-key {
@@ -5473,26 +5473,62 @@ body {
 }
 
 .calc-buttons-wrap {
-    height: clamp(300px, 46dvh, 400px);
-    flex: 0 0 clamp(300px, 46dvh, 400px);
+    height: clamp(310px, 47dvh, 460px);
+    flex: 0 0 clamp(310px, 47dvh, 460px);
     overflow: visible;
 }
 
+/* ---------- v1.9.0: STEP SOLVER FLOW BELOW KEYPAD & DYNAMIC BOTTOM INSET ---------- */
 @media (max-width: 1024px) {
     .main-workspace:has(#sec-calculator.tab-section.active) {
         height: 100dvh;
         max-height: 100dvh;
-        overflow: hidden;
-    }
-
-    .main-workspace:has(#sec-calculator.tab-section.active) .split-workspace-grid,
-    .main-workspace:has(#sec-calculator.tab-section.active) .left-panel-col {
-        min-height: 0;
-        flex: 1 1 auto;
+        overflow-y: auto;
+        overflow-x: hidden;
+        -webkit-overflow-scrolling: touch;
+        scroll-behavior: smooth;
+        padding-bottom: calc(8px + env(safe-area-inset-bottom, 0px));
     }
 
     .main-workspace:has(#sec-calculator.tab-section.active) .split-workspace-grid {
+        grid-template-rows: auto;
+        align-content: start;
+        flex: 0 0 auto;
+    }
+
+    .main-workspace:has(#sec-calculator.tab-section.active) .split-workspace-grid.is-calc-full {
+        flex: 1 1 auto;
         grid-template-rows: minmax(0, 1fr);
+        align-content: stretch;
+    }
+
+    .main-workspace:has(#sec-calculator.tab-section.active) .left-panel-col {
+        min-height: 0;
+        flex: 0 0 auto;
+    }
+
+    .main-workspace:has(#sec-calculator.tab-section.active) .split-workspace-grid:not(.is-calc-full) .left-panel-col {
+        min-height: calc(100dvh - 0.35rem - env(safe-area-inset-top, 0px) - 8px - env(safe-area-inset-bottom, 0px));
+    }
+
+    .main-workspace:has(#sec-calculator.tab-section.active) .split-workspace-grid:not(.is-calc-full) .right-panel-col {
+        min-height: 0;
+        height: auto;
+    }
+
+    .main-workspace:has(#sec-calculator.tab-section.active) .split-workspace-grid:not(.is-calc-full) .visual-model-card:not(.is-graph-fullscreen) {
+        height: auto;
+    }
+
+    .main-workspace:has(#sec-calculator.tab-section.active) .split-workspace-grid:not(.is-calc-full) .visual-model-card:not(.is-graph-fullscreen) .visual-viewport {
+        min-height: 200px;
+        height: auto;
+        overflow: visible;
+    }
+
+    .main-workspace:has(#sec-calculator.tab-section.active) .split-workspace-grid:not(.is-calc-full) .visual-model-card:not(.is-graph-fullscreen) .solver-container {
+        height: auto;
+        overflow-y: visible;
     }
 
     #sec-calculator.tab-section.active {
