@@ -59,85 +59,115 @@
     function renderSolid2DCrossSection(shapeKey, vals, accent, accentFill, guideCol, textCol, textSec, fontMono, lang) {
         switch (shapeKey) {
             case 'cube': {
+                const aNum = parseFloat(vals.a);
                 const aVal = formatVal(vals.a) || 'a';
+                const dVal = (!isNaN(aNum) && aNum > 0) ? formatVal(aNum * Math.SQRT2) : 'a√2';
                 return `
-                    <rect x="140" y="70" width="120" height="120" fill="${accentFill}" stroke="${accent}" stroke-width="2.5" />
-                    <line x1="140" y1="190" x2="260" y2="70" stroke="${guideCol}" stroke-width="1.8" stroke-dasharray="4 3" />
-                    <text x="200" y="215" fill="${textCol}" font-family="${fontMono}" font-size="13" font-weight="600" text-anchor="middle">a = ${aVal}</text>
-                    <text x="95" y="135" fill="${textCol}" font-family="${fontMono}" font-size="13" font-weight="600">a = ${aVal}</text>
+                    <rect x="140" y="68" width="120" height="120" fill="${accentFill}" stroke="${accent}" stroke-width="2.5" />
+                    <path d="M 140 176 L 152 176 L 152 188" fill="none" stroke="${guideCol}" stroke-width="1.5" />
+                    <line x1="140" y1="188" x2="260" y2="68" stroke="${guideCol}" stroke-width="1.8" stroke-dasharray="4 3" />
+                    <text x="200" y="212" fill="${textCol}" font-family="${fontMono}" font-size="13" font-weight="600" text-anchor="middle">a = ${aVal}</text>
+                    <text x="128" y="132" fill="${textCol}" font-family="${fontMono}" font-size="13" font-weight="600" text-anchor="end">a = ${aVal}</text>
+                    <text x="206" y="122" fill="${guideCol}" font-family="${fontMono}" font-size="12" font-weight="600">d = ${dVal}</text>
                     <text x="200" y="255" fill="${textSec}" font-family="${fontMono}" font-size="12" text-anchor="middle">${ui('u14', 'Cube', 'Kub', lang)} (2D): d = a√2</text>
                 `;
             }
             case 'cuboid': {
+                const aNum = parseFloat(vals.a);
+                const cNum = parseFloat(vals.c);
                 const aVal = formatVal(vals.a) || 'a';
                 const bVal = formatVal(vals.b) || 'b';
                 const cVal = formatVal(vals.c) || 'c';
+                const dVal = (!isNaN(aNum) && !isNaN(cNum) && aNum > 0 && cNum > 0) ? formatVal(Math.hypot(aNum, cNum)) : '√(a²+c²)';
                 return `
-                    <rect x="115" y="75" width="170" height="115" fill="${accentFill}" stroke="${accent}" stroke-width="2.5" />
-                    <line x1="115" y1="190" x2="285" y2="75" stroke="${guideCol}" stroke-width="1.8" stroke-dasharray="4 3" />
-                    <text x="200" y="214" fill="${textCol}" font-family="${fontMono}" font-size="12" font-weight="600" text-anchor="middle">a = ${aVal}</text>
-                    <text x="98" y="138" fill="${guideCol}" font-family="${fontMono}" font-size="12" font-weight="600" text-anchor="end">c = ${cVal}</text>
+                    <rect x="115" y="72" width="170" height="116" fill="${accentFill}" stroke="${accent}" stroke-width="2.5" />
+                    <path d="M 115 176 L 127 176 L 127 188" fill="none" stroke="${guideCol}" stroke-width="1.5" />
+                    <line x1="115" y1="188" x2="285" y2="72" stroke="${guideCol}" stroke-width="1.8" stroke-dasharray="4 3" />
+                    <text x="200" y="212" fill="${textCol}" font-family="${fontMono}" font-size="12" font-weight="600" text-anchor="middle">a = ${aVal}</text>
+                    <text x="102" y="135" fill="${guideCol}" font-family="${fontMono}" font-size="12" font-weight="600" text-anchor="end">c = ${cVal}</text>
+                    <text x="206" y="124" fill="${guideCol}" font-family="${fontMono}" font-size="11" font-weight="600">d = ${dVal}</text>
                     <text x="200" y="255" fill="${textSec}" font-family="${fontMono}" font-size="12" text-anchor="middle">${ui('u15', 'Rectangular Prism', 'Düzbucaqlı Paralelepiped', lang)} (2D): b = ${bVal}</text>
                 `;
             }
             case 'cylinder': {
+                const rNum = parseFloat(vals.r);
                 const rVal = formatVal(vals.r) || 'r';
+                const dVal = (!isNaN(rNum) && rNum > 0) ? formatVal(2 * rNum) : '2r';
                 const hVal = formatVal(vals.h) || 'h';
                 return `
-                    <rect x="140" y="75" width="120" height="120" fill="${accentFill}" stroke="${accent}" stroke-width="2.5" />
-                    <line x1="200" y1="75" x2="200" y2="195" stroke="${guideCol}" stroke-width="1.8" stroke-dasharray="4 3" />
-                    <line x1="200" y1="195" x2="260" y2="195" stroke="${accent}" stroke-width="2" />
-                    <text x="208" y="138" fill="${guideCol}" font-family="${fontMono}" font-size="12" font-weight="600">h = ${hVal}</text>
-                    <text x="230" y="215" fill="${textCol}" font-family="${fontMono}" font-size="12" font-weight="600" text-anchor="middle">r = ${rVal}</text>
-                    <text x="200" y="255" fill="${textSec}" font-family="${fontMono}" font-size="12" text-anchor="middle">${ui('u16', 'Cylinder', 'Silindr', lang)} (2D): 2r × h</text>
+                    <rect x="135" y="72" width="130" height="120" fill="${accentFill}" stroke="${accent}" stroke-width="2.5" />
+                    <line x1="200" y1="72" x2="200" y2="192" stroke="${guideCol}" stroke-width="1.8" stroke-dasharray="4 3" />
+                    <path d="M 200 180 L 212 180 L 212 192" fill="none" stroke="${guideCol}" stroke-width="1.5" />
+                    <line x1="200" y1="192" x2="265" y2="192" stroke="${accent}" stroke-width="2.2" />
+                    <text x="208" y="135" fill="${guideCol}" font-family="${fontMono}" font-size="12" font-weight="600">h = ${hVal}</text>
+                    <text x="232" y="212" fill="${textCol}" font-family="${fontMono}" font-size="12" font-weight="600" text-anchor="middle">r = ${rVal}</text>
+                    <text x="200" y="60" fill="${textSec}" font-family="${fontMono}" font-size="11" font-weight="600" text-anchor="middle">2r = ${dVal}</text>
+                    <text x="200" y="255" fill="${textSec}" font-family="${fontMono}" font-size="12" text-anchor="middle">${ui('u16', 'Cylinder', 'Silindr', lang)} (2D): S = 2r · h</text>
                 `;
             }
             case 'cone': {
+                const rNum = parseFloat(vals.r);
+                const hNum = parseFloat(vals.h);
                 const rVal = formatVal(vals.r) || 'r';
                 const hVal = formatVal(vals.h) || 'h';
+                const lVal = (!isNaN(rNum) && !isNaN(hNum) && rNum > 0 && hNum > 0) ? formatVal(Math.hypot(rNum, hNum)) : '√(r²+h²)';
                 return `
-                    <polygon points="200,60 125,195 275,195" fill="${accentFill}" stroke="${accent}" stroke-width="2.5" stroke-linejoin="round" />
-                    <line x1="200" y1="60" x2="200" y2="195" stroke="${guideCol}" stroke-width="2" stroke-dasharray="4 3" />
-                    <path d="M 200 183 L 212 183 L 212 195" fill="none" stroke="${guideCol}" stroke-width="1.5" />
-                    <text x="210" y="132" fill="${guideCol}" font-family="${fontMono}" font-size="12" font-weight="600">h = ${hVal}</text>
-                    <text x="238" y="214" fill="${textCol}" font-family="${fontMono}" font-size="12" font-weight="600" text-anchor="middle">r = ${rVal}</text>
-                    <text x="252" y="122" fill="${accent}" font-family="${fontMono}" font-size="12" font-weight="600">l</text>
+                    <polygon points="200,58 122,194 278,194" fill="${accentFill}" stroke="${accent}" stroke-width="2.5" stroke-linejoin="round" />
+                    <line x1="200" y1="58" x2="200" y2="194" stroke="${guideCol}" stroke-width="2" stroke-dasharray="4 3" />
+                    <path d="M 200 182 L 212 182 L 212 194" fill="none" stroke="${guideCol}" stroke-width="1.5" />
+                    <text x="208" y="132" fill="${guideCol}" font-family="${fontMono}" font-size="12" font-weight="600">h = ${hVal}</text>
+                    <text x="239" y="214" fill="${textCol}" font-family="${fontMono}" font-size="12" font-weight="600" text-anchor="middle">r = ${rVal}</text>
+                    <text x="250" y="118" fill="${accent}" font-family="${fontMono}" font-size="12" font-weight="600">l = ${lVal}</text>
                     <text x="200" y="255" fill="${textSec}" font-family="${fontMono}" font-size="12" text-anchor="middle">${ui('u18', 'Cone', 'Konus', lang)} (2D): l² = r² + h²</text>
                 `;
             }
             case 'pyramid': {
+                const aNum = parseFloat(vals.a);
+                const hNum = parseFloat(vals.h);
                 const aVal = formatVal(vals.a) || 'a';
                 const hVal = formatVal(vals.h) || 'h';
+                const lVal = (!isNaN(aNum) && !isNaN(hNum) && aNum > 0 && hNum > 0) ? formatVal(Math.hypot(aNum / 2, hNum)) : 'l';
                 return `
-                    <polygon points="200,60 125,195 275,195" fill="${accentFill}" stroke="${accent}" stroke-width="2.5" stroke-linejoin="round" />
-                    <line x1="200" y1="60" x2="200" y2="195" stroke="${guideCol}" stroke-width="2" stroke-dasharray="4 3" />
-                    <path d="M 200 183 L 212 183 L 212 195" fill="none" stroke="${guideCol}" stroke-width="1.5" />
-                    <text x="210" y="132" fill="${guideCol}" font-family="${fontMono}" font-size="12" font-weight="600">h = ${hVal}</text>
-                    <text x="200" y="216" fill="${textCol}" font-family="${fontMono}" font-size="12" font-weight="600" text-anchor="middle">a = ${aVal}</text>
+                    <polygon points="200,58 122,194 278,194" fill="${accentFill}" stroke="${accent}" stroke-width="2.5" stroke-linejoin="round" />
+                    <line x1="200" y1="58" x2="200" y2="194" stroke="${guideCol}" stroke-width="2" stroke-dasharray="4 3" />
+                    <path d="M 200 182 L 212 182 L 212 194" fill="none" stroke="${guideCol}" stroke-width="1.5" />
+                    <text x="208" y="132" fill="${guideCol}" font-family="${fontMono}" font-size="12" font-weight="600">h = ${hVal}</text>
+                    <text x="200" y="215" fill="${textCol}" font-family="${fontMono}" font-size="12" font-weight="600" text-anchor="middle">a = ${aVal}</text>
+                    <text x="250" y="118" fill="${accent}" font-family="${fontMono}" font-size="12" font-weight="600">l = ${lVal}</text>
                     <text x="200" y="255" fill="${textSec}" font-family="${fontMono}" font-size="12" text-anchor="middle">${ui('u19', 'Square Pyramid', 'Düzgün Dördbucaqlı Piramida', lang)} (2D)</text>
                 `;
             }
             case 'frustum': {
+                const RNum = parseFloat(vals.R);
+                const rNum = parseFloat(vals.r);
+                const hNum = parseFloat(vals.h);
                 const RVal = formatVal(vals.R) || 'R';
                 const rVal = formatVal(vals.r) || 'r';
                 const hVal = formatVal(vals.h) || 'h';
+                const lVal = (!isNaN(RNum) && !isNaN(rNum) && !isNaN(hNum) && hNum > 0) ? formatVal(Math.hypot(Math.abs(RNum - rNum), hNum)) : 'l';
                 return `
-                    <polygon points="150,75 250,75 290,195 110,195" fill="${accentFill}" stroke="${accent}" stroke-width="2.5" stroke-linejoin="round" />
-                    <line x1="200" y1="75" x2="200" y2="195" stroke="${guideCol}" stroke-width="2" stroke-dasharray="4 3" />
-                    <text x="208" y="140" fill="${guideCol}" font-family="${fontMono}" font-size="12" font-weight="600">h = ${hVal}</text>
-                    <text x="200" y="66" fill="${textCol}" font-family="${fontMono}" font-size="12" font-weight="600" text-anchor="middle">2r = 2·${rVal}</text>
-                    <text x="200" y="215" fill="${textCol}" font-family="${fontMono}" font-size="12" font-weight="600" text-anchor="middle">2R = 2·${RVal}</text>
+                    <polygon points="150,72 250,72 290,194 110,194" fill="${accentFill}" stroke="${accent}" stroke-width="2.5" stroke-linejoin="round" />
+                    <line x1="200" y1="72" x2="200" y2="194" stroke="${guideCol}" stroke-width="2" stroke-dasharray="4 3" />
+                    <path d="M 200 182 L 212 182 L 212 194" fill="none" stroke="${guideCol}" stroke-width="1.5" />
+                    <text x="208" y="138" fill="${guideCol}" font-family="${fontMono}" font-size="12" font-weight="600">h = ${hVal}</text>
+                    <text x="200" y="62" fill="${textCol}" font-family="${fontMono}" font-size="12" font-weight="600" text-anchor="middle">2r (r = ${rVal})</text>
+                    <text x="200" y="215" fill="${textCol}" font-family="${fontMono}" font-size="12" font-weight="600" text-anchor="middle">2R (R = ${RVal})</text>
+                    <text x="282" y="132" fill="${accent}" font-family="${fontMono}" font-size="12" font-weight="600">l = ${lVal}</text>
                     <text x="200" y="255" fill="${textSec}" font-family="${fontMono}" font-size="12" text-anchor="middle">${ui('u20', 'Conical Frustum', 'Kəsik Konus', lang)} (2D)</text>
                 `;
             }
             case 'sphere': {
+                const rNum = parseFloat(vals.r);
                 const rVal = formatVal(vals.r) || 'r';
+                const dVal = (!isNaN(rNum) && rNum > 0) ? formatVal(2 * rNum) : '2r';
                 return `
-                    <circle cx="200" cy="135" r="75" fill="${accentFill}" stroke="${accent}" stroke-width="2.5" />
-                    <circle cx="200" cy="135" r="4" fill="${accent}" />
-                    <line x1="200" y1="135" x2="275" y2="135" stroke="${guideCol}" stroke-width="2.2" />
-                    <text x="238" y="126" fill="${guideCol}" font-family="${fontMono}" font-size="12" font-weight="600">r = ${rVal}</text>
-                    <text x="200" y="250" fill="${textSec}" font-family="${fontMono}" font-size="12" text-anchor="middle">${ui('u17', 'Sphere', 'Kürə', lang)} (2D): d = 2r</text>
+                    <circle cx="200" cy="132" r="76" fill="${accentFill}" stroke="${accent}" stroke-width="2.5" />
+                    <line x1="124" y1="132" x2="276" y2="132" stroke="${textSec}" stroke-width="1.2" stroke-dasharray="4 3" opacity="0.6" />
+                    <circle cx="200" cy="132" r="4" fill="${accent}" />
+                    <line x1="200" y1="132" x2="276" y2="132" stroke="${guideCol}" stroke-width="2.4" />
+                    <text x="238" y="122" fill="${guideCol}" font-family="${fontMono}" font-size="12" font-weight="600" text-anchor="middle">r = ${rVal}</text>
+                    <text x="200" y="226" fill="${textCol}" font-family="${fontMono}" font-size="12" font-weight="600" text-anchor="middle">d = ${dVal}</text>
+                    <text x="200" y="255" fill="${textSec}" font-family="${fontMono}" font-size="12" text-anchor="middle">${ui('u17', 'Sphere', 'Kürə', lang)} (2D): S = πr²</text>
                 `;
             }
             default:
@@ -607,6 +637,17 @@
         const label3d = (typeof window !== 'undefined' && window.I18n && typeof window.I18n.t === 'function')
             ? window.I18n.t('geoView3D', '3D Görünüş')
             : ui('geoView3D', '3D View', '3D Görünüş', lang);
+        const dragHint = (typeof window !== 'undefined' && window.I18n && typeof window.I18n.t === 'function')
+            ? window.I18n.t('geoDragRotateHint', 'Barmaqla fırladın')
+            : ui('geoDragRotateHint', 'Drag to rotate', 'Barmaqla fırladın', lang);
+
+        const stageContent = activeView === '3d'
+            ? `<div class="geo-3d-wrap">
+                   <canvas class="geo-3d-canvas" data-geo-shape="${shapeKey}"></canvas>
+                   <div class="geo-3d-hint" data-i18n="geoDragRotateHint">${dragHint}</div>
+               </div>
+               <div class="geo-svg-fallback hidden">${svgMarkup}</div>`
+            : svgMarkup;
 
         return `
             <div class="geo-blueprint-card">
@@ -617,7 +658,7 @@
                         <button type="button" class="geo-view-tab ${activeView === '3d' ? 'active' : ''}" data-geo-view="3d" role="tab" aria-selected="${activeView === '3d'}">${label3d}</button>
                     </div>
                 </div>
-                <div class="geo-diagram-stage">${svgMarkup}</div>
+                <div class="geo-diagram-stage">${stageContent}</div>
             </div>
         `;
     }
@@ -2360,8 +2401,258 @@
         };
     }
 
+    /**
+     * Interactive Touch-Rotatable 3D Solid Canvas Renderer (zero external dependencies)
+     */
+    function mountInteractive3D(canvas, shapeKey, vals = {}) {
+        if (!canvas || typeof canvas.getContext !== 'function') return null;
+        const ctx = canvas.getContext('2d');
+        if (!ctx) return null;
+
+        let rotX = -0.36;
+        let rotY = 0.52;
+        let dragging = false;
+        let lastX = 0;
+        let lastY = 0;
+
+        function rotatePoint(p) {
+            const cy = Math.cos(rotY), sy = Math.sin(rotY);
+            const x1 = p[0] * cy + p[2] * sy;
+            const z1 = -p[0] * sy + p[2] * cy;
+            const cx = Math.cos(rotX), sx = Math.sin(rotX);
+            const y2 = p[1] * cx - z1 * sx;
+            const z2 = p[1] * sx + z1 * cx;
+            return [x1, y2, z2];
+        }
+
+        function project(p, w, h) {
+            const scale = Math.min(w, h) * 0.42;
+            const dist = 4.2;
+            const factor = dist / (dist - p[2]);
+            return [w / 2 + p[0] * scale * factor, h / 2 - p[1] * scale * factor, p[2]];
+        }
+
+        function drawLabel(text, x, y, color) {
+            ctx.save();
+            ctx.font = '600 11px "Source Code Pro", monospace';
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.fillStyle = color;
+            ctx.fillText(text, x, y);
+            ctx.restore();
+        }
+
+        function render() {
+            const dpr = (typeof window !== 'undefined' && window.devicePixelRatio) ? Math.min(window.devicePixelRatio, 2) : 1;
+            const rect = canvas.getBoundingClientRect ? canvas.getBoundingClientRect() : { width: 340, height: 240 };
+            const w = Math.max(240, rect.width || 340);
+            const h = Math.max(180, rect.height || 240);
+            if (canvas.width !== Math.round(w * dpr) || canvas.height !== Math.round(h * dpr)) {
+                canvas.width = Math.round(w * dpr);
+                canvas.height = Math.round(h * dpr);
+            }
+            ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+            ctx.clearRect(0, 0, w, h);
+
+            const isDark = typeof document !== 'undefined' && document.documentElement && document.documentElement.classList.contains('dark');
+            const accent = isDark ? '#6366F1' : '#3525CD';
+            const fillCol = isDark ? 'rgba(99, 102, 241, 0.16)' : 'rgba(79, 70, 229, 0.12)';
+            const fillFront = isDark ? 'rgba(99, 102, 241, 0.24)' : 'rgba(79, 70, 229, 0.20)';
+            const guideCol = '#10B981';
+            const textCol = isDark ? '#F1F5F9' : '#0B1C30';
+
+            const drawSeg = (a, b, dashed, color, width) => {
+                const pa = project(a, w, h);
+                const pb = project(b, w, h);
+                ctx.save();
+                ctx.beginPath();
+                if (dashed) ctx.setLineDash([4, 4]);
+                ctx.moveTo(pa[0], pa[1]);
+                ctx.lineTo(pb[0], pb[1]);
+                ctx.strokeStyle = color || accent;
+                ctx.lineWidth = width || 1.8;
+                if (dashed) ctx.globalAlpha = 0.48;
+                ctx.stroke();
+                ctx.restore();
+            };
+
+            const drawFace = (pts, col) => {
+                ctx.save();
+                ctx.beginPath();
+                pts.forEach((pt, idx) => {
+                    const pr = project(pt, w, h);
+                    if (idx === 0) ctx.moveTo(pr[0], pr[1]);
+                    else ctx.lineTo(pr[0], pr[1]);
+                });
+                ctx.closePath();
+                ctx.fillStyle = col || fillCol;
+                ctx.fill();
+                ctx.restore();
+            };
+
+            if (shapeKey === 'cube' || shapeKey === 'cuboid') {
+                const sx = shapeKey === 'cuboid' ? 1.0 : 0.78;
+                const sy = shapeKey === 'cuboid' ? 0.68 : 0.78;
+                const sz = shapeKey === 'cuboid' ? 0.56 : 0.78;
+                const verts = [
+                    [-sx, -sy, -sz], [sx, -sy, -sz], [sx, sy, -sz], [-sx, sy, -sz],
+                    [-sx, -sy, sz], [sx, -sy, sz], [sx, sy, sz], [-sx, sy, sz]
+                ].map(rotatePoint);
+                const faces = [
+                    [0, 1, 2, 3], [4, 5, 6, 7], [0, 1, 5, 4],
+                    [2, 3, 7, 6], [1, 2, 6, 5], [0, 3, 7, 4]
+                ];
+                faces.sort((f1, f2) => {
+                    const z1 = f1.reduce((s, i) => s + verts[i][2], 0) / 4;
+                    const z2 = f2.reduce((s, i) => s + verts[i][2], 0) / 4;
+                    return z1 - z2;
+                });
+                faces.forEach((f, idx) => drawFace(f.map(i => verts[i]), idx >= 3 ? fillFront : fillCol));
+                const edges = [[0,1],[1,2],[2,3],[3,0],[4,5],[5,6],[6,7],[7,4],[0,4],[1,5],[2,6],[3,7]];
+                edges.forEach(([i, j]) => {
+                    const avgZ = (verts[i][2] + verts[j][2]) / 2;
+                    drawSeg(verts[i], verts[j], avgZ < -0.15, accent, avgZ < -0.15 ? 1.3 : 2);
+                });
+                const pA = project([(verts[4][0] + verts[5][0]) / 2, (verts[4][1] + verts[5][1]) / 2, (verts[4][2] + verts[5][2]) / 2], w, h);
+                drawLabel(`a = ${formatVal(vals.a) || 'a'}`, pA[0], pA[1] + 14, textCol);
+                if (shapeKey === 'cuboid') {
+                    const pB = project([(verts[5][0] + verts[1][0]) / 2, (verts[5][1] + verts[1][1]) / 2, (verts[5][2] + verts[1][2]) / 2], w, h);
+                    drawLabel(`b = ${formatVal(vals.b) || 'b'}`, pB[0] + 16, pB[1], textCol);
+                    const pC = project([(verts[5][0] + verts[6][0]) / 2, (verts[5][1] + verts[6][1]) / 2, (verts[5][2] + verts[6][2]) / 2], w, h);
+                    drawLabel(`c = ${formatVal(vals.c) || 'c'}`, pC[0] + 16, pC[1], guideCol);
+                }
+            } else if (shapeKey === 'pyramid') {
+                const s = 0.82;
+                const verts = [[-s, -0.65, -s], [s, -0.65, -s], [s, -0.65, s], [-s, -0.65, s], [0, 0.85, 0]].map(rotatePoint);
+                const center = rotatePoint([0, -0.65, 0]);
+                const faces = [[0,1,2,3], [0,1,4], [1,2,4], [2,3,4], [3,0,4]];
+                faces.sort((f1, f2) => (f1.reduce((s0, i) => s0 + verts[i][2], 0) / f1.length) - (f2.reduce((s0, i) => s0 + verts[i][2], 0) / f2.length));
+                faces.forEach((f, idx) => drawFace(f.map(i => verts[i]), idx >= 2 ? fillFront : fillCol));
+                [[0,1],[1,2],[2,3],[3,0],[0,4],[1,4],[2,4],[3,4]].forEach(([i, j]) => {
+                    const avgZ = (verts[i][2] + verts[j][2]) / 2;
+                    drawSeg(verts[i], verts[j], avgZ < -0.1, accent, 1.9);
+                });
+                drawSeg(verts[4], center, true, guideCol, 2);
+                const pH = project([(verts[4][0] + center[0]) / 2, (verts[4][1] + center[1]) / 2, (verts[4][2] + center[2]) / 2], w, h);
+                drawLabel(`h = ${formatVal(vals.h) || 'h'}`, pH[0] + 18, pH[1], guideCol);
+                const pA = project([(verts[2][0] + verts[3][0]) / 2, (verts[2][1] + verts[3][1]) / 2, (verts[2][2] + verts[3][2]) / 2], w, h);
+                drawLabel(`a = ${formatVal(vals.a) || 'a'}`, pA[0], pA[1] + 14, textCol);
+            } else if (shapeKey === 'cylinder' || shapeKey === 'cone' || shapeKey === 'frustum') {
+                const segs = 24;
+                const rTop = shapeKey === 'cone' ? 0 : (shapeKey === 'frustum' ? 0.45 : 0.72);
+                const rBot = shapeKey === 'frustum' ? 0.82 : 0.72;
+                const yTop = 0.75, yBot = -0.75;
+                const botPts = [], topPts = [];
+                for (let i = 0; i < segs; i++) {
+                    const ang = (2 * Math.PI * i) / segs;
+                    botPts.push(rotatePoint([rBot * Math.cos(ang), yBot, rBot * Math.sin(ang)]));
+                    topPts.push(rotatePoint([rTop * Math.cos(ang), yTop, rTop * Math.sin(ang)]));
+                }
+                const apex = rotatePoint([0, yTop, 0]);
+                const botCenter = rotatePoint([0, yBot, 0]);
+                for (let i = 0; i < segs; i++) {
+                    const next = (i + 1) % segs;
+                    const face = shapeKey === 'cone' ? [botPts[i], botPts[next], apex] : [botPts[i], botPts[next], topPts[next], topPts[i]];
+                    const avgZ = face.reduce((s0, p) => s0 + p[2], 0) / face.length;
+                    if (avgZ > -0.2) drawFace(face, fillCol);
+                }
+                for (let i = 0; i < segs; i++) {
+                    const next = (i + 1) % segs;
+                    const bz = (botPts[i][2] + botPts[next][2]) / 2;
+                    drawSeg(botPts[i], botPts[next], bz < 0, accent, bz < 0 ? 1.3 : 2);
+                    if (shapeKey !== 'cone') {
+                        const tz = (topPts[i][2] + topPts[next][2]) / 2;
+                        drawSeg(topPts[i], topPts[next], tz < 0, accent, tz < 0 ? 1.3 : 2);
+                    }
+                }
+                // Silhouette edges
+                let minI = 0, maxI = 0;
+                for (let i = 1; i < segs; i++) {
+                    if (botPts[i][0] < botPts[minI][0]) minI = i;
+                    if (botPts[i][0] > botPts[maxI][0]) maxI = i;
+                }
+                drawSeg(botPts[minI], shapeKey === 'cone' ? apex : topPts[minI], false, accent, 2);
+                drawSeg(botPts[maxI], shapeKey === 'cone' ? apex : topPts[maxI], false, accent, 2);
+                // Height & Radius guides
+                drawSeg(apex, botCenter, true, guideCol, 2);
+                drawSeg(botCenter, botPts[0], false, guideCol, 2);
+                const pH = project([(apex[0] + botCenter[0]) / 2, (apex[1] + botCenter[1]) / 2, (apex[2] + botCenter[2]) / 2], w, h);
+                drawLabel(`h = ${formatVal(vals.h) || 'h'}`, pH[0] + 18, pH[1], guideCol);
+                const pR = project([(botCenter[0] + botPts[0][0]) / 2, (botCenter[1] + botPts[0][1]) / 2, (botCenter[2] + botPts[0][2]) / 2], w, h);
+                drawLabel(`${shapeKey === 'frustum' ? 'R' : 'r'} = ${formatVal(shapeKey === 'frustum' ? vals.R : vals.r) || (shapeKey === 'frustum' ? 'R' : 'r')}`, pR[0], pR[1] + 13, textCol);
+                if (shapeKey === 'frustum') {
+                    drawSeg(apex, topPts[0], false, guideCol, 1.8);
+                    const prTop = project([(apex[0] + topPts[0][0]) / 2, (apex[1] + topPts[0][1]) / 2, (apex[2] + topPts[0][2]) / 2], w, h);
+                    drawLabel(`r = ${formatVal(vals.r) || 'r'}`, prTop[0], prTop[1] - 12, textCol);
+                }
+            } else if (shapeKey === 'sphere') {
+                const c = project([0, 0, 0], w, h);
+                const radiusPx = Math.min(w, h) * 0.36;
+                ctx.save();
+                const grad = ctx.createRadialGradient(c[0] - radiusPx * 0.3, c[1] - radiusPx * 0.3, radiusPx * 0.1, c[0], c[1], radiusPx);
+                grad.addColorStop(0, isDark ? 'rgba(129, 140, 248, 0.35)' : 'rgba(99, 102, 241, 0.28)');
+                grad.addColorStop(1, isDark ? 'rgba(49, 46, 129, 0.18)' : 'rgba(79, 70, 229, 0.08)');
+                ctx.beginPath();
+                ctx.arc(c[0], c[1], radiusPx, 0, Math.PI * 2);
+                ctx.fillStyle = grad;
+                ctx.fill();
+                ctx.strokeStyle = accent;
+                ctx.lineWidth = 2.2;
+                ctx.stroke();
+                ctx.restore();
+                const segs = 32;
+                const R = 0.85;
+                for (let ring = 0; ring < 2; ring++) {
+                    const pts = [];
+                    for (let i = 0; i < segs; i++) {
+                        const a = (2 * Math.PI * i) / segs;
+                        const raw = ring === 0 ? [R * Math.cos(a), 0, R * Math.sin(a)] : [0, R * Math.cos(a), R * Math.sin(a)];
+                        pts.push(rotatePoint(raw));
+                    }
+                    for (let i = 0; i < segs; i++) {
+                        const next = (i + 1) % segs;
+                        const avgZ = (pts[i][2] + pts[next][2]) / 2;
+                        drawSeg(pts[i], pts[next], avgZ < 0, accent, 1.4);
+                    }
+                }
+                const radEnd = rotatePoint([R, 0, 0]);
+                drawSeg([0, 0, 0], radEnd, false, guideCol, 2.2);
+                const pRad = project([radEnd[0] * 0.55, radEnd[1] * 0.55, radEnd[2] * 0.55], w, h);
+                drawLabel(`r = ${formatVal(vals.r) || 'r'}`, pRad[0], pRad[1] - 12, guideCol);
+            }
+        }
+
+        const onDown = (e) => {
+            dragging = true;
+            lastX = e.clientX;
+            lastY = e.clientY;
+            if (typeof canvas.setPointerCapture === 'function' && e.pointerId !== undefined) {
+                try { canvas.setPointerCapture(e.pointerId); } catch (err) {}
+            }
+        };
+        const onMove = (e) => {
+            if (!dragging) return;
+            const dx = e.clientX - lastX;
+            const dy = e.clientY - lastY;
+            lastX = e.clientX;
+            lastY = e.clientY;
+            rotY += dx * 0.012;
+            rotX = Math.max(-1.35, Math.min(1.35, rotX + dy * 0.012));
+            render();
+        };
+        const onUp = () => { dragging = false; };
+
+        canvas.addEventListener('pointerdown', onDown);
+        canvas.addEventListener('pointermove', onMove);
+        canvas.addEventListener('pointerup', onUp);
+        canvas.addEventListener('pointercancel', onUp);
+        render();
+        return { redraw: render };
+    }
+
     return {
         renderGeometry,
+        mountInteractive3D,
         renderStatistics,
         renderComplexArgand,
         renderInequalityGraph,

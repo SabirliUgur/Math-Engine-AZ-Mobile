@@ -1,10 +1,10 @@
 /* ============================================================
-   ELMI KALKULYATOR — APP.JS (Mobile v1.9.3 — Capacitor Android Edition)
+   ELMI KALKULYATOR — APP.JS (Mobile v1.9.4 — Capacitor Android Edition)
    Bütün riyazi hesablamalar lokal olaraq MathCore mühərriki ilə icra olunur.
    Heç bir eval() və ya new Function() istifadə olunmur.
    ============================================================ */
 
-const APP_MOBILE_VERSION = '1.9.3';
+const APP_MOBILE_VERSION = '1.9.4';
 const GITHUB_RELEASES_API = 'https://api.github.com/repos/SabirliUgur/Math-Engine-AZ-Mobile/releases/latest';
 const GITHUB_RELEASES_LIST_API = 'https://api.github.com/repos/SabirliUgur/Math-Engine-AZ-Mobile/releases?per_page=30';
 const GITHUB_API_HEADERS = {
@@ -1215,6 +1215,10 @@ function updateGeometryDiagram() {
     }
 
     geoContainer.innerHTML = VisualCharts.renderGeometry(currentShape, currentMode, vals, lang, currentGeoViewMode);
+    const canvas3d = geoContainer.querySelector('.geo-3d-canvas');
+    if (canvas3d && typeof VisualCharts.mountInteractive3D === 'function') {
+        VisualCharts.mountInteractive3D(canvas3d, currentShape, vals);
+    }
     geoContainer.querySelectorAll('[data-geo-view]').forEach(btn => {
         btn.addEventListener('click', () => {
             const nextView = btn.dataset.geoView === '2d' ? '2d' : '3d';
@@ -2059,7 +2063,7 @@ window.checkAndroidReleaseUpdate = async function() {
             const allNotFound = statuses.length > 0 && statuses.every(s => s === 404);
             if (allNotFound) {
                 statusEl.classList.add('is-success');
-                statusEl.textContent = tr('updateNoRelease', ui('u180', 'No GitHub .apk releases published yet — running Mobile v1.9.3', 'Hələ GitHub .apk buraxılışı dərc olunmayıb — Mobile v1.9.3 aktivdir.', (typeof lang !== 'undefined' ? lang : undefined)));
+                statusEl.textContent = tr('updateNoRelease', ui('u180', 'No GitHub .apk releases published yet — running Mobile v1.9.4', 'Hələ GitHub .apk buraxılışı dərc olunmayıb — Mobile v1.9.4 aktivdir.', (typeof lang !== 'undefined' ? lang : undefined)));
                 return;
             }
             statusEl.classList.add('is-error');
@@ -2110,7 +2114,7 @@ window.checkAndroidReleaseUpdate = async function() {
             }
         } else {
             statusEl.classList.add('is-success');
-            statusEl.textContent = tr('updateLatest', ui('u184', 'You are using the latest version (Mobile v1.9.3).', 'Ən son versiyadan istifadə edirsiniz (Mobile v1.9.3).', (typeof lang !== 'undefined' ? lang : undefined)));
+            statusEl.textContent = tr('updateLatest', ui('u184', 'You are using the latest version (Mobile v1.9.4).', 'Ən son versiyadan istifadə edirsiniz (Mobile v1.9.4).', (typeof lang !== 'undefined' ? lang : undefined)));
         }
     } catch (err) {
         statusEl.classList.add('is-error');
@@ -4387,6 +4391,9 @@ function initGeometry() {
 }
 
 function onShapeSelect(preserveResults = false) {
+    if (!preserveResults) {
+        currentGeoViewMode = '3d';
+    }
     const val = document.getElementById('shapeSelect').value;
     const modeDiv = document.getElementById('shapeInputMode');
     const inputsDiv = document.getElementById('shapeInputs');

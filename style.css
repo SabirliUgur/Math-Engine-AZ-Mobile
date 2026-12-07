@@ -6289,3 +6289,99 @@ html.dark[data-amoled="true"] .settings-card-group,
 html.dark[data-amoled="true"] .lang-radio-card {
     background-color: #0A0F1A !important;
 }
+
+
+/* ============================================================
+   v1.9.4: OVERFLOW FIXES, FRAMELESS CALCULATOR, 3D CANVAS & DRAWER FOOTER
+   ============================================================ */
+
+/* 1. Frameless Calculator Screen (no outer card border/box) */
+#sec-calculator > .workspace-card {
+    background: transparent !important;
+    border: none !important;
+    box-shadow: none !important;
+    padding: 0 !important;
+    border-radius: 0 !important;
+}
+
+/* 2. Drawer Footer Pinned Settings */
+.sidebar-footer-settings {
+    padding: 8px 16px calc(12px + env(safe-area-inset-bottom, 0px));
+    flex-shrink: 0;
+}
+
+.sidebar-footer-settings .sidebar-nav-divider {
+    margin: 0 0 8px 0;
+}
+
+/* 3. 9-Language Overflow & Wrapping Fixes in Settings */
+.theme-radio-grid .seg-btn {
+    font-size: clamp(11px, 3vw, 13px);
+    padding: 10px 4px;
+    overflow-wrap: break-word;
+    word-break: break-word;
+    text-align: center;
+    line-height: 1.2;
+}
+
+.settings-row-info {
+    flex: 1 1 auto;
+    min-width: 0;
+    padding-right: 12px;
+    overflow-wrap: break-word;
+}
+
+.settings-row-stackable {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 10px;
+}
+
+.settings-row-stackable .settings-row-info {
+    padding-right: 0;
+    width: 100%;
+}
+
+.settings-row-stackable .settings-pill-group {
+    align-self: flex-start;
+    max-width: 100%;
+    flex-wrap: wrap;
+}
+
+.settings-row-stackable .settings-action-value {
+    align-self: flex-start;
+    padding-left: 32px;
+}
+
+/* 4. Interactive 3D Geometry Canvas */
+.geo-3d-wrap {
+    position: relative;
+    width: 100%;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+}
+
+.geo-3d-canvas {
+    width: 100%;
+    max-width: 380px;
+    height: 240px;
+    display: block;
+    touch-action: none;
+    cursor: grab;
+    user-select: none;
+    -webkit-user-select: none;
+}
+
+.geo-3d-canvas:active {
+    cursor: grabbing;
+}
+
+.geo-3d-hint {
+    margin-top: 4px;
+    font-size: 11px;
+    font-weight: 500;
+    color: var(--text-sec);
+    text-align: center;
+    opacity: 0.85;
+}
