@@ -639,13 +639,26 @@ button, input, select, textarea {
     width: calc(100% - 280px);
 }
 
-/* Workspace Top Bar (Mobile Trigger) */
+/* Workspace Top Bar (Mobile Trigger & Units Pill) */
 .workspace-top-bar {
-    display: none;
+    display: flex;
     align-items: center;
-    justify-content: space-between;
-    margin-bottom: 0;
-    gap: 0.75rem;
+    justify-content: flex-start;
+    margin-bottom: 0.75rem;
+    padding-top: calc(env(safe-area-inset-top, 0px) + 8px);
+    gap: 12px;
+}
+
+body.is-subpage .workspace-top-bar,
+.main-workspace.is-subpage .workspace-top-bar,
+.main-workspace:has(.tab-section.active:not(#sec-calculator)) .workspace-top-bar {
+    display: none;
+}
+
+body.is-subpage #calcConverterToggleBtn,
+.main-workspace.is-subpage #calcConverterToggleBtn,
+.main-workspace:has(.tab-section.active:not(#sec-calculator)) #calcConverterToggleBtn {
+    display: none;
 }
 
 .mobile-top-brand {
@@ -773,8 +786,9 @@ button, input, select, textarea {
     display: inline-flex;
     align-items: center;
     gap: 8px;
+    height: 44px;
     min-height: 44px;
-    min-width: 44px;
+    min-width: max-content;
     padding: 0.35rem 0.9rem;
     border-radius: 9999px;
     background: var(--bg-display);
@@ -782,6 +796,8 @@ button, input, select, textarea {
     color: var(--text-sec);
     font-size: 0.84rem;
     font-weight: 600;
+    white-space: nowrap;
+    flex-shrink: 0;
     cursor: pointer;
     touch-action: manipulation;
     transition: all 0.15s ease;
@@ -2112,7 +2128,7 @@ body.dark-theme .guide-followup-chip {
 }
 
 @keyframes pageSectionEnter {
-    from { opacity: 0; transform: translateY(10px); }
+    from { opacity: 0; transform: translateY(8px); }
     to { opacity: 1; transform: translateY(0); }
 }
 
@@ -2466,30 +2482,25 @@ body.dark-theme .geo-sym-btn:active {
     .main-workspace {
         margin-left: 0;
         width: 100%;
-        padding: calc(0.35rem + env(safe-area-inset-top, 0px)) calc(1rem + env(safe-area-inset-right, 0px)) calc(1.25rem + env(safe-area-inset-bottom, 0px)) calc(1rem + env(safe-area-inset-left, 0px));
+        padding: 0.25rem calc(1rem + env(safe-area-inset-right, 0px)) calc(1.25rem + env(safe-area-inset-bottom, 0px)) calc(1rem + env(safe-area-inset-left, 0px));
     }
 
     .workspace-top-bar {
-        display: block;
-        position: absolute;
-        top: 0;
-        left: 0;
-        width: 0;
-        height: 0;
-        margin: 0;
-        padding: 0;
-        border: none;
-        pointer-events: none;
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        padding-top: calc(env(safe-area-inset-top, 0px) + 8px);
+        padding-bottom: 8px;
+        margin-bottom: 4px;
     }
 
     .mobile-sidebar-toggle {
         display: inline-flex;
-        position: fixed;
-        top: calc(20px + env(safe-area-inset-top, 0px));
-        left: calc(23px + env(safe-area-inset-left, 0px));
+        position: relative;
+        flex-shrink: 0;
         z-index: 40;
         pointer-events: auto;
-        box-shadow: 0 4px 14px rgba(0, 0, 0, 0.12);
+        box-shadow: var(--shadow-sm);
     }
 
     .mobile-subpage-title {
@@ -2590,7 +2601,7 @@ body.dark-theme .geo-sym-btn:active {
     }
 
     .main-workspace {
-        padding: calc(0.35rem + env(safe-area-inset-top, 0px)) calc(0.75rem + env(safe-area-inset-right, 0px)) calc(1rem + env(safe-area-inset-bottom, 0px)) calc(0.75rem + env(safe-area-inset-left, 0px));
+        padding: 0.25rem calc(0.75rem + env(safe-area-inset-right, 0px)) calc(1rem + env(safe-area-inset-bottom, 0px)) calc(0.75rem + env(safe-area-inset-left, 0px));
     }
 
     body.is-subpage .main-workspace,
@@ -3613,41 +3624,55 @@ body.dark-theme .step-deck-nav-btn:active:not(:disabled) {
     border-radius: 0.75rem;
     padding: 0.85rem 1rem;
     display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 1rem;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 12px;
 }
 
 .reset-info {
     display: flex;
     flex-direction: column;
     gap: 2px;
+    min-width: 0;
 }
 
 .reset-title {
     font-size: 0.82rem;
     font-weight: 700;
     color: var(--text);
+    overflow-wrap: break-word;
+    word-break: break-word;
 }
 
 .reset-desc {
     font-size: 0.72rem;
     color: var(--text-muted);
+    overflow-wrap: break-word;
+    word-break: break-word;
 }
 
 .reset-defaults-btn {
     display: inline-flex;
     align-items: center;
+    justify-content: center;
     gap: 8px;
+    width: 100%;
+    max-width: 100%;
+    min-height: 44px;
     background: var(--danger-bg);
     color: var(--danger);
     border: 1px solid var(--danger-border);
-    border-radius: 6px;
-    padding: 0.45rem 0.85rem;
-    font-size: 0.78rem;
+    border-radius: 8px;
+    padding: 0.55rem 0.9rem;
+    font-size: 0.82rem;
     font-weight: 600;
+    text-align: center;
     cursor: pointer;
-    white-space: nowrap;
+    white-space: normal;
+    word-break: break-word;
+    overflow-wrap: break-word;
+    box-sizing: border-box;
+    touch-action: manipulation;
     transition: all 0.15s ease;
 }
 
@@ -4092,10 +4117,9 @@ body.dark-theme .step-deck-nav-btn:active:not(:disabled) {
     border-radius: 0.75rem;
     padding: 0.85rem 1rem;
     display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 0.85rem;
-    flex-wrap: wrap;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 12px;
 }
 
 .update-checker-info {
@@ -4103,33 +4127,46 @@ body.dark-theme .step-deck-nav-btn:active:not(:disabled) {
     flex-direction: column;
     gap: 2px;
     flex: 1;
-    min-width: 180px;
+    min-width: 0;
 }
 
 .update-checker-title {
     font-size: 0.82rem;
     font-weight: 700;
     color: var(--text);
+    overflow-wrap: break-word;
+    word-break: break-word;
 }
 
 .update-checker-desc {
     font-size: 0.72rem;
     color: var(--text-muted);
+    overflow-wrap: break-word;
+    word-break: break-word;
 }
 
 .update-check-btn {
     display: inline-flex;
     align-items: center;
+    justify-content: center;
     gap: 8px;
+    width: 100%;
+    max-width: 100%;
+    min-height: 44px;
     background: var(--accent);
     color: #ffffff;
     border: none;
-    border-radius: 6px;
-    padding: 0.48rem 0.9rem;
-    font-size: 0.78rem;
+    border-radius: 8px;
+    padding: 0.55rem 0.9rem;
+    font-size: 0.82rem;
     font-weight: 600;
+    text-align: center;
     cursor: pointer;
-    white-space: nowrap;
+    white-space: normal;
+    word-break: break-word;
+    overflow-wrap: break-word;
+    box-sizing: border-box;
+    touch-action: manipulation;
     transition: background 0.15s ease;
 }
 
@@ -4349,11 +4386,16 @@ body.dark-theme .step-deck-nav-btn:active:not(:disabled) {
 .formula-category-chips {
     display: flex;
     flex-wrap: wrap;
-    gap: 0.45rem;
+    gap: 8px 10px;
+    margin-bottom: 12px;
 }
 
 .formula-cat-chip {
-    padding: 0.36rem 0.82rem;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 36px;
+    padding: 0.4rem 0.9rem;
     border-radius: 9999px;
     border: 1px solid var(--border);
     background: var(--bg-display);
@@ -5371,7 +5413,6 @@ body.dark-theme .unit-swap-btn:active {
 .lang-pill-btn,
 .lang-pill-code,
 .lang-pill-name,
-.calc-converter-pill,
 .workspace-card h2,
 .workspace-card h3,
 .workspace-card .card-header-flex > span {
@@ -5379,6 +5420,13 @@ body.dark-theme .unit-swap-btn:active {
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
+}
+
+.calc-converter-pill {
+    min-width: max-content;
+    white-space: nowrap;
+    flex-shrink: 0;
+    overflow: visible;
 }
 
 /* ==========================================================
@@ -5423,7 +5471,8 @@ body.dark-theme .unit-swap-btn:active {
 @media (max-width: 360px) {
     .formula-category-chips {
         flex-wrap: wrap;
-        gap: 0.35rem;
+        gap: 8px 10px;
+        margin-bottom: 12px;
     }
 
     .formula-cat-chip {
@@ -5777,11 +5826,11 @@ html.dark .calc-layer-btn.active {
 }
 
 .settings-section-label {
-    font-family: var(--font-mono);
-    font-size: 11px;
+    font-family: 'Inter', 'Plus Jakarta Sans', 'Noto Sans', system-ui, -apple-system, 'Roboto', sans-serif;
+    font-size: 12px;
     font-weight: 600;
-    text-transform: uppercase;
-    letter-spacing: 0.06em;
+    text-transform: none;
+    letter-spacing: 0.01em;
     color: var(--text-sec);
     padding: 0 4px;
 }
@@ -5830,12 +5879,16 @@ html.dark .calc-layer-btn.active {
     font-weight: 600;
     color: var(--text);
     line-height: 1.3;
+    overflow-wrap: break-word;
+    word-break: break-word;
 }
 
 .settings-row-desc {
     font-size: 12px;
     color: var(--text-sec);
     line-height: 1.35;
+    overflow-wrap: break-word;
+    word-break: break-word;
 }
 
 .settings-row-leading {
@@ -6016,6 +6069,7 @@ html.dark .settings-row-icon {
 /* System & Info Action Rows */
 .settings-action-row {
     width: 100%;
+    max-width: 100%;
     display: flex;
     align-items: center;
     justify-content: space-between;
@@ -6027,6 +6081,8 @@ html.dark .settings-row-icon {
     color: var(--text);
     cursor: pointer;
     text-align: left;
+    overflow-wrap: break-word;
+    word-break: break-word;
     touch-action: manipulation;
     transition: opacity 120ms ease;
 }
@@ -6042,6 +6098,9 @@ html.dark .settings-row-icon {
     font-size: 13px;
     font-weight: 500;
     color: var(--text-sec);
+    max-width: 100%;
+    overflow-wrap: break-word;
+    word-break: break-word;
 }
 
 .settings-action-row.is-danger .settings-row-title,
@@ -6083,9 +6142,10 @@ html.dark .settings-row-icon {
 }
 
 .lang-subview-title {
-    font-family: var(--font-display);
+    font-family: 'Inter', 'Plus Jakarta Sans', 'Noto Sans', system-ui, -apple-system, 'Roboto', sans-serif;
     font-size: 20px;
     font-weight: 600;
+    text-transform: none;
     color: var(--text);
 }
 
@@ -6384,4 +6444,138 @@ html.dark[data-amoled="true"] .lang-radio-card {
     color: var(--text-sec);
     text-align: center;
     opacity: 0.85;
+}
+
+/* ============================================================
+   v1.9.5: THOUSANDS SEPARATOR & SMOOTH NATIVE-FEEL MOTION
+   ============================================================ */
+
+.thousand-sep {
+    display: inline;
+    user-select: none;
+    pointer-events: none;
+}
+
+/* 1. View & Sub-view Cross-Fade + Vertical Glide (180ms) */
+.tab-section {
+    animation: pageSectionEnter 180ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+#sec-calculator.tab-section.active.is-tab-entering {
+    animation: pageSectionEnter 180ms cubic-bezier(0.22, 1, 0.36, 1);
+    will-change: opacity, transform;
+}
+
+#settingsLangView:not(.hidden),
+#settingsMainView:not(.hidden) {
+    animation: pageSectionEnter 180ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* 2. Slide-Out Navigation Drawer & Progressive Backdrop Blur (240ms) */
+.app-sidebar {
+    transition: transform 240ms cubic-bezier(0.22, 1, 0.36, 1), background-color 0.2s ease, border-color 0.2s ease;
+}
+
+@media (max-width: 1023px) {
+    .sidebar-backdrop {
+        display: block;
+        opacity: 0;
+        pointer-events: none;
+        backdrop-filter: blur(0px);
+        -webkit-backdrop-filter: blur(0px);
+        transition: opacity 240ms cubic-bezier(0.22, 1, 0.36, 1), backdrop-filter 240ms cubic-bezier(0.22, 1, 0.36, 1), -webkit-backdrop-filter 240ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .sidebar-backdrop.open {
+        display: block;
+        opacity: 1;
+        pointer-events: auto;
+        backdrop-filter: blur(4px);
+        -webkit-backdrop-filter: blur(4px);
+    }
+}
+
+/* 3. Keypad Mode Switcher (140ms) & Tactile Key Press (80ms) */
+@keyframes keypadLayerSwap {
+    from { opacity: 0; transform: translateY(5px); }
+    to { opacity: 1; transform: translateY(0); }
+}
+
+.calc-keypad-grid:not(.hidden) {
+    animation: keypadLayerSwap 140ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.calc-key {
+    transition: transform 80ms ease-out, filter 100ms ease, background-color 120ms ease, box-shadow 100ms ease;
+}
+
+.calc-key:active,
+body.dark-theme .calc-key:active {
+    transform: scale(0.95) !important;
+}
+
+/* 4. Step Solver Slide-Up, Substeps Accordion & Scale-Fade Modals/Popovers */
+@keyframes solverSlideUp {
+    from { opacity: 0; transform: translateY(10px); }
+    to { opacity: 1; transform: translateY(0); }
+}
+
+#solver-content:not(.hidden) .step-card,
+#solver-content:not(.hidden) .alt-forms-card {
+    animation: solverSlideUp 200ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
+}
+
+@keyframes substepsExpand {
+    from { opacity: 0; transform: translateY(-4px); }
+    to { opacity: 1; transform: translateY(0); }
+}
+
+.substeps-body:not(.hidden) {
+    animation: substepsExpand 180ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@keyframes scaleFadeEnter {
+    from { opacity: 0; transform: scale(0.96); }
+    to { opacity: 1; transform: scale(1); }
+}
+
+#sec-converter:not(.hidden),
+.ota-update-modal:not(.hidden) .ota-update-card {
+    animation: scaleFadeEnter 160ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.calc-key-popover:not(.hidden) {
+    animation: popoverScaleFade 160ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@keyframes popoverScaleFade {
+    from { opacity: 0; transform: translate(-50%, calc(-100% - 4px)) scale(0.96); }
+    to { opacity: 1; transform: translate(-50%, calc(-100% - 8px)) scale(1); }
+}
+
+/* 5. Reduced Motion Accessibility */
+@media (prefers-reduced-motion: reduce) {
+    .tab-section,
+    #sec-calculator.tab-section.active.is-tab-entering,
+    .sub-content,
+    .app-sidebar,
+    .sidebar-backdrop,
+    .calc-keypad-grid,
+    .calc-keypad-grid:not(.hidden),
+    .calc-key,
+    .step-card,
+    .alt-forms-card,
+    .substeps-body,
+    .substeps-body:not(.hidden),
+    .calc-converter-panel,
+    #sec-converter:not(.hidden),
+    .ota-update-card,
+    .calc-key-popover,
+    .calc-key-popover:not(.hidden),
+    .lang-subview,
+    #settingsLangView:not(.hidden),
+    #settingsMainView:not(.hidden) {
+        animation: none !important;
+        transition: none !important;
+    }
 }

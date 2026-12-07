@@ -410,8 +410,11 @@
             }
 
             case 'cone': {
+                const rNum = Number(vals.r);
+                const hNum = Number(vals.h);
                 const rVal = formatVal(vals.r) || 'r';
                 const hVal = formatVal(vals.h) || 'h';
+                const lVal = (rNum > 0 && hNum > 0) ? formatVal(Math.hypot(rNum, hNum)) : 'l';
                 content = `
                     <!-- Cone body -->
                     <polygon points="200,60 135,190 265,190" fill="${accentFill}" stroke="${accent}" stroke-width="2" stroke-linejoin="round" />
@@ -420,7 +423,9 @@
                     <path d="M 135 190 A 65 18 0 0 0 265 190" fill="rgba(79, 70, 229, 0.15)" stroke="${accent}" stroke-width="2" />
                     <!-- Height line -->
                     <line x1="200" y1="60" x2="200" y2="190" stroke="${guideCol}" stroke-width="2" stroke-dasharray="4 3" />
-                    <text x="208" y="130" fill="${guideCol}" font-family="${fontMono}" font-size="12" font-weight="600">h = ${hVal}</text>
+                    <text x="206" y="130" fill="${guideCol}" font-family="${fontMono}" font-size="12" font-weight="600">h = ${hVal}</text>
+                    <!-- Slant height l -->
+                    <text x="248" y="122" fill="${textCol}" font-family="${fontMono}" font-size="12" font-weight="600">l = ${lVal}</text>
                     <!-- Radius -->
                     <line x1="200" y1="190" x2="265" y2="190" stroke="${guideCol}" stroke-width="2" />
                     <text x="235" y="206" fill="${guideCol}" font-family="${fontMono}" font-size="12" font-weight="600">r = ${rVal}</text>
@@ -430,8 +435,11 @@
             }
 
             case 'pyramid': {
+                const aNum = Number(vals.a);
+                const hNum = Number(vals.h);
                 const aVal = formatVal(vals.a) || 'a';
                 const hVal = formatVal(vals.h) || 'h';
+                const lVal = (aNum > 0 && hNum > 0) ? formatVal(Math.hypot(aNum / 2, hNum)) : 'l';
                 content = `
                     <!-- Hidden back edges of square base & apex -->
                     <polygon points="105,205 160,165 295,165 240,205" fill="${accentFill}" stroke="none" />
@@ -443,10 +451,12 @@
                     <line x1="200" y1="55" x2="105" y2="205" stroke="${accent}" stroke-width="2" />
                     <line x1="200" y1="55" x2="240" y2="205" stroke="${accent}" stroke-width="2" />
                     <line x1="200" y1="55" x2="295" y2="165" stroke="${accent}" stroke-width="2" />
-                    <!-- Height h -->
+                    <!-- Height h & Apothem/Slant height l -->
                     <line x1="200" y1="55" x2="200" y2="185" stroke="${guideCol}" stroke-width="2" stroke-dasharray="4 3" />
+                    <line x1="200" y1="55" x2="268" y2="185" stroke="${guideCol}" stroke-width="1.4" stroke-dasharray="3 3" opacity="0.85" />
                     <circle cx="200" cy="185" r="3" fill="${guideCol}" />
-                    <text x="208" y="132" fill="${guideCol}" font-family="${fontMono}" font-size="12" font-weight="600">h = ${hVal}</text>
+                    <text x="192" y="132" fill="${guideCol}" font-family="${fontMono}" font-size="12" font-weight="600" text-anchor="end">h = ${hVal}</text>
+                    <text x="255" y="124" fill="${textCol}" font-family="${fontMono}" font-size="12" font-weight="600">l = ${lVal}</text>
                     <text x="172" y="224" fill="${textCol}" font-family="${fontMono}" font-size="12" font-weight="600" text-anchor="middle">a = ${aVal}</text>
                     <text x="200" y="255" fill="${textSec}" font-family="${fontMono}" font-size="12" text-anchor="middle">${ui('u19', 'Square Pyramid', 'Düzgün Dördbucaqlı Piramida', (typeof lang !== 'undefined' ? lang : undefined))}: V = (1/3)a²h</text>
                 `;
@@ -454,9 +464,13 @@
             }
 
             case 'frustum': {
+                const RNum = Number(vals.R);
+                const rNum = Number(vals.r);
+                const hNum = Number(vals.h);
                 const RVal = formatVal(vals.R) || 'R';
                 const rVal = formatVal(vals.r) || 'r';
                 const hVal = formatVal(vals.h) || 'h';
+                const lVal = (RNum > 0 && rNum >= 0 && hNum > 0) ? formatVal(Math.hypot(RNum - rNum, hNum)) : 'l';
                 content = `
                     <!-- Frustum body -->
                     <polygon points="155,80 245,80 285,195 115,195" fill="${accentFill}" stroke="none" />
@@ -467,9 +481,10 @@
                     <!-- Bottom ellipse (back dashed, front solid) -->
                     <path d="M 115 195 A 85 20 0 0 1 285 195" fill="none" stroke="${accent}" stroke-width="1.5" stroke-dasharray="4 3" opacity="0.6" />
                     <path d="M 115 195 A 85 20 0 0 0 285 195" fill="rgba(79, 70, 229, 0.15)" stroke="${accent}" stroke-width="2" />
-                    <!-- Height h -->
+                    <!-- Height h & Slant height l -->
                     <line x1="200" y1="80" x2="200" y2="195" stroke="${guideCol}" stroke-width="2" stroke-dasharray="4 3" />
                     <text x="206" y="142" fill="${guideCol}" font-family="${fontMono}" font-size="12" font-weight="600">h = ${hVal}</text>
+                    <text x="275" y="138" fill="${textCol}" font-family="${fontMono}" font-size="12" font-weight="600">l = ${lVal}</text>
                     <!-- Radii r & R -->
                     <line x1="200" y1="80" x2="245" y2="80" stroke="${guideCol}" stroke-width="1.8" />
                     <text x="223" y="74" fill="${guideCol}" font-family="${fontMono}" font-size="11" font-weight="600">r = ${rVal}</text>
@@ -617,9 +632,6 @@
 
         const is3DSolid = SOLID_SHAPES_3D.includes(shapeKey);
         const activeView = (is3DSolid && viewMode === '2d') ? '2d' : '3d';
-        if (is3DSolid && activeView === '2d') {
-            content = renderSolid2DCrossSection(shapeKey, vals, accent, accentFill, guideCol, textCol, textSec, fontMono, lang);
-        }
 
         const svgMarkup = `
             <svg class="w-full h-full" viewBox="0 0 ${w} ${h}" preserveAspectRatio="xMidYMid meet" xmlns="http://www.w3.org/2000/svg">

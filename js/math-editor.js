@@ -51,6 +51,15 @@
         let cursorCharOffset = 0;
         let containerElement = null;
         let changeCallback = null;
+        let thousandsEnabled = (() => {
+            try {
+                if (typeof localStorage !== 'undefined' && typeof localStorage.getItem === 'function') {
+                    const saved = localStorage.getItem('math_engine_az_thousands');
+                    return saved !== '0' && saved !== 'false';
+                }
+            } catch (e) {}
+            return true;
+        })();
 
         function getActiveSlot() {
             return slotsMap[activeSlotId] || rootSlot;
@@ -1312,11 +1321,76 @@
             return maxDepth;
         }
 
+        function setThousandsSeparator(enabled) {
+            thousandsEnabled = Boolean(enabled);
+            render();
+        }
+
+        function isThousandsSeparatorEnabled() {
+            return thousandsEnabled;
+        }
+
         function escapeEditorText(str) {
             return String(str)
                 .replace(/&/g, '&amp;')
                 .replace(/</g, '&lt;')
                 .replace(/>/g, '&gt;');
+        }
+
+        function renderTextWithThousands(rawStr, caretSplitIdx = -1, caretHtml = '') {
+            const str = String(rawStr || '');
+            if (!thousandsEnabled) {
+                if (caretSplitIdx >= 0) {
+                    const split = Math.max(0, Math.min(str.length, caretSplitIdx));
+                    const leftStr = str.slice(0, split);
+                    const rightStr = str.slice(split);
+                    let html = '';
+                    if (leftStr) html += `<span class="vmath-text">${escapeEditorText(leftStr)}</span>`;
+                    html += caretHtml;
+                    if (rightStr) html += `<span class="vmath-text">${escapeEditorText(rightStr)}</span>`;
+                    return html;
+                }
+                return str ? `<span class="vmath-text">${escapeEditorText(str)}</span>` : '';
+            }
+
+            const sepPositions = new Set();
+            const tokenRe = /(\.\d+|[A-Za-z_]\w*|\d+)/g;
+            let match;
+            while ((match = tokenRe.exec(str)) !== null) {
+                const tok = match[0];
+                if (tok[0] === '.' || !/^\d+$/.test(tok)) continue;
+                if (tok.length < 4) continue;
+                const start = match.index;
+                for (let k = tok.length - 3; k > 0; k -= 3) {
+                    sepPositions.add(start + k);
+                }
+            }
+
+            let html = '';
+            let buf = '';
+            const flushBuf = () => {
+                if (buf) {
+                    html += `<span class="vmath-text">${escapeEditorText(buf)}</span>`;
+                    buf = '';
+                }
+            };
+
+            const split = caretSplitIdx >= 0 ? Math.max(0, Math.min(str.length, caretSplitIdx)) : -1;
+            for (let pos = 0; pos <= str.length; pos++) {
+                if (pos === split) {
+                    flushBuf();
+                    html += caretHtml;
+                }
+                if (pos < str.length) {
+                    if (sepPositions.has(pos) && pos > 0) {
+                        flushBuf();
+                        html += '<span class="thousand-sep" aria-hidden="true">\u2009</span>';
+                    }
+                    buf += str[pos];
+                }
+            }
+            flushBuf();
+            return html;
         }
 
         /**
@@ -1333,15 +1407,10 @@
                 const item = slot.items[i];
                 if (typeof item === 'string') {
                     if (isActive && !caretRendered && cursorItemIdx === i) {
-                        const split = Math.max(0, Math.min(item.length, cursorCharOffset));
-                        const leftStr = item.slice(0, split);
-                        const rightStr = item.slice(split);
-                        if (leftStr) innerHtml += `<span class="vmath-text">${escapeEditorText(leftStr)}</span>`;
-                        innerHtml += caretHtml;
-                        if (rightStr) innerHtml += `<span class="vmath-text">${escapeEditorText(rightStr)}</span>`;
+                        innerHtml += renderTextWithThousands(item, cursorCharOffset, caretHtml);
                         caretRendered = true;
                     } else {
-                        innerHtml += `<span class="vmath-text">${escapeEditorText(item)}</span>`;
+                        innerHtml += renderTextWithThousands(item);
                     }
                 } else if (typeof item === 'object' && item !== null) {
                     if (isActive && !caretRendered && cursorItemIdx === i && cursorCharOffset === 0) {
@@ -1486,6 +1555,8 @@
             renderHtml,
             render,
             setChangeCallback,
+            setThousandsSeparator,
+            isThousandsSeparatorEnabled,
             getFractionDepth,
             getActiveSlotId: () => activeSlotId
         };
@@ -1519,6 +1590,8 @@
             if (e && typeof e.stopPropagation === 'function') e.stopPropagation();
             return defaultInstance.setActiveSlot(slotId);
         },
+        setThousandsSeparator: defaultInstance.setThousandsSeparator,
+        isThousandsSeparatorEnabled: defaultInstance.isThousandsSeparatorEnabled,
         clear: defaultInstance.clear,
         isEmpty: defaultInstance.isEmpty,
         serialize: defaultInstance.serialize,

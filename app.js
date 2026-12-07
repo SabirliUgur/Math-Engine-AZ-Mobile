@@ -1,10 +1,10 @@
 /* ============================================================
-   ELMI KALKULYATOR — APP.JS (Mobile v1.9.4 — Capacitor Android Edition)
+   ELMI KALKULYATOR — APP.JS (Mobile v1.9.5 — Capacitor Android Edition)
    Bütün riyazi hesablamalar lokal olaraq MathCore mühərriki ilə icra olunur.
    Heç bir eval() və ya new Function() istifadə olunmur.
    ============================================================ */
 
-const APP_MOBILE_VERSION = '1.9.4';
+const APP_MOBILE_VERSION = '1.9.5';
 const GITHUB_RELEASES_API = 'https://api.github.com/repos/SabirliUgur/Math-Engine-AZ-Mobile/releases/latest';
 const GITHUB_RELEASES_LIST_API = 'https://api.github.com/repos/SabirliUgur/Math-Engine-AZ-Mobile/releases?per_page=30';
 const GITHUB_API_HEADERS = {
@@ -387,13 +387,19 @@ function initSettings() {
     }
 
     const savedThousands = localStorage.getItem('math_engine_az_thousands');
-    isThousandsEnabled = savedThousands !== '0';
+    isThousandsEnabled = savedThousands !== '0' && savedThousands !== 'false';
+    if (window.VisualMathEditor && typeof VisualMathEditor.setThousandsSeparator === 'function') {
+        VisualMathEditor.setThousandsSeparator(isThousandsEnabled);
+    }
     const thousandsToggle = document.getElementById('thousandsToggle');
     if (thousandsToggle) {
         thousandsToggle.checked = isThousandsEnabled;
         thousandsToggle.addEventListener('change', () => {
             isThousandsEnabled = thousandsToggle.checked;
             localStorage.setItem('math_engine_az_thousands', isThousandsEnabled ? '1' : '0');
+            if (window.VisualMathEditor && typeof VisualMathEditor.setThousandsSeparator === 'function') {
+                VisualMathEditor.setThousandsSeparator(isThousandsEnabled);
+            }
             if (typeof updateCalcDisplay === 'function') {
                 updateCalcDisplay(lastCalcIsError);
             }
@@ -776,12 +782,12 @@ function activateTab(rawTabId) {
     const tabId = alias.tabId;
 
     document.querySelectorAll('.tab-btn').forEach(b => b.classList.toggle('active', b.dataset.tab === tabId || b.dataset.tab === rawTabId));
-    document.querySelectorAll('.tab-section').forEach(s => s.classList.remove('active'));
+    document.querySelectorAll('.tab-section').forEach(s => s.classList.remove('active', 'is-tab-entering'));
     const target = document.getElementById('sec-' + tabId);
     if (target) {
         // Trigger clean keyframe re-entry transition
         void target.offsetWidth;
-        target.classList.add('active');
+        target.classList.add('active', 'is-tab-entering');
     }
     if (typeof closeCalcKeyPopover === 'function') closeCalcKeyPopover();
     const graphOptPop = document.getElementById('graphOptionsPopover');
@@ -1839,6 +1845,9 @@ window.resetSettingsDefaults = function() {
     currentPrecision = 10;
     isThousandsEnabled = true;
     isSoundEnabled = false;
+    if (window.VisualMathEditor && typeof VisualMathEditor.setThousandsSeparator === 'function') {
+        VisualMathEditor.setThousandsSeparator(true);
+    }
     applyThemeSetting('auto');
     if (typeof window.setAngleMode === 'function') {
         window.setAngleMode('DEG', false);
@@ -2063,7 +2072,7 @@ window.checkAndroidReleaseUpdate = async function() {
             const allNotFound = statuses.length > 0 && statuses.every(s => s === 404);
             if (allNotFound) {
                 statusEl.classList.add('is-success');
-                statusEl.textContent = tr('updateNoRelease', ui('u180', 'No GitHub .apk releases published yet — running Mobile v1.9.4', 'Hələ GitHub .apk buraxılışı dərc olunmayıb — Mobile v1.9.4 aktivdir.', (typeof lang !== 'undefined' ? lang : undefined)));
+                statusEl.textContent = tr('updateNoRelease', ui('u180', 'No GitHub .apk releases published yet — running Mobile v1.9.5', 'Hələ GitHub .apk buraxılışı dərc olunmayıb — Mobile v1.9.5 aktivdir.', (typeof lang !== 'undefined' ? lang : undefined)));
                 return;
             }
             statusEl.classList.add('is-error');
@@ -2114,7 +2123,7 @@ window.checkAndroidReleaseUpdate = async function() {
             }
         } else {
             statusEl.classList.add('is-success');
-            statusEl.textContent = tr('updateLatest', ui('u184', 'You are using the latest version (Mobile v1.9.4).', 'Ən son versiyadan istifadə edirsiniz (Mobile v1.9.4).', (typeof lang !== 'undefined' ? lang : undefined)));
+            statusEl.textContent = tr('updateLatest', ui('u184', 'You are using the latest version (Mobile v1.9.5).', 'Ən son versiyadan istifadə edirsiniz (Mobile v1.9.5).', (typeof lang !== 'undefined' ? lang : undefined)));
         }
     } catch (err) {
         statusEl.classList.add('is-error');
@@ -4151,9 +4160,13 @@ function updateCalcDisplay(isError = false) {
 function applyThousandsGrouping(valStr) {
     const s = String(valStr || '');
     if (!/^[−-]?\d+(\.\d+)?$/.test(s)) return s;
-    const parts = s.split('.');
-    parts[0] = parts[0].replace(/\B(?=(\d{3})+(?!\d))/g, ' ');
-    return parts.join('.');
+    const sign = (s[0] === '−' || s[0] === '-') ? s[0] : '';
+    const unsigned = sign ? s.slice(1) : s;
+    const parts = unsigned.split('.');
+    if (parts[0].length >= 4) {
+        parts[0] = parts[0].replace(/\B(?=(\d{3})+(?!\d))/g, '\u2009');
+    }
+    return sign + parts.join('.');
 }
 
 function appendFunc(fn) {
