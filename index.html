@@ -6,7 +6,7 @@
     <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src https://api.github.com; font-src 'self' data:; object-src 'none'; base-uri 'self';">
     <meta name="theme-color" content="#4F46E5">
     <meta name="color-scheme" content="light dark">
-    <meta name="description" content="Math EA — Müasir, yüksək dəqiqlikli və ikitərəfli elmi riyazi mühərrik (Mobile v1.9.2)">
+    <meta name="description" content="Math EA — Müasir, yüksək dəqiqlikli və ikitərəfli elmi riyazi mühərrik (Mobile v1.9.3)">
     <title>Math EA</title>
     
     <link rel="icon" type="image/png" href="icon-192.png">
@@ -14,8 +14,8 @@
     <link rel="manifest" href="manifest.json">
 
     <!-- Core Stylesheet (100% Offline, Inline SVG Icons) -->
-    <script src="js/theme-boot.js?v=1.9.2"></script>
-    <link rel="stylesheet" href="style.css?v=1.9.2">
+    <script src="js/theme-boot.js?v=1.9.3"></script>
+    <link rel="stylesheet" href="style.css?v=1.9.3">
 </head>
 <body>
 
@@ -42,7 +42,10 @@
                             <path d="M8 18h.01"></path>
                         </svg>
                     </div>
-                    <span class="brand-title" data-i18n="brandTitle">Math EA</span>
+                    <div class="brand-title-wrap">
+                        <span class="brand-title" data-i18n="brandTitle">Math EA</span>
+                        <span class="brand-subtitle" data-i18n="brandSubtitle">Elmi Hesablayıcı</span>
+                    </div>
                 </div>
 
                 <!-- Navigation Tabs -->
@@ -939,66 +942,215 @@
                     <!-- TAB 6: SETTINGS -->
                     <section id="sec-settings" class="tab-section">
                         <div class="workspace-card">
-                            <h2 class="section-heading-title"><svg class="app-svg-icon text-accent" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path></svg><span data-i18n="settingsTitle">Parametrlər</span></h2>
+                            <!-- Main Settings Hub -->
+                            <div id="settingsMainView">
+                                <h2 class="section-heading-title"><svg class="app-svg-icon text-accent" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path></svg><span data-i18n="settingsTitle">Parametrlər</span></h2>
 
-                            <div class="settings-group-list">
-                                <!-- 1. Appearance / Tema -->
-                                <div class="setting-item">
-                                    <div class="setting-item-info">
-                                        <span class="setting-item-title" data-i18n="settingThemeTitle">Görünüş və Tema</span>
-                                        <span class="setting-item-desc" data-i18n="settingThemeDesc">Açıq, tünd və ya sistem temasını seçin</span>
-                                    </div>
-                                    <div class="segmented-control" id="themeSegmented">
-                                        <button class="seg-btn" data-theme-val="light" type="button" data-i18n="themeLight">Aydınlıq</button>
-                                        <button class="seg-btn" data-theme-val="dark" type="button" data-i18n="themeDark">Qaranlıq</button>
-                                        <button class="seg-btn active" data-theme-val="auto" type="button" data-i18n="themeAuto">Avtomatik</button>
-                                    </div>
-                                </div>
-
-                                <!-- 2. Language / Dil -->
-                                <div class="setting-item setting-item-lang">
-                                    <div class="setting-item-info">
-                                        <span class="setting-item-title" data-i18n="settingLangTitle">İnterfeys Dili</span>
-                                        <span class="setting-item-desc" data-i18n="settingLangDesc">Tətbiqin əsas dilini təyin edin</span>
-                                    </div>
-                                    <div class="lang-selector-grid" id="langSelectorGrid" role="group" aria-label="Interface language">
-                                        <button class="lang-pill-btn active" data-lang="az" type="button"><span class="lang-pill-code">AZ</span><span class="lang-pill-name">Azərbaycan</span></button>
-                                        <button class="lang-pill-btn" data-lang="en" type="button"><span class="lang-pill-code">EN</span><span class="lang-pill-name">English</span></button>
-                                        <button class="lang-pill-btn" data-lang="tr" type="button"><span class="lang-pill-code">TR</span><span class="lang-pill-name">Türkçe</span></button>
-                                        <button class="lang-pill-btn" data-lang="ru" type="button"><span class="lang-pill-code">RU</span><span class="lang-pill-name">Русский</span></button>
-                                        <button class="lang-pill-btn" data-lang="de" type="button"><span class="lang-pill-code">DE</span><span class="lang-pill-name">Deutsch</span></button>
-                                        <button class="lang-pill-btn" data-lang="fr" type="button"><span class="lang-pill-code">FR</span><span class="lang-pill-name">Français</span></button>
-                                        <button class="lang-pill-btn" data-lang="it" type="button"><span class="lang-pill-code">IT</span><span class="lang-pill-name">Italiano</span></button>
-                                        <button class="lang-pill-btn" data-lang="pl" type="button"><span class="lang-pill-code">PL</span><span class="lang-pill-name">Polski</span></button>
-                                        <button class="lang-pill-btn" data-lang="es" type="button"><span class="lang-pill-code">ES</span><span class="lang-pill-name">Español</span></button>
-                                    </div>
-                                </div>
-
-                                <!-- 3. Haptic Feedback / Vibrasiya -->
-                                <div class="setting-item">
-                                    <div class="setting-item-info">
-                                        <span class="setting-item-title" data-i18n="settingHapticTitle">Düymə Vibrasiyası</span>
-                                        <span class="setting-item-desc" data-i18n="settingHapticDesc">Kalkulyator düymələrinə toxunduqda yüngül haptik əks-əlaqə</span>
-                                    </div>
-                                    <label class="settings-switch" for="hapticToggle">
-                                        <input type="checkbox" id="hapticToggle" checked>
-                                        <span class="settings-slider"></span>
-                                    </label>
-                                </div>
-
-                                <!-- 4. Advanced Features -->
-                                <div class="labs-section-card" id="labsSettingsCard">
-                                    <div class="labs-card-header">
-                                        <div class="labs-card-title-wrap">
-                                            <svg class="app-svg-icon text-accent" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="4" y1="21" x2="4" y2="14"></line><line x1="4" y1="10" x2="4" y2="3"></line><line x1="12" y1="21" x2="12" y2="12"></line><line x1="12" y1="8" x2="12" y2="3"></line><line x1="20" y1="21" x2="20" y2="16"></line><line x1="20" y1="12" x2="20" y2="3"></line><line x1="1" y1="14" x2="7" y2="14"></line><line x1="9" y1="8" x2="15" y2="8"></line><line x1="17" y1="16" x2="23" y2="16"></line></svg>
-                                            <span class="labs-card-title" data-i18n="labsSectionTitle">Təkmilləşmiş Xüsusiyyətlər</span>
+                                <div class="settings-sections-stack">
+                                    <!-- 1. Görünüş fərdiləşdirmə -->
+                                    <div class="settings-section-block">
+                                        <span class="settings-section-label" data-i18n="settingsSecAppearance">Görünüş fərdiləşdirmə</span>
+                                        <div class="settings-card-group">
+                                            <div class="settings-row-col">
+                                                <div class="settings-row-info">
+                                                    <span class="settings-row-title" data-i18n="settingThemeTitle">Mövzu</span>
+                                                    <span class="settings-row-desc" data-i18n="settingThemeDesc">Açıq, tünd və ya sistem temasını seçin</span>
+                                                </div>
+                                                <div class="theme-radio-grid" id="themeSegmented" role="radiogroup">
+                                                    <button class="seg-btn" data-theme-val="light" type="button">
+                                                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"></circle><path d="M12 2v2"></path><path d="M12 20v2"></path><path d="m4.93 4.93 1.41 1.41"></path><path d="m17.66 17.66 1.41 1.41"></path><path d="M2 12h2"></path><path d="M20 12h2"></path><path d="m6.34 17.66-1.41 1.41"></path><path d="m19.07 4.93-1.41 1.41"></path></svg>
+                                                        <span data-i18n="themeLight">Aydınlıq</span>
+                                                    </button>
+                                                    <button class="seg-btn" data-theme-val="dark" type="button">
+                                                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"></path></svg>
+                                                        <span data-i18n="themeDark">Qaranlıq</span>
+                                                    </button>
+                                                    <button class="seg-btn active" data-theme-val="auto" type="button">
+                                                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M12 3v18"></path><path d="M12 3a9 9 0 0 1 0 18Z" fill="currentColor" opacity="0.25"></path></svg>
+                                                        <span data-i18n="themeAuto">Sistem</span>
+                                                    </button>
+                                                </div>
+                                            </div>
+                                            <div class="settings-divider"></div>
+                                            <div class="settings-row">
+                                                <div class="settings-row-info">
+                                                    <span class="settings-row-title" data-i18n="settingAmoledTitle">Amoled</span>
+                                                    <span class="settings-row-desc" data-i18n="settingAmoledDesc">Qaranlıq rejimdə tam qara arxa plan</span>
+                                                </div>
+                                                <label class="settings-switch" for="amoledToggle">
+                                                    <input type="checkbox" id="amoledToggle">
+                                                    <span class="settings-slider"></span>
+                                                </label>
+                                            </div>
                                         </div>
                                     </div>
-                                    <p class="labs-card-subtitle" data-i18n="labsSectionSubtitle">Əlavə köməkçi alətlər və funksiyalar</p>
 
-                                    <div class="labs-empty-state">
-                                        <p class="labs-empty-text" data-i18n="labsEmptyState">Hələlik yeni bir şey yoxdur</p>
+                                    <!-- 2. Hesablama -->
+                                    <div class="settings-section-block">
+                                        <span class="settings-section-label" data-i18n="settingsSecCalc">Hesablama</span>
+                                        <div class="settings-card-group">
+                                            <div class="settings-row">
+                                                <div class="settings-row-info">
+                                                    <span class="settings-row-title" data-i18n="settingAngleTitle">Bucaq vahidi</span>
+                                                    <span class="settings-row-desc" data-i18n="settingAngleDesc">Triqonometrik funksiyalar</span>
+                                                </div>
+                                                <div class="settings-pill-group" id="angleSegmented" role="group">
+                                                    <button class="settings-pill-btn active" data-angle-val="DEG" type="button">DEG</button>
+                                                    <button class="settings-pill-btn" data-angle-val="RAD" type="button">RAD</button>
+                                                    <button class="settings-pill-btn" data-angle-val="GRAD" type="button">GRAD</button>
+                                                </div>
+                                            </div>
+                                            <div class="settings-divider"></div>
+                                            <div class="settings-row">
+                                                <div class="settings-row-info">
+                                                    <span class="settings-row-title" data-i18n="settingPrecisionTitle">Onluq dəqiqlik</span>
+                                                    <span class="settings-row-desc" data-i18n="settingPrecisionDesc">Vergüldən sonrakı rəqəmlər</span>
+                                                </div>
+                                                <div class="settings-pill-group" id="precisionSegmented" role="group">
+                                                    <button class="settings-pill-btn" data-precision-val="2" type="button">2</button>
+                                                    <button class="settings-pill-btn" data-precision-val="4" type="button">4</button>
+                                                    <button class="settings-pill-btn" data-precision-val="6" type="button">6</button>
+                                                    <button class="settings-pill-btn active" data-precision-val="10" type="button">10</button>
+                                                </div>
+                                            </div>
+                                            <div class="settings-divider"></div>
+                                            <div class="settings-row">
+                                                <div class="settings-row-info">
+                                                    <span class="settings-row-title" data-i18n="settingThousandsTitle">Minlik ayırıcı</span>
+                                                    <span class="settings-row-desc" data-i18n="settingThousandsDesc">Böyük ədədləri qruplaşdır (1 000)</span>
+                                                </div>
+                                                <label class="settings-switch" for="thousandsToggle">
+                                                    <input type="checkbox" id="thousandsToggle" checked>
+                                                    <span class="settings-slider"></span>
+                                                </label>
+                                            </div>
+                                        </div>
                                     </div>
+
+                                    <!-- 3. Klaviatura və Əlaqə -->
+                                    <div class="settings-section-block">
+                                        <span class="settings-section-label" data-i18n="settingsSecKeypad">Klaviatura və Əlaqə</span>
+                                        <div class="settings-card-group">
+                                            <div class="settings-row">
+                                                <div class="settings-row-leading">
+                                                    <svg class="settings-row-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="7" y="4" width="10" height="16" rx="2"></rect><path d="M3 8v8"></path><path d="M21 8v8"></path></svg>
+                                                    <div class="settings-row-info">
+                                                        <span class="settings-row-title" data-i18n="settingHapticTitle">Toxunuş titrəyişi</span>
+                                                        <span class="settings-row-desc" data-i18n="settingHapticDesc">Düyməyə basıldıqda yüngül vibrasiya</span>
+                                                    </div>
+                                                </div>
+                                                <label class="settings-switch" for="hapticToggle">
+                                                    <input type="checkbox" id="hapticToggle" checked>
+                                                    <span class="settings-slider"></span>
+                                                </label>
+                                            </div>
+                                            <div class="settings-divider"></div>
+                                            <div class="settings-row">
+                                                <div class="settings-row-leading">
+                                                    <svg class="settings-row-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon><path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path><path d="M19.07 4.93a10 10 0 0 1 0 14.14"></path></svg>
+                                                    <div class="settings-row-info">
+                                                        <span class="settings-row-title" data-i18n="settingSoundTitle">Düymə səsi</span>
+                                                        <span class="settings-row-desc" data-i18n="settingSoundDesc">Sakit klik effekti</span>
+                                                    </div>
+                                                </div>
+                                                <label class="settings-switch" for="soundToggle">
+                                                    <input type="checkbox" id="soundToggle">
+                                                    <span class="settings-slider"></span>
+                                                </label>
+                                            </div>
+                                        </div>
+                                    </div>
+
+                                    <!-- 4. Təkmilləşdirici xüsusiyyətlər -->
+                                    <div class="settings-section-block" id="labsSettingsCard">
+                                        <span class="settings-section-label" data-i18n="labsSectionTitle">Təkmilləşdirici xüsusiyyətlər</span>
+                                        <div class="settings-card-group">
+                                            <button id="labsToggleBtn" class="labs-toggle-btn" type="button" aria-expanded="false">
+                                                <span class="settings-row-leading">
+                                                    <svg class="settings-row-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 3h6"></path><path d="M10 3v6l-5 9a2 2 0 0 0 1.7 3h10.6a2 2 0 0 0 1.7-3l-5-9V3"></path></svg>
+                                                    <span class="settings-row-title" data-i18n="labsSectionTitle">Təkmilləşdirici xüsusiyyətlər</span>
+                                                </span>
+                                                <svg class="labs-chevron" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"></polyline></svg>
+                                            </button>
+                                            <div id="labsPanelBody" class="labs-panel-body hidden">
+                                                <p data-i18n="labsEmptyState">Hələlik yeni bir şey yoxdur</p>
+                                            </div>
+                                        </div>
+                                    </div>
+
+                                    <!-- 5. Sistem və Məlumat -->
+                                    <div class="settings-section-block">
+                                        <span class="settings-section-label" data-i18n="settingsSecSystem">Sistem və Məlumat</span>
+                                        <div class="settings-card-group">
+                                            <button id="openLangViewBtn" class="settings-action-row" type="button">
+                                                <span class="settings-row-leading">
+                                                    <svg class="settings-row-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"></circle><line x1="2" y1="12" x2="22" y2="12"></line><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"></path></svg>
+                                                    <span class="settings-row-title" data-i18n="settingLangTitle">İnterfeys dili</span>
+                                                </span>
+                                                <span class="settings-action-value">
+                                                    <span id="currentLangSummary">Azərbaycan (AZ)</span>
+                                                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="9 18 15 12 9 6"></polyline></svg>
+                                                </span>
+                                            </button>
+                                            <div class="settings-divider"></div>
+                                            <div class="settings-row">
+                                                <span class="settings-row-leading">
+                                                    <svg class="settings-row-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="16" x2="12" y2="12"></line><line x1="12" y1="8" x2="12.01" y2="8"></line></svg>
+                                                    <span class="settings-row-title" data-i18n="settingVersionLabel">Versiya</span>
+                                                </span>
+                                                <span class="settings-action-value tabular-nums" data-i18n="appVersionVal">Mobile v1.9.3 (Android Capacitor)</span>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Dedicated İnterfeys dili Sub-View -->
+                            <div id="settingsLangView" class="lang-subview hidden">
+                                <div class="lang-subview-header">
+                                    <button id="langBackBtn" class="lang-back-btn" type="button" title="Geri" data-i18n-title="btnBack" aria-label="Geri">
+                                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="19" y1="12" x2="5" y2="12"></line><polyline points="12 19 5 12 12 5"></polyline></svg>
+                                    </button>
+                                    <h3 class="lang-subview-title" data-i18n="settingLangTitle">İnterfeys dili</h3>
+                                </div>
+                                <span class="settings-section-label" data-i18n="langAvailableLabel">Mövcud dillər</span>
+                                <div class="lang-radio-card" id="langSelectorGrid" role="radiogroup" aria-label="Interface language">
+                                    <button class="lang-pill-btn active" data-lang="az" type="button" role="radio" aria-checked="true">
+                                        <span class="lang-pill-left"><span class="lang-pill-code">AZ</span><span class="lang-pill-name">Azərbaycan</span></span>
+                                        <svg class="lang-check-icon" width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-2 15-5-5 1.41-1.41L10 14.17l7.59-7.59L19 8l-9 9z"/></svg>
+                                    </button>
+                                    <button class="lang-pill-btn" data-lang="de" type="button" role="radio" aria-checked="false">
+                                        <span class="lang-pill-left"><span class="lang-pill-code">DE</span><span class="lang-pill-name">Deutsch</span></span>
+                                        <svg class="lang-check-icon" width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-2 15-5-5 1.41-1.41L10 14.17l7.59-7.59L19 8l-9 9z"/></svg>
+                                    </button>
+                                    <button class="lang-pill-btn" data-lang="en" type="button" role="radio" aria-checked="false">
+                                        <span class="lang-pill-left"><span class="lang-pill-code">EN</span><span class="lang-pill-name">English</span></span>
+                                        <svg class="lang-check-icon" width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-2 15-5-5 1.41-1.41L10 14.17l7.59-7.59L19 8l-9 9z"/></svg>
+                                    </button>
+                                    <button class="lang-pill-btn" data-lang="es" type="button" role="radio" aria-checked="false">
+                                        <span class="lang-pill-left"><span class="lang-pill-code">ES</span><span class="lang-pill-name">Español</span></span>
+                                        <svg class="lang-check-icon" width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-2 15-5-5 1.41-1.41L10 14.17l7.59-7.59L19 8l-9 9z"/></svg>
+                                    </button>
+                                    <button class="lang-pill-btn" data-lang="fr" type="button" role="radio" aria-checked="false">
+                                        <span class="lang-pill-left"><span class="lang-pill-code">FR</span><span class="lang-pill-name">Français</span></span>
+                                        <svg class="lang-check-icon" width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-2 15-5-5 1.41-1.41L10 14.17l7.59-7.59L19 8l-9 9z"/></svg>
+                                    </button>
+                                    <button class="lang-pill-btn" data-lang="it" type="button" role="radio" aria-checked="false">
+                                        <span class="lang-pill-left"><span class="lang-pill-code">IT</span><span class="lang-pill-name">Italiano</span></span>
+                                        <svg class="lang-check-icon" width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-2 15-5-5 1.41-1.41L10 14.17l7.59-7.59L19 8l-9 9z"/></svg>
+                                    </button>
+                                    <button class="lang-pill-btn" data-lang="pl" type="button" role="radio" aria-checked="false">
+                                        <span class="lang-pill-left"><span class="lang-pill-code">PL</span><span class="lang-pill-name">Polski</span></span>
+                                        <svg class="lang-check-icon" width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-2 15-5-5 1.41-1.41L10 14.17l7.59-7.59L19 8l-9 9z"/></svg>
+                                    </button>
+                                    <button class="lang-pill-btn" data-lang="ru" type="button" role="radio" aria-checked="false">
+                                        <span class="lang-pill-left"><span class="lang-pill-code">RU</span><span class="lang-pill-name">Русский</span></span>
+                                        <svg class="lang-check-icon" width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-2 15-5-5 1.41-1.41L10 14.17l7.59-7.59L19 8l-9 9z"/></svg>
+                                    </button>
+                                    <button class="lang-pill-btn" data-lang="tr" type="button" role="radio" aria-checked="false">
+                                        <span class="lang-pill-left"><span class="lang-pill-code">TR</span><span class="lang-pill-name">Türkçe</span></span>
+                                        <svg class="lang-check-icon" width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-2 15-5-5 1.41-1.41L10 14.17l7.59-7.59L19 8l-9 9z"/></svg>
+                                    </button>
                                 </div>
                             </div>
                         </div>
@@ -1101,10 +1253,10 @@
                             <div id="settings-info-container" class="settings-info-panel hidden">
                                 <div class="settings-info-header">
                                     <div class="info-badge-row">
-                                        <span class="info-tag-version" data-i18n="appVersionVal">Mobile v1.9.2 (Android Capacitor)</span>
-                                        <span class="info-tag-cache" data-i18n="pwaCacheActive">Oflayn Hazır (Mobile v1.9.2)</span>
+                                        <span class="info-tag-version" data-i18n="appVersionVal">Mobile v1.9.3 (Android Capacitor)</span>
+                                        <span class="info-tag-cache" data-i18n="pwaCacheActive">Oflayn Hazır (Mobile v1.9.3)</span>
                                     </div>
-                                    <p class="text-xs text-text-muted mt-1" data-i18n="mobileUpdatesNote">Veb-only yeniləmələr dayandırılıb — müstəqil Android tətbiqi (Mobile v1.9.2).</p>
+                                    <p class="text-xs text-text-muted mt-1" data-i18n="mobileUpdatesNote">Veb-only yeniləmələr dayandırılıb — müstəqil Android tətbiqi (Mobile v1.9.3).</p>
                                 </div>
 
                                 <!-- Lightweight GitHub Release APK Update Checker -->
@@ -1158,7 +1310,7 @@
                 <svg class="app-svg-icon text-accent" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="2" width="14" height="20" rx="2"></rect><polyline points="9 12 12 15 15 12"></polyline><line x1="12" y1="7" x2="12" y2="15"></line></svg>
                 <h3 id="otaUpdateTitle" class="ota-update-title" data-i18n="otaUpdateTitle">Tətbiq Yenilənir</h3>
             </div>
-            <p id="otaUpdateSubtitle" class="ota-update-subtitle">v1.9.2</p>
+            <p id="otaUpdateSubtitle" class="ota-update-subtitle">v1.9.3</p>
             <div class="ota-progress-track">
                 <div id="otaProgressBar" class="ota-progress-bar" style="width: 0%;"></div>
             </div>
@@ -1191,14 +1343,14 @@
     </div>
 
     <!-- Scripts -->
-    <script src="js/math-core.js?v=1.9.2"></script>
-    <script src="js/i18n.js?v=1.9.2"></script>
-    <script src="js/ui-strings.js?v=1.9.2"></script>
-    <script src="js/math-editor.js?v=1.9.2"></script>
-    <script src="js/visual-charts.js?v=1.9.2"></script>
-    <script src="js/step-solver.js?v=1.9.2"></script>
-    <script src="js/formula-hub.js?v=1.9.2"></script>
-    <script src="js/guide-bot.js?v=1.9.2"></script>
-    <script src="app.js?v=1.9.2"></script>
+    <script src="js/math-core.js?v=1.9.3"></script>
+    <script src="js/i18n.js?v=1.9.3"></script>
+    <script src="js/ui-strings.js?v=1.9.3"></script>
+    <script src="js/math-editor.js?v=1.9.3"></script>
+    <script src="js/visual-charts.js?v=1.9.3"></script>
+    <script src="js/step-solver.js?v=1.9.3"></script>
+    <script src="js/formula-hub.js?v=1.9.3"></script>
+    <script src="js/guide-bot.js?v=1.9.3"></script>
+    <script src="app.js?v=1.9.3"></script>
 </body>
 </html>

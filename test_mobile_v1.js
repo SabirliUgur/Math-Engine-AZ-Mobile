@@ -257,30 +257,30 @@ it('Smooth page transitions and mobile safe-area rules exist in CSS & HTML', () 
 // -------------------------------------------------------------
 console.log('\n[5] Capacitor Config & Mobile v1.0.0 Metadata');
 
-it('package.json & capacitor.config.json match Mobile v1.9.2 Android specs', () => {
+it('package.json & capacitor.config.json match Mobile v1.9.3 Android specs', () => {
     const pkg = JSON.parse(fs.readFileSync(path.join(ROOT, 'package.json'), 'utf8'));
     const cap = JSON.parse(fs.readFileSync(path.join(ROOT, 'capacitor.config.json'), 'utf8'));
-    assert.strictEqual(pkg.version, '1.9.2');
+    assert.strictEqual(pkg.version, '1.9.3');
     assert.strictEqual(cap.appId, 'com.sabirliugur.mathengineaz');
     assert.strictEqual(cap.appName, 'Math EA');
     assert.strictEqual(cap.webDir, 'www');
     assert.ok(fs.existsSync(path.join(ROOT, 'scripts/build-www.js')), 'scripts/build-www.js must exist');
 });
 
-it('Version metadata across index.html, i18n.js, README.md, CHANGELOG.md reflects Mobile v1.9.2 & Update Checker targets Math-Engine-AZ-Mobile', () => {
+it('Version metadata across index.html, i18n.js, README.md, CHANGELOG.md reflects Mobile v1.9.3 & Update Checker targets Math-Engine-AZ-Mobile', () => {
     const readme = fs.readFileSync(path.join(ROOT, 'README.md'), 'utf8');
     const changelog = fs.readFileSync(path.join(ROOT, 'CHANGELOG.md'), 'utf8');
     const pkg = JSON.parse(fs.readFileSync(path.join(ROOT, 'package.json'), 'utf8'));
-    assert.ok(html.includes('Mobile v1.9.2'), 'index.html should show Mobile v1.7.1');
+    assert.ok(html.includes('Mobile v1.9.3'), 'index.html should show Mobile v1.7.1');
     assert.ok(html.includes('id="checkUpdateBtn"') && appJs.includes('checkAndroidReleaseUpdate'), 'GitHub Release checker must be present');
-    assert.ok(appJs.includes("const APP_MOBILE_VERSION = '1.9.2'"), 'APP_MOBILE_VERSION must be 1.9.2');
+    assert.ok(appJs.includes("const APP_MOBILE_VERSION = '1.9.3'"), 'APP_MOBILE_VERSION must be 1.9.3');
     assert.ok(appJs.includes('https://api.github.com/repos/SabirliUgur/Math-Engine-AZ-Mobile/releases/latest'), 'Update API must point to Math-Engine-AZ-Mobile');
     assert.ok(appJs.includes('https://github.com/SabirliUgur/Math-Engine-AZ-Mobile/releases'), 'Releases URL must point to Math-Engine-AZ-Mobile');
     assert.ok(!appJs.includes('repos/SabirliUgur/Math-Engine-AZ/releases'), 'Old web repo release endpoint must not be referenced');
     assert.strictEqual(pkg.repository.url, 'git+https://github.com/SabirliUgur/Math-Engine-AZ-Mobile.git');
     assert.ok(!html.includes('class="settings-info-title"') && !html.includes('class="settings-info-desc"'), 'Duplicate inner Sistem Məlumatı heading/subtitle must be removed');
-    assert.ok(I18n.TRANSLATIONS.az.appVersionVal.includes('Mobile v1.9.2'));
-    assert.ok(I18n.TRANSLATIONS.en.appVersionVal.includes('Mobile v1.9.2'));
+    assert.ok(I18n.TRANSLATIONS.az.appVersionVal.includes('Mobile v1.9.3'));
+    assert.ok(I18n.TRANSLATIONS.en.appVersionVal.includes('Mobile v1.9.3'));
     assert.ok(readme.includes('Mobile v1.7.1') && readme.includes('SabirliUgur/Math-Engine-AZ-Mobile'));
     assert.ok(changelog.includes('Mobile v1.7.1'));
 });
@@ -290,8 +290,8 @@ it('Capacitor android/ project is initialized with com.sabirliugur.mathengineaz 
     const strings = fs.readFileSync(path.join(ROOT, 'android/app/src/main/res/values/strings.xml'), 'utf8');
     const manifest = fs.readFileSync(path.join(ROOT, 'android/app/src/main/AndroidManifest.xml'), 'utf8');
     assert.ok(gradle.includes('applicationId "com.sabirliugur.mathengineaz"'));
-    assert.ok(gradle.includes('versionCode 30'));
-    assert.ok(gradle.includes('versionName "1.9.2"'));
+    assert.ok(gradle.includes('versionCode 31'));
+    assert.ok(gradle.includes('versionName "1.9.3"'));
     assert.ok(strings.includes('<string name="app_name">Math EA</string>'));
     assert.ok(manifest.includes('android:windowSoftInputMode="adjustResize"'));
     assert.ok(fs.existsSync(path.join(ROOT, 'android/app/src/main/assets/public/index.html')), 'Synced public/index.html must exist in Android assets');
@@ -1350,9 +1350,9 @@ it('Formula Hub contains b² superscript and Pythagorean Identity query isolates
     assert.ok(!pythMatches.formulas.some(f => f.id === 'alg_diff_squares'), 'Must not match Difference of Squares');
 });
 
-it('English up-to-date banner is localized as "You are using the latest version (Mobile v1.9.2)."', () => {
-    assert.strictEqual(I18n.TRANSLATIONS.en.updateLatest, 'You are using the latest version (Mobile v1.9.2).');
-    assert.ok(appJs.includes('You are using the latest version (Mobile v1.9.2).'), 'app.js must include v1.7.1 latest version string');
+it('English up-to-date banner is localized as "You are using the latest version (Mobile v1.9.3)."', () => {
+    assert.strictEqual(I18n.TRANSLATIONS.en.updateLatest, 'You are using the latest version (Mobile v1.9.3).');
+    assert.ok(appJs.includes('You are using the latest version (Mobile v1.9.3).'), 'app.js must include v1.7.1 latest version string');
 });
 
 // -------------------------------------------------------------
@@ -2333,7 +2333,7 @@ it('style.css locks horizontal overflow and calculator height', () => {
         assert.ok(/key-eq key-span-2"/.test(abc) && !abc.includes('key-span-3'), 'enter must span 2 columns');
         assert.ok(css.includes('grid-template-rows: repeat(6, minmax(0, 1fr))'));
         assert.ok(!css.includes('repeat(5, 1fr)'));
-        assert.ok(html.includes('js/theme-boot.js?v=1.9.2'));
+        assert.ok(html.includes('js/theme-boot.js?v=1.9.3'));
         assert.ok(/#sec-calculator\.tab-section\.active\s*\{[^}]*animation:\s*none/.test(css), 'calculator entry must not fade');
         const main = fs.readFileSync(path.join(ROOT, 'android/app/src/main/java/com/sabirliugur/mathengineaz/MainActivity.java'), 'utf8');
         assert.ok(main.includes('setOnApplyWindowInsetsListener') && main.includes('Type.systemBars()'));
@@ -2358,6 +2358,27 @@ it('style.css locks horizontal overflow and calculator height', () => {
         const webIdx = appJs.indexOf('await fetchWebLatestRelease()');
         const apiIdx = appJs.indexOf('const endpoints = [GITHUB_RELEASES_API');
         assert.ok(webIdx > 0 && apiIdx > webIdx, 'resolveLatestRelease must try fetchWebLatestRelease before API fallback');
+    });
+
+    it('Mobile v1.9.3: Stitch Design System, Settings Controls, GRAD Mode & 2D/3D Geometry Toggle', () => {
+        // 1. Settings UI & Dedicated Language Sub-View
+        ['amoledToggle', 'angleSegmented', 'precisionSegmented', 'thousandsToggle', 'soundToggle', 'settingsLangView', 'openLangViewBtn', 'langBackBtn'].forEach(id => {
+            assert.ok(html.includes(`id="${id}"`), `index.html must include #${id}`);
+        });
+        assert.ok(!html.includes('v2.4.0'), 'index.html must not contain Stitch placeholder v2.4.0');
+        assert.ok(!fs.existsSync(path.join(ROOT, 'stitch-design')), 'Temporary ./stitch-design/ folder must be removed');
+
+        // 2. MathCore GRAD angle mode (100 grad = 90 deg -> sin(100) = 1, cos(200) = -1)
+        assert.ok(Math.abs(MathCore.evaluate('sin(100)', { angleMode: 'GRAD' }) - 1) < 1e-10, 'sin(100 grad) must equal 1');
+        assert.ok(Math.abs(MathCore.evaluate('cos(200)', { angleMode: 'GRAD' }) + 1) < 1e-10, 'cos(200 grad) must equal -1');
+        assert.ok(Math.abs(MathCore.evaluate('asin(1)', { angleMode: 'GRAD' }) - 100) < 1e-10, 'asin(1) in GRAD must equal 100');
+
+        // 3. VisualCharts 2D / 3D Geometry Toggle for 3D solids
+        const VisualCharts = require('./js/visual-charts.js');
+        const cone3d = VisualCharts.renderGeometry('cone', 'rh', { r: 3, h: 4 }, 'az', '3d');
+        const cone2d = VisualCharts.renderGeometry('cone', 'rh', { r: 3, h: 4 }, 'az', '2d');
+        assert.ok(cone3d.includes('data-geo-view="2d"') && cone3d.includes('data-geo-view="3d"'), '3D solid must include 2D/3D toggle buttons');
+        assert.ok(cone2d.includes('l² = r² + h²'), '2D mode for cone must render 2D cross-section');
     });
 
 console.log(`\n========================================`);

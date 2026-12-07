@@ -1,10 +1,10 @@
 /* ============================================================
-   ELMI KALKULYATOR — APP.JS (Mobile v1.9.2 — Capacitor Android Edition)
+   ELMI KALKULYATOR — APP.JS (Mobile v1.9.3 — Capacitor Android Edition)
    Bütün riyazi hesablamalar lokal olaraq MathCore mühərriki ilə icra olunur.
    Heç bir eval() və ya new Function() istifadə olunmur.
    ============================================================ */
 
-const APP_MOBILE_VERSION = '1.9.2';
+const APP_MOBILE_VERSION = '1.9.3';
 const GITHUB_RELEASES_API = 'https://api.github.com/repos/SabirliUgur/Math-Engine-AZ-Mobile/releases/latest';
 const GITHUB_RELEASES_LIST_API = 'https://api.github.com/repos/SabirliUgur/Math-Engine-AZ-Mobile/releases?per_page=30';
 const GITHUB_API_HEADERS = {
@@ -258,6 +258,44 @@ function initInputFocusTracking() {
    ========================================================== */
 let currentThemeSetting = 'auto'; // 'light' | 'dark' | 'auto'
 let isHapticEnabled = true;
+let isAmoledEnabled = false;
+let currentPrecision = 10; // 2 | 4 | 6 | 10
+let isThousandsEnabled = true;
+let isSoundEnabled = false;
+let clickAudioCtx = null;
+
+function getLangDisplayName(lang) {
+    const map = {
+        az: 'Azərbaycan (AZ)',
+        en: 'English (EN)',
+        tr: 'Türkçe (TR)',
+        ru: 'Русский (RU)',
+        de: 'Deutsch (DE)',
+        fr: 'Français (FR)',
+        it: 'Italiano (IT)',
+        pl: 'Polski (PL)',
+        es: 'Español (ES)'
+    };
+    return map[lang] || 'Azərbaycan (AZ)';
+}
+
+function syncAmoledState() {
+    const root = document.documentElement;
+    const isDarkActive = !!(root && root.classList && typeof root.classList.contains === 'function' && root.classList.contains('dark'));
+    if (isDarkActive && isAmoledEnabled) {
+        if (root && typeof root.setAttribute === 'function') root.setAttribute('data-amoled', 'true');
+    } else {
+        if (root && typeof root.removeAttribute === 'function') root.removeAttribute('data-amoled');
+    }
+    try {
+        const statusBar = window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.StatusBar;
+        if (statusBar && typeof statusBar.setBackgroundColor === 'function') {
+            const bg = isDarkActive ? (isAmoledEnabled ? '#000000' : '#0B1220') : '#F4F6FB';
+            const p = statusBar.setBackgroundColor({ color: bg });
+            if (p && typeof p.catch === 'function') p.catch(() => {});
+        }
+    } catch (e) {}
+}
 
 function initSettings() {
     // 1. Initialize bilingual engine
@@ -265,9 +303,10 @@ function initSettings() {
         I18n.init();
     }
 
-    // 2. Theme Setting
+    // 2. Theme & AMOLED Setting
     const savedTheme = localStorage.getItem('math_engine_az_theme') || localStorage.getItem('calcTheme') || 'auto';
     currentThemeSetting = (savedTheme === 'light' || savedTheme === 'dark') ? savedTheme : 'auto';
+    isAmoledEnabled = localStorage.getItem('math_engine_az_amoled') === '1';
     applyThemeSetting(currentThemeSetting);
 
     // Watch OS theme change when 'auto' is selected
@@ -295,17 +334,105 @@ function initSettings() {
         });
     }
 
-    // 3. Language Selector Grid (5 languages)
+    const amoledToggle = document.getElementById('amoledToggle');
+    if (amoledToggle) {
+        amoledToggle.checked = isAmoledEnabled;
+        amoledToggle.addEventListener('change', () => {
+            isAmoledEnabled = amoledToggle.checked;
+            localStorage.setItem('math_engine_az_amoled', isAmoledEnabled ? '1' : '0');
+            syncAmoledState();
+        });
+    }
+
+    // 2B. Calculation Settings (Angle Unit, Decimal Precision, Thousands Separator)
+    const savedAngle = (localStorage.getItem('math_engine_az_angle') || 'DEG').toUpperCase();
+    const initialAngle = (savedAngle === 'RAD' || savedAngle === 'GRAD') ? savedAngle : 'DEG';
+    if (typeof window.setAngleMode === 'function') {
+        window.setAngleMode(initialAngle, false);
+    } else if (typeof calcState !== 'undefined') {
+        calcState.angleMode = initialAngle;
+        const ab = document.getElementById('angleModeBtn');
+        if (ab) ab.textContent = initialAngle;
+    }
+    const angleSegmented = document.getElementById('angleSegmented');
+    if (angleSegmented) {
+        angleSegmented.querySelectorAll('[data-angle-val]').forEach(btn => {
+            btn.classList.toggle('active', btn.dataset.angleVal === initialAngle);
+            btn.addEventListener('click', () => {
+                const mode = btn.dataset.angleVal;
+                if (typeof window.setAngleMode === 'function') {
+                    window.setAngleMode(mode, false);
+                }
+            });
+        });
+    }
+
+    const savedPrecision = parseInt(localStorage.getItem('math_engine_az_precision') || '10', 10);
+    currentPrecision = [2, 4, 6, 10].includes(savedPrecision) ? savedPrecision : 10;
+    const precisionSegmented = document.getElementById('precisionSegmented');
+    if (precisionSegmented) {
+        precisionSegmented.querySelectorAll('[data-precision-val]').forEach(btn => {
+            btn.classList.toggle('active', parseInt(btn.dataset.precisionVal, 10) === currentPrecision);
+            btn.addEventListener('click', () => {
+                const val = parseInt(btn.dataset.precisionVal, 10);
+                if (![2, 4, 6, 10].includes(val)) return;
+                currentPrecision = val;
+                localStorage.setItem('math_engine_az_precision', String(val));
+                precisionSegmented.querySelectorAll('[data-precision-val]').forEach(b => b.classList.toggle('active', b === btn));
+                if (typeof calcState !== 'undefined' && calcState.justCalculated && calcState.expression.trim() && typeof evaluateCalc === 'function') {
+                    evaluateCalc();
+                }
+            });
+        });
+    }
+
+    const savedThousands = localStorage.getItem('math_engine_az_thousands');
+    isThousandsEnabled = savedThousands !== '0';
+    const thousandsToggle = document.getElementById('thousandsToggle');
+    if (thousandsToggle) {
+        thousandsToggle.checked = isThousandsEnabled;
+        thousandsToggle.addEventListener('change', () => {
+            isThousandsEnabled = thousandsToggle.checked;
+            localStorage.setItem('math_engine_az_thousands', isThousandsEnabled ? '1' : '0');
+            if (typeof updateCalcDisplay === 'function') {
+                updateCalcDisplay(lastCalcIsError);
+            }
+        });
+    }
+
+    // 3. Language Selector & Dedicated Sub-View (9 languages)
+    const settingsMainView = document.getElementById('settingsMainView');
+    const settingsLangView = document.getElementById('settingsLangView');
+    const openLangViewBtn = document.getElementById('openLangViewBtn');
+    const langBackBtn = document.getElementById('langBackBtn');
+    const currentLangSummary = document.getElementById('currentLangSummary');
+
+    if (openLangViewBtn && settingsMainView && settingsLangView) {
+        openLangViewBtn.addEventListener('click', () => {
+            settingsMainView.classList.add('hidden');
+            settingsLangView.classList.remove('hidden');
+        });
+    }
+    if (langBackBtn && settingsMainView && settingsLangView) {
+        langBackBtn.addEventListener('click', () => {
+            settingsLangView.classList.add('hidden');
+            settingsMainView.classList.remove('hidden');
+        });
+    }
+
     const langGrid = document.getElementById('langSelectorGrid');
     if (langGrid) {
         const curLang = window.I18n ? I18n.getLanguage() : 'az';
+        if (currentLangSummary) currentLangSummary.textContent = getLangDisplayName(curLang);
         const langButtons = langGrid.querySelectorAll('[data-lang]');
         const syncLangButtons = (lang) => {
             langButtons.forEach(b => {
                 const isActive = b.dataset.lang === lang;
                 b.classList.toggle('active', isActive);
                 b.setAttribute('aria-pressed', isActive ? 'true' : 'false');
+                b.setAttribute('aria-checked', isActive ? 'true' : 'false');
             });
+            if (currentLangSummary) currentLangSummary.textContent = getLangDisplayName(lang);
         };
         syncLangButtons(curLang);
         langButtons.forEach(btn => {
@@ -325,7 +452,7 @@ function initSettings() {
         });
     }
 
-    // 4. Haptic Feedback Setting (Single Toggle Switch)
+    // 4. Haptic Feedback & Key Sound Settings
     const savedHaptic = localStorage.getItem('math_engine_az_haptic');
     isHapticEnabled = savedHaptic !== '0';
     const hapticToggle = document.getElementById('hapticToggle');
@@ -336,17 +463,26 @@ function initSettings() {
             localStorage.setItem('math_engine_az_haptic', isHapticEnabled ? '1' : '0');
         });
     }
-    const hapticSegmented = document.getElementById('hapticSegmented');
-    if (hapticSegmented) {
-        hapticSegmented.querySelectorAll('.seg-btn').forEach(btn => {
-            const val = btn.dataset.hapticVal === '1';
-            btn.classList.toggle('active', val === isHapticEnabled);
-            btn.addEventListener('click', () => {
-                isHapticEnabled = btn.dataset.hapticVal === '1';
-                localStorage.setItem('math_engine_az_haptic', isHapticEnabled ? '1' : '0');
-                hapticSegmented.querySelectorAll('.seg-btn').forEach(b => b.classList.toggle('active', b === btn));
-                if (hapticToggle) hapticToggle.checked = isHapticEnabled;
-            });
+
+    isSoundEnabled = localStorage.getItem('math_engine_az_sound') === '1';
+    const soundToggle = document.getElementById('soundToggle');
+    if (soundToggle) {
+        soundToggle.checked = isSoundEnabled;
+        soundToggle.addEventListener('change', () => {
+            isSoundEnabled = soundToggle.checked;
+            localStorage.setItem('math_engine_az_sound', isSoundEnabled ? '1' : '0');
+            if (isSoundEnabled) triggerKeypadSound();
+        });
+    }
+
+    // Expandable Advanced Features Accordion
+    const labsToggleBtn = document.getElementById('labsToggleBtn');
+    const labsPanelBody = document.getElementById('labsPanelBody');
+    if (labsToggleBtn && labsPanelBody) {
+        labsToggleBtn.addEventListener('click', () => {
+            const expanded = labsToggleBtn.getAttribute('aria-expanded') === 'true';
+            labsToggleBtn.setAttribute('aria-expanded', expanded ? 'false' : 'true');
+            labsPanelBody.classList.toggle('hidden', expanded);
         });
     }
 
@@ -375,7 +511,10 @@ function applyTheme(isDark) {
             document.documentElement.style.backgroundColor = '';
         }
     } catch (e) {}
-    if (lastAppliedThemeDark === isDark) return;
+    if (lastAppliedThemeDark === isDark) {
+        syncAmoledState();
+        return;
+    }
     lastAppliedThemeDark = isDark;
     if (isDark) {
         document.documentElement.classList.add('dark');
@@ -390,17 +529,12 @@ function applyTheme(isDark) {
     // Sync native Android StatusBar icon contrast & background
     try {
         const statusBar = window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.StatusBar;
-        if (statusBar) {
-            if (typeof statusBar.setStyle === 'function') {
-                const p1 = statusBar.setStyle({ style: isDark ? 'DARK' : 'LIGHT' });
-                if (p1 && typeof p1.catch === 'function') p1.catch(() => {});
-            }
-            if (typeof statusBar.setBackgroundColor === 'function') {
-                const p2 = statusBar.setBackgroundColor({ color: isDark ? '#0B0F17' : '#F8FAFC' });
-                if (p2 && typeof p2.catch === 'function') p2.catch(() => {});
-            }
+        if (statusBar && typeof statusBar.setStyle === 'function') {
+            const p1 = statusBar.setStyle({ style: isDark ? 'DARK' : 'LIGHT' });
+            if (p1 && typeof p1.catch === 'function') p1.catch(() => {});
         }
     } catch (e) {}
+    syncAmoledState();
 }
 
 const CALC_KEYPAD_HAPTIC_MS = 12;
@@ -455,7 +589,34 @@ function showInvalidFormatToast() {
     showAppToast(msg);
 }
 
+function triggerKeypadSound() {
+    if (!isSoundEnabled) return;
+    try {
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (!AudioCtx) return;
+        if (!clickAudioCtx) {
+            clickAudioCtx = new AudioCtx();
+        }
+        if (clickAudioCtx.state === 'suspended' && typeof clickAudioCtx.resume === 'function') {
+            clickAudioCtx.resume().catch(() => {});
+        }
+        const now = clickAudioCtx.currentTime;
+        const osc = clickAudioCtx.createOscillator();
+        const gain = clickAudioCtx.createGain();
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(920, now);
+        osc.frequency.exponentialRampToValueAtTime(420, now + 0.008);
+        gain.gain.setValueAtTime(0.05, now);
+        gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.008);
+        osc.connect(gain);
+        gain.connect(clickAudioCtx.destination);
+        osc.start(now);
+        osc.stop(now + 0.009);
+    } catch (e) {}
+}
+
 function triggerKeypadHaptic() {
+    triggerKeypadSound();
     if (!isHapticEnabled) return;
     try {
         const apkUpdater = window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.ApkUpdater;
@@ -1022,6 +1183,8 @@ function updateVisualCard(tabId, subtabId) {
 /**
  * Live 2D Geometry Diagram Rendering
  */
+let currentGeoViewMode = '3d';
+
 function updateGeometryDiagram() {
     const geoContainer = document.getElementById('geometry-diagram-container');
     if (!geoContainer || !window.VisualCharts) return;
@@ -1051,7 +1214,16 @@ function updateGeometryDiagram() {
         });
     }
 
-    geoContainer.innerHTML = VisualCharts.renderGeometry(currentShape, currentMode, vals, lang);
+    geoContainer.innerHTML = VisualCharts.renderGeometry(currentShape, currentMode, vals, lang, currentGeoViewMode);
+    geoContainer.querySelectorAll('[data-geo-view]').forEach(btn => {
+        btn.addEventListener('click', () => {
+            const nextView = btn.dataset.geoView === '2d' ? '2d' : '3d';
+            if (nextView !== currentGeoViewMode) {
+                currentGeoViewMode = nextView;
+                updateGeometryDiagram();
+            }
+        });
+    });
 }
 
 /**
@@ -1648,13 +1820,25 @@ window.resetSettingsDefaults = function() {
     localStorage.removeItem('math_engine_az_theme');
     localStorage.removeItem('math_engine_az_lang');
     localStorage.removeItem('math_engine_az_haptic');
+    localStorage.removeItem('math_engine_az_amoled');
+    localStorage.removeItem('math_engine_az_angle');
+    localStorage.removeItem('math_engine_az_precision');
+    localStorage.removeItem('math_engine_az_thousands');
+    localStorage.removeItem('math_engine_az_sound');
     localStorage.removeItem('math_engine_az_labs_guide');
     localStorage.removeItem('calcTheme');
     localStorage.removeItem('calcKeypadMode');
 
     currentThemeSetting = 'auto';
-    applyThemeSetting('auto');
+    isAmoledEnabled = false;
     isHapticEnabled = true;
+    currentPrecision = 10;
+    isThousandsEnabled = true;
+    isSoundEnabled = false;
+    applyThemeSetting('auto');
+    if (typeof window.setAngleMode === 'function') {
+        window.setAngleMode('DEG', false);
+    }
 
     if (window.I18n) {
         I18n.setLanguage('az');
@@ -1667,20 +1851,29 @@ window.resetSettingsDefaults = function() {
     if (themeSeg) {
         themeSeg.querySelectorAll('.seg-btn').forEach(b => b.classList.toggle('active', b.dataset.themeVal === 'auto'));
     }
+    const amoledToggle = document.getElementById('amoledToggle');
+    if (amoledToggle) amoledToggle.checked = false;
+    const precSeg = document.getElementById('precisionSegmented');
+    if (precSeg) {
+        precSeg.querySelectorAll('[data-precision-val]').forEach(b => b.classList.toggle('active', b.dataset.precisionVal === '10'));
+    }
+    const thousandsToggle = document.getElementById('thousandsToggle');
+    if (thousandsToggle) thousandsToggle.checked = true;
+    const soundToggle = document.getElementById('soundToggle');
+    if (soundToggle) soundToggle.checked = false;
     const langGrid = document.getElementById('langSelectorGrid');
     if (langGrid) {
         langGrid.querySelectorAll('[data-lang]').forEach(b => {
             const isActive = b.dataset.lang === 'az';
             b.classList.toggle('active', isActive);
             b.setAttribute('aria-pressed', isActive ? 'true' : 'false');
+            b.setAttribute('aria-checked', isActive ? 'true' : 'false');
         });
     }
+    const currentLangSummary = document.getElementById('currentLangSummary');
+    if (currentLangSummary) currentLangSummary.textContent = getLangDisplayName('az');
     const hapticToggle = document.getElementById('hapticToggle');
     if (hapticToggle) hapticToggle.checked = true;
-    const hapticSeg = document.getElementById('hapticSegmented');
-    if (hapticSeg) {
-        hapticSeg.querySelectorAll('.seg-btn').forEach(b => b.classList.toggle('active', b.dataset.hapticVal === '1'));
-    }
     if (window.GuideBot) {
         if (typeof GuideBot.setEnabled === 'function') GuideBot.setEnabled(true);
         if (typeof GuideBot.setTriggerStyle === 'function') GuideBot.setTriggerStyle('edge_handle');
@@ -1866,7 +2059,7 @@ window.checkAndroidReleaseUpdate = async function() {
             const allNotFound = statuses.length > 0 && statuses.every(s => s === 404);
             if (allNotFound) {
                 statusEl.classList.add('is-success');
-                statusEl.textContent = tr('updateNoRelease', ui('u180', 'No GitHub .apk releases published yet — running Mobile v1.9.2', 'Hələ GitHub .apk buraxılışı dərc olunmayıb — Mobile v1.9.2 aktivdir.', (typeof lang !== 'undefined' ? lang : undefined)));
+                statusEl.textContent = tr('updateNoRelease', ui('u180', 'No GitHub .apk releases published yet — running Mobile v1.9.3', 'Hələ GitHub .apk buraxılışı dərc olunmayıb — Mobile v1.9.3 aktivdir.', (typeof lang !== 'undefined' ? lang : undefined)));
                 return;
             }
             statusEl.classList.add('is-error');
@@ -1917,7 +2110,7 @@ window.checkAndroidReleaseUpdate = async function() {
             }
         } else {
             statusEl.classList.add('is-success');
-            statusEl.textContent = tr('updateLatest', ui('u184', 'You are using the latest version (Mobile v1.9.2).', 'Ən son versiyadan istifadə edirsiniz (Mobile v1.9.2).', (typeof lang !== 'undefined' ? lang : undefined)));
+            statusEl.textContent = tr('updateLatest', ui('u184', 'You are using the latest version (Mobile v1.9.3).', 'Ən son versiyadan istifadə edirsiniz (Mobile v1.9.3).', (typeof lang !== 'undefined' ? lang : undefined)));
         }
     } catch (err) {
         statusEl.classList.add('is-error');
@@ -3021,15 +3214,25 @@ function initCalculator() {
     const angleBtn = document.getElementById('angleModeBtn');
     if (angleBtn) {
         angleBtn.addEventListener('click', () => {
-            const nextMode = calcState.angleMode === 'DEG' ? 'RAD' : 'DEG';
+            const order = ['DEG', 'RAD', 'GRAD'];
+            const idx = order.indexOf(calcState.angleMode);
+            const nextMode = order[(idx + 1) % order.length];
             setAngleMode(nextMode, false);
         });
     }
 
     function setAngleMode(mode, reEvaluate = false) {
-        calcState.angleMode = (mode === 'RAD') ? 'RAD' : 'DEG';
+        const up = String(mode || 'DEG').toUpperCase();
+        calcState.angleMode = (up === 'RAD' || up === 'GRAD') ? up : 'DEG';
+        try { localStorage.setItem('math_engine_az_angle', calcState.angleMode); } catch (e) {}
         const btn = document.getElementById('angleModeBtn');
         if (btn) btn.textContent = calcState.angleMode;
+        const angleSeg = document.getElementById('angleSegmented');
+        if (angleSeg) {
+            angleSeg.querySelectorAll('[data-angle-val]').forEach(b => {
+                b.classList.toggle('active', b.dataset.angleVal === calcState.angleMode);
+            });
+        }
         if (reEvaluate && calcState.expression.trim()) {
             evaluateCalc();
             return;
@@ -3930,14 +4133,23 @@ function updateCalcDisplay(isError = false) {
             plainResult = formatNumber(num / den);
         }
     }
-    resEl.textContent = plainResult;
+    const displayResult = isThousandsEnabled ? applyThousandsGrouping(plainResult) : plainResult;
+    resEl.textContent = displayResult;
 
-    const len = plainResult.length;
+    const len = displayResult.length;
     if (len > 18) {
         resEl.classList.add('text-long');
     } else if (len > 10) {
         resEl.classList.add('text-medium');
     }
+}
+
+function applyThousandsGrouping(valStr) {
+    const s = String(valStr || '');
+    if (!/^[−-]?\d+(\.\d+)?$/.test(s)) return s;
+    const parts = s.split('.');
+    parts[0] = parts[0].replace(/\B(?=(\d{3})+(?!\d))/g, ' ');
+    return parts.join('.');
 }
 
 function appendFunc(fn) {
@@ -4027,9 +4239,9 @@ function formatNumber(n) {
     if (Number.isInteger(n) && Math.abs(n) < 1e15) return n.toString();
 
     if (Math.abs(n) > 1e15 || (Math.abs(n) < 1e-6 && n !== 0)) {
-        return n.toExponential(6).replace(/\.?0+e/, 'e');
+        return n.toExponential(Math.min(currentPrecision, 6)).replace(/\.?0+e/, 'e');
     }
-    return n.toFixed(10).replace(/\.?0+$/, '');
+    return n.toFixed(currentPrecision).replace(/\.?0+$/, '');
 }
 
 function formatExprDisplay(expr) {

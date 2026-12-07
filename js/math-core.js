@@ -770,15 +770,24 @@
                 const a = stack.pop();
                 let res;
 
+                const toRad = (val) => {
+                    if (angleMode === 'DEG') return val * Math.PI / 180;
+                    if (angleMode === 'GRAD') return val * Math.PI / 200;
+                    return val;
+                };
+                const fromRad = (val) => {
+                    if (angleMode === 'DEG') return val * 180 / Math.PI;
+                    if (angleMode === 'GRAD') return val * 200 / Math.PI;
+                    return val;
+                };
+
                 switch (fn) {
                     case 'sin': {
-                        const rad = angleMode === 'DEG' ? (a * Math.PI / 180) : a;
-                        res = Math.sin(rad);
+                        res = Math.sin(toRad(a));
                         break;
                     }
                     case 'cos': {
-                        const rad = angleMode === 'DEG' ? (a * Math.PI / 180) : a;
-                        res = Math.cos(rad);
+                        res = Math.cos(toRad(a));
                         break;
                     }
                     case 'tan': {
@@ -787,13 +796,15 @@
                             if (mod < 1e-10 || Math.abs(mod - 180) < 1e-10) {
                                 throw new Error(ERRORS.TAN_ASYMPTOTE);
                             }
-                            res = Math.tan(a * Math.PI / 180);
-                        } else {
-                            if (Math.abs(Math.cos(a)) < 1e-14) {
+                        } else if (angleMode === 'GRAD') {
+                            const mod = Math.abs((a - 100) % 200);
+                            if (mod < 1e-10 || Math.abs(mod - 200) < 1e-10) {
                                 throw new Error(ERRORS.TAN_ASYMPTOTE);
                             }
-                            res = Math.tan(a);
+                        } else if (Math.abs(Math.cos(a)) < 1e-14) {
+                            throw new Error(ERRORS.TAN_ASYMPTOTE);
                         }
+                        res = Math.tan(toRad(a));
                         break;
                     }
                     case 'cot': {
@@ -802,30 +813,29 @@
                             if (mod < 1e-10 || Math.abs(mod - 180) < 1e-10) {
                                 throw new Error(ERRORS.COT_ASYMPTOTE);
                             }
-                            res = 1 / Math.tan(a * Math.PI / 180);
-                        } else {
-                            if (Math.abs(Math.sin(a)) < 1e-14) {
+                        } else if (angleMode === 'GRAD') {
+                            const mod = Math.abs(a % 200);
+                            if (mod < 1e-10 || Math.abs(mod - 200) < 1e-10) {
                                 throw new Error(ERRORS.COT_ASYMPTOTE);
                             }
-                            res = 1 / Math.tan(a);
+                        } else if (Math.abs(Math.sin(a)) < 1e-14) {
+                            throw new Error(ERRORS.COT_ASYMPTOTE);
                         }
+                        res = 1 / Math.tan(toRad(a));
                         break;
                     }
                     case 'asin': {
                         if (a < -1 || a > 1) throw new Error(ERRORS.ASIN_DOMAIN);
-                        res = Math.asin(a);
-                        if (angleMode === 'DEG') res = res * 180 / Math.PI;
+                        res = fromRad(Math.asin(a));
                         break;
                     }
                     case 'acos': {
                         if (a < -1 || a > 1) throw new Error(ERRORS.ACOS_DOMAIN);
-                        res = Math.acos(a);
-                        if (angleMode === 'DEG') res = res * 180 / Math.PI;
+                        res = fromRad(Math.acos(a));
                         break;
                     }
                     case 'atan': {
-                        res = Math.atan(a);
-                        if (angleMode === 'DEG') res = res * 180 / Math.PI;
+                        res = fromRad(Math.atan(a));
                         break;
                     }
                     case 'sqrt': {

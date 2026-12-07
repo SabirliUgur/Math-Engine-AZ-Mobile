@@ -54,10 +54,101 @@
         return 'az';
     }
 
+    const SOLID_SHAPES_3D = ['cube', 'cuboid', 'cylinder', 'cone', 'pyramid', 'frustum', 'sphere'];
+
+    function renderSolid2DCrossSection(shapeKey, vals, accent, accentFill, guideCol, textCol, textSec, fontMono, lang) {
+        switch (shapeKey) {
+            case 'cube': {
+                const aVal = formatVal(vals.a) || 'a';
+                return `
+                    <rect x="140" y="70" width="120" height="120" fill="${accentFill}" stroke="${accent}" stroke-width="2.5" />
+                    <line x1="140" y1="190" x2="260" y2="70" stroke="${guideCol}" stroke-width="1.8" stroke-dasharray="4 3" />
+                    <text x="200" y="215" fill="${textCol}" font-family="${fontMono}" font-size="13" font-weight="600" text-anchor="middle">a = ${aVal}</text>
+                    <text x="95" y="135" fill="${textCol}" font-family="${fontMono}" font-size="13" font-weight="600">a = ${aVal}</text>
+                    <text x="200" y="255" fill="${textSec}" font-family="${fontMono}" font-size="12" text-anchor="middle">${ui('u14', 'Cube', 'Kub', lang)} (2D): d = a√2</text>
+                `;
+            }
+            case 'cuboid': {
+                const aVal = formatVal(vals.a) || 'a';
+                const bVal = formatVal(vals.b) || 'b';
+                const cVal = formatVal(vals.c) || 'c';
+                return `
+                    <rect x="115" y="75" width="170" height="115" fill="${accentFill}" stroke="${accent}" stroke-width="2.5" />
+                    <line x1="115" y1="190" x2="285" y2="75" stroke="${guideCol}" stroke-width="1.8" stroke-dasharray="4 3" />
+                    <text x="200" y="214" fill="${textCol}" font-family="${fontMono}" font-size="12" font-weight="600" text-anchor="middle">a = ${aVal}</text>
+                    <text x="98" y="138" fill="${guideCol}" font-family="${fontMono}" font-size="12" font-weight="600" text-anchor="end">c = ${cVal}</text>
+                    <text x="200" y="255" fill="${textSec}" font-family="${fontMono}" font-size="12" text-anchor="middle">${ui('u15', 'Rectangular Prism', 'Düzbucaqlı Paralelepiped', lang)} (2D): b = ${bVal}</text>
+                `;
+            }
+            case 'cylinder': {
+                const rVal = formatVal(vals.r) || 'r';
+                const hVal = formatVal(vals.h) || 'h';
+                return `
+                    <rect x="140" y="75" width="120" height="120" fill="${accentFill}" stroke="${accent}" stroke-width="2.5" />
+                    <line x1="200" y1="75" x2="200" y2="195" stroke="${guideCol}" stroke-width="1.8" stroke-dasharray="4 3" />
+                    <line x1="200" y1="195" x2="260" y2="195" stroke="${accent}" stroke-width="2" />
+                    <text x="208" y="138" fill="${guideCol}" font-family="${fontMono}" font-size="12" font-weight="600">h = ${hVal}</text>
+                    <text x="230" y="215" fill="${textCol}" font-family="${fontMono}" font-size="12" font-weight="600" text-anchor="middle">r = ${rVal}</text>
+                    <text x="200" y="255" fill="${textSec}" font-family="${fontMono}" font-size="12" text-anchor="middle">${ui('u16', 'Cylinder', 'Silindr', lang)} (2D): 2r × h</text>
+                `;
+            }
+            case 'cone': {
+                const rVal = formatVal(vals.r) || 'r';
+                const hVal = formatVal(vals.h) || 'h';
+                return `
+                    <polygon points="200,60 125,195 275,195" fill="${accentFill}" stroke="${accent}" stroke-width="2.5" stroke-linejoin="round" />
+                    <line x1="200" y1="60" x2="200" y2="195" stroke="${guideCol}" stroke-width="2" stroke-dasharray="4 3" />
+                    <path d="M 200 183 L 212 183 L 212 195" fill="none" stroke="${guideCol}" stroke-width="1.5" />
+                    <text x="210" y="132" fill="${guideCol}" font-family="${fontMono}" font-size="12" font-weight="600">h = ${hVal}</text>
+                    <text x="238" y="214" fill="${textCol}" font-family="${fontMono}" font-size="12" font-weight="600" text-anchor="middle">r = ${rVal}</text>
+                    <text x="252" y="122" fill="${accent}" font-family="${fontMono}" font-size="12" font-weight="600">l</text>
+                    <text x="200" y="255" fill="${textSec}" font-family="${fontMono}" font-size="12" text-anchor="middle">${ui('u18', 'Cone', 'Konus', lang)} (2D): l² = r² + h²</text>
+                `;
+            }
+            case 'pyramid': {
+                const aVal = formatVal(vals.a) || 'a';
+                const hVal = formatVal(vals.h) || 'h';
+                return `
+                    <polygon points="200,60 125,195 275,195" fill="${accentFill}" stroke="${accent}" stroke-width="2.5" stroke-linejoin="round" />
+                    <line x1="200" y1="60" x2="200" y2="195" stroke="${guideCol}" stroke-width="2" stroke-dasharray="4 3" />
+                    <path d="M 200 183 L 212 183 L 212 195" fill="none" stroke="${guideCol}" stroke-width="1.5" />
+                    <text x="210" y="132" fill="${guideCol}" font-family="${fontMono}" font-size="12" font-weight="600">h = ${hVal}</text>
+                    <text x="200" y="216" fill="${textCol}" font-family="${fontMono}" font-size="12" font-weight="600" text-anchor="middle">a = ${aVal}</text>
+                    <text x="200" y="255" fill="${textSec}" font-family="${fontMono}" font-size="12" text-anchor="middle">${ui('u19', 'Square Pyramid', 'Düzgün Dördbucaqlı Piramida', lang)} (2D)</text>
+                `;
+            }
+            case 'frustum': {
+                const RVal = formatVal(vals.R) || 'R';
+                const rVal = formatVal(vals.r) || 'r';
+                const hVal = formatVal(vals.h) || 'h';
+                return `
+                    <polygon points="150,75 250,75 290,195 110,195" fill="${accentFill}" stroke="${accent}" stroke-width="2.5" stroke-linejoin="round" />
+                    <line x1="200" y1="75" x2="200" y2="195" stroke="${guideCol}" stroke-width="2" stroke-dasharray="4 3" />
+                    <text x="208" y="140" fill="${guideCol}" font-family="${fontMono}" font-size="12" font-weight="600">h = ${hVal}</text>
+                    <text x="200" y="66" fill="${textCol}" font-family="${fontMono}" font-size="12" font-weight="600" text-anchor="middle">2r = 2·${rVal}</text>
+                    <text x="200" y="215" fill="${textCol}" font-family="${fontMono}" font-size="12" font-weight="600" text-anchor="middle">2R = 2·${RVal}</text>
+                    <text x="200" y="255" fill="${textSec}" font-family="${fontMono}" font-size="12" text-anchor="middle">${ui('u20', 'Conical Frustum', 'Kəsik Konus', lang)} (2D)</text>
+                `;
+            }
+            case 'sphere': {
+                const rVal = formatVal(vals.r) || 'r';
+                return `
+                    <circle cx="200" cy="135" r="75" fill="${accentFill}" stroke="${accent}" stroke-width="2.5" />
+                    <circle cx="200" cy="135" r="4" fill="${accent}" />
+                    <line x1="200" y1="135" x2="275" y2="135" stroke="${guideCol}" stroke-width="2.2" />
+                    <text x="238" y="126" fill="${guideCol}" font-family="${fontMono}" font-size="12" font-weight="600">r = ${rVal}</text>
+                    <text x="200" y="250" fill="${textSec}" font-family="${fontMono}" font-size="12" text-anchor="middle">${ui('u17', 'Sphere', 'Kürə', lang)} (2D): d = 2r</text>
+                `;
+            }
+            default:
+                return '';
+        }
+    }
+
     /**
-     * Render dynamic 2D Geometric Diagram SVG
+     * Render dynamic 2D/3D Geometric Diagram SVG
      */
-    function renderGeometry(shapeKey, modeId, vals = {}, lang) {
+    function renderGeometry(shapeKey, modeId, vals = {}, lang, viewMode = '3d') {
         if (!shapeKey) return '';
 
         const w = 400;
@@ -494,10 +585,40 @@
                 content = `<text x="200" y="140" fill="${textSec}" font-family="${fontMono}" font-size="13" text-anchor="middle">${ui('u24', 'No shape selected', 'Fiqur seçilməyib', (typeof lang !== 'undefined' ? lang : undefined))}</text>`;
         }
 
-        return `
+        const is3DSolid = SOLID_SHAPES_3D.includes(shapeKey);
+        const activeView = (is3DSolid && viewMode === '2d') ? '2d' : '3d';
+        if (is3DSolid && activeView === '2d') {
+            content = renderSolid2DCrossSection(shapeKey, vals, accent, accentFill, guideCol, textCol, textSec, fontMono, lang);
+        }
+
+        const svgMarkup = `
             <svg class="w-full h-full" viewBox="0 0 ${w} ${h}" preserveAspectRatio="xMidYMid meet" xmlns="http://www.w3.org/2000/svg">
                 ${content}
             </svg>
+        `;
+
+        if (!is3DSolid) {
+            return `<div class="geo-diagram-stage">${svgMarkup}</div>`;
+        }
+
+        const label2d = (typeof window !== 'undefined' && window.I18n && typeof window.I18n.t === 'function')
+            ? window.I18n.t('geoView2D', '2D Çertyoj')
+            : ui('geoView2D', '2D Blueprint', '2D Çertyoj', lang);
+        const label3d = (typeof window !== 'undefined' && window.I18n && typeof window.I18n.t === 'function')
+            ? window.I18n.t('geoView3D', '3D Görünüş')
+            : ui('geoView3D', '3D View', '3D Görünüş', lang);
+
+        return `
+            <div class="geo-blueprint-card">
+                <div class="geo-blueprint-header">
+                    <span class="geo-blueprint-summary">${shapeKey.toUpperCase()}</span>
+                    <div class="geo-view-tabs" role="tablist">
+                        <button type="button" class="geo-view-tab ${activeView === '2d' ? 'active' : ''}" data-geo-view="2d" role="tab" aria-selected="${activeView === '2d'}">${label2d}</button>
+                        <button type="button" class="geo-view-tab ${activeView === '3d' ? 'active' : ''}" data-geo-view="3d" role="tab" aria-selected="${activeView === '3d'}">${label3d}</button>
+                    </div>
+                </div>
+                <div class="geo-diagram-stage">${svgMarkup}</div>
+            </div>
         `;
     }
 
