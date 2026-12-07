@@ -3885,6 +3885,15 @@
         return null;
     }
 
+    /** v1.9.6: 9-language unit names (az/en inline, others from I18N table; no hardcoded-AZ fallback). */
+    function localizedUnitName(u, lang) {
+        if (lang === 'az') return u.az;
+        if (lang === 'en') return u.en;
+        const tbl = (typeof globalThis !== 'undefined' && globalThis.UNIT_NAME_I18N) ? globalThis.UNIT_NAME_I18N : null;
+        const hit = tbl && tbl[u.id] && tbl[u.id][lang];
+        return hit || u.en;
+    }
+
     /** Return ordered metadata list of unit categories and units for UI rendering. */
     function getUnitCategories(lang = getActiveLang()) {
         const isEn = lang === 'en';
@@ -3897,7 +3906,7 @@
             units: Object.values(cat.units).map(u => ({
                 id: u.id,
                 symbol: u.symbol,
-                name: isEn ? u.en : u.az,
+                name: localizedUnitName(u, lang),
                 az: u.az,
                 en: u.en,
                 toBase: u.toBase,
@@ -3913,7 +3922,7 @@
         return Object.values(cat.units).map(u => ({
             id: u.id,
             symbol: u.symbol,
-            name: isEn ? u.en : u.az,
+            name: localizedUnitName(u, lang),
             az: u.az,
             en: u.en,
             toBase: u.toBase,

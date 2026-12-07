@@ -1,10 +1,10 @@
 /* ============================================================
-   ELMI KALKULYATOR — APP.JS (Mobile v1.9.5 — Capacitor Android Edition)
+   ELMI KALKULYATOR — APP.JS (Mobile v1.9.6 — Capacitor Android Edition)
    Bütün riyazi hesablamalar lokal olaraq MathCore mühərriki ilə icra olunur.
    Heç bir eval() və ya new Function() istifadə olunmur.
    ============================================================ */
 
-const APP_MOBILE_VERSION = '1.9.5';
+const APP_MOBILE_VERSION = '1.9.6';
 const GITHUB_RELEASES_API = 'https://api.github.com/repos/SabirliUgur/Math-Engine-AZ-Mobile/releases/latest';
 const GITHUB_RELEASES_LIST_API = 'https://api.github.com/repos/SabirliUgur/Math-Engine-AZ-Mobile/releases?per_page=30';
 const GITHUB_API_HEADERS = {
@@ -417,12 +417,14 @@ function initSettings() {
         openLangViewBtn.addEventListener('click', () => {
             settingsMainView.classList.add('hidden');
             settingsLangView.classList.remove('hidden');
+            lockScrollTop();
         });
     }
     if (langBackBtn && settingsMainView && settingsLangView) {
         langBackBtn.addEventListener('click', () => {
             settingsLangView.classList.add('hidden');
             settingsMainView.classList.remove('hidden');
+            lockScrollTop();
         });
     }
 
@@ -672,6 +674,31 @@ function triggerHapticSelection() {
 /* ==========================================================
    2. MOBILE SIDEBAR DRAWER
    ========================================================== */
+/* v1.9.6: Lock viewport/scroll containers at the top (Enter + language sub-view) */
+function lockScrollTop() {
+    const reset = () => {
+        try { window.scrollTo(0, 0); } catch (_) { /* noop */ }
+        if (document.documentElement) document.documentElement.scrollTop = 0;
+        if (document.body) document.body.scrollTop = 0;
+        ['sec-settings', 'settingsMainView', 'settingsLangView', 'sec-calculator'].forEach((id) => {
+            const el = document.getElementById(id);
+            if (el) el.scrollTop = 0;
+        });
+        const mainEl = document.querySelector('main.split-workspace-grid');
+        if (mainEl) mainEl.scrollTop = 0;
+        document.querySelectorAll('.main-workspace').forEach((ws) => {
+            ws.classList.add('is-scroll-locking');
+            ws.scrollTop = 0;
+            setTimeout(() => ws.classList.remove('is-scroll-locking'), 120);
+        });
+        const active = document.activeElement;
+        if (active && active.closest && active.closest('#langSelectorGrid') && typeof active.blur === 'function') active.blur();
+    };
+    reset();
+    if (typeof requestAnimationFrame === 'function') requestAnimationFrame(reset);
+    setTimeout(reset, 60);
+}
+
 function bindDrawerButtonIsolation(rootEl) {
     if (!rootEl) return;
     const stopOnly = (e) => {
@@ -686,6 +713,7 @@ function bindDrawerButtonIsolation(rootEl) {
     if (typeof rootEl.querySelectorAll === 'function') {
         rootEl.querySelectorAll('button, [role="button"], select, .history-item-btn').forEach((btn) => {
             if (btn.__drawerBtnIsolated) return;
+            if (btn.closest && btn.closest('#historyList')) return; // v1.9.6: history cards rely on #historyList delegation
             btn.__drawerBtnIsolated = true;
             ['pointerdown', 'touchstart', 'click'].forEach((evt) => {
                 btn.addEventListener(evt, stopOnly);
@@ -2072,7 +2100,7 @@ window.checkAndroidReleaseUpdate = async function() {
             const allNotFound = statuses.length > 0 && statuses.every(s => s === 404);
             if (allNotFound) {
                 statusEl.classList.add('is-success');
-                statusEl.textContent = tr('updateNoRelease', ui('u180', 'No GitHub .apk releases published yet — running Mobile v1.9.5', 'Hələ GitHub .apk buraxılışı dərc olunmayıb — Mobile v1.9.5 aktivdir.', (typeof lang !== 'undefined' ? lang : undefined)));
+                statusEl.textContent = tr('updateNoRelease', ui('u180', 'No GitHub .apk releases published yet — running Mobile v1.9.6', 'Hələ GitHub .apk buraxılışı dərc olunmayıb — Mobile v1.9.6 aktivdir.', (typeof lang !== 'undefined' ? lang : undefined)));
                 return;
             }
             statusEl.classList.add('is-error');
@@ -2123,7 +2151,7 @@ window.checkAndroidReleaseUpdate = async function() {
             }
         } else {
             statusEl.classList.add('is-success');
-            statusEl.textContent = tr('updateLatest', ui('u184', 'You are using the latest version (Mobile v1.9.5).', 'Ən son versiyadan istifadə edirsiniz (Mobile v1.9.5).', (typeof lang !== 'undefined' ? lang : undefined)));
+            statusEl.textContent = tr('updateLatest', ui('u184', 'You are using the latest version (Mobile v1.9.6).', 'Ən son versiyadan istifadə edirsiniz (Mobile v1.9.6).', (typeof lang !== 'undefined' ? lang : undefined)));
         }
     } catch (err) {
         statusEl.classList.add('is-error');
@@ -3063,6 +3091,7 @@ function renderHistory() {
 function useHistoryItem(index) {
     const item = historyData[index];
     if (!item) return;
+    closeMobileSidebar();
 
     const valToInsert = item.result;
 
@@ -3711,6 +3740,7 @@ function handleCalcButton(action, value) {
                 break;
             case 'equals':
                 evaluateCalc();
+                lockScrollTop();
                 return;
         }
         return;
@@ -3853,6 +3883,7 @@ function handleCalcButton(action, value) {
             break;
         case 'equals':
             evaluateCalc();
+            lockScrollTop();
             return;
     }
 
@@ -4394,6 +4425,25 @@ const shapes = {
         ]
     }
 };
+
+/* v1.9.6: attach 9-language geometry labels (tr/ru/de/fr/it/pl/es) from I18N table, keyed by English text */
+(function localizeGeometryShapes() {
+    const table = (typeof globalThis !== 'undefined' && globalThis.GEO_LABEL_I18N) ? globalThis.GEO_LABEL_I18N : null;
+    if (!table) return;
+    const apply = (obj) => {
+        if (!obj || typeof obj.en !== 'string') return;
+        const tr = table[obj.en];
+        if (tr) Object.keys(tr).forEach((code) => { obj[code] = tr[code]; });
+    };
+    Object.keys(shapes).forEach((key) => {
+        const shape = shapes[key];
+        apply(shape.name);
+        (shape.modes || []).forEach((mode) => {
+            apply(mode.label);
+            (mode.inputs || []).forEach((inp) => apply(inp.label));
+        });
+    });
+})();
 
 let currentShape = null;
 let currentMode = null;

@@ -257,30 +257,30 @@ it('Smooth page transitions and mobile safe-area rules exist in CSS & HTML', () 
 // -------------------------------------------------------------
 console.log('\n[5] Capacitor Config & Mobile v1.0.0 Metadata');
 
-it('package.json & capacitor.config.json match Mobile v1.9.5 Android specs', () => {
+it('package.json & capacitor.config.json match Mobile v1.9.6 Android specs', () => {
     const pkg = JSON.parse(fs.readFileSync(path.join(ROOT, 'package.json'), 'utf8'));
     const cap = JSON.parse(fs.readFileSync(path.join(ROOT, 'capacitor.config.json'), 'utf8'));
-    assert.strictEqual(pkg.version, '1.9.5');
+    assert.strictEqual(pkg.version, '1.9.6');
     assert.strictEqual(cap.appId, 'com.sabirliugur.mathengineaz');
     assert.strictEqual(cap.appName, 'Math EA');
     assert.strictEqual(cap.webDir, 'www');
     assert.ok(fs.existsSync(path.join(ROOT, 'scripts/build-www.js')), 'scripts/build-www.js must exist');
 });
 
-it('Version metadata across index.html, i18n.js, README.md, CHANGELOG.md reflects Mobile v1.9.5 & Update Checker targets Math-Engine-AZ-Mobile', () => {
+it('Version metadata across index.html, i18n.js, README.md, CHANGELOG.md reflects Mobile v1.9.6 & Update Checker targets Math-Engine-AZ-Mobile', () => {
     const readme = fs.readFileSync(path.join(ROOT, 'README.md'), 'utf8');
     const changelog = fs.readFileSync(path.join(ROOT, 'CHANGELOG.md'), 'utf8');
     const pkg = JSON.parse(fs.readFileSync(path.join(ROOT, 'package.json'), 'utf8'));
-    assert.ok(html.includes('Mobile v1.9.5'), 'index.html should show Mobile v1.7.1');
+    assert.ok(html.includes('Mobile v1.9.6'), 'index.html should show Mobile v1.7.1');
     assert.ok(html.includes('id="checkUpdateBtn"') && appJs.includes('checkAndroidReleaseUpdate'), 'GitHub Release checker must be present');
-    assert.ok(appJs.includes("const APP_MOBILE_VERSION = '1.9.5'"), 'APP_MOBILE_VERSION must be 1.9.5');
+    assert.ok(appJs.includes("const APP_MOBILE_VERSION = '1.9.6'"), 'APP_MOBILE_VERSION must be 1.9.6');
     assert.ok(appJs.includes('https://api.github.com/repos/SabirliUgur/Math-Engine-AZ-Mobile/releases/latest'), 'Update API must point to Math-Engine-AZ-Mobile');
     assert.ok(appJs.includes('https://github.com/SabirliUgur/Math-Engine-AZ-Mobile/releases'), 'Releases URL must point to Math-Engine-AZ-Mobile');
     assert.ok(!appJs.includes('repos/SabirliUgur/Math-Engine-AZ/releases'), 'Old web repo release endpoint must not be referenced');
     assert.strictEqual(pkg.repository.url, 'git+https://github.com/SabirliUgur/Math-Engine-AZ-Mobile.git');
     assert.ok(!html.includes('class="settings-info-title"') && !html.includes('class="settings-info-desc"'), 'Duplicate inner Sistem Məlumatı heading/subtitle must be removed');
-    assert.ok(I18n.TRANSLATIONS.az.appVersionVal.includes('Mobile v1.9.5'));
-    assert.ok(I18n.TRANSLATIONS.en.appVersionVal.includes('Mobile v1.9.5'));
+    assert.ok(I18n.TRANSLATIONS.az.appVersionVal.includes('Mobile v1.9.6'));
+    assert.ok(I18n.TRANSLATIONS.en.appVersionVal.includes('Mobile v1.9.6'));
     assert.ok(readme.includes('Mobile v1.7.1') && readme.includes('SabirliUgur/Math-Engine-AZ-Mobile'));
     assert.ok(changelog.includes('Mobile v1.7.1'));
 });
@@ -290,8 +290,8 @@ it('Capacitor android/ project is initialized with com.sabirliugur.mathengineaz 
     const strings = fs.readFileSync(path.join(ROOT, 'android/app/src/main/res/values/strings.xml'), 'utf8');
     const manifest = fs.readFileSync(path.join(ROOT, 'android/app/src/main/AndroidManifest.xml'), 'utf8');
     assert.ok(gradle.includes('applicationId "com.sabirliugur.mathengineaz"'));
-    assert.ok(gradle.includes('versionCode 33'));
-    assert.ok(gradle.includes('versionName "1.9.5"'));
+    assert.ok(gradle.includes('versionCode 34'));
+    assert.ok(gradle.includes('versionName "1.9.6"'));
     assert.ok(strings.includes('<string name="app_name">Math EA</string>'));
     assert.ok(manifest.includes('android:windowSoftInputMode="adjustResize"'));
     assert.ok(fs.existsSync(path.join(ROOT, 'android/app/src/main/assets/public/index.html')), 'Synced public/index.html must exist in Android assets');
@@ -1350,9 +1350,9 @@ it('Formula Hub contains b² superscript and Pythagorean Identity query isolates
     assert.ok(!pythMatches.formulas.some(f => f.id === 'alg_diff_squares'), 'Must not match Difference of Squares');
 });
 
-it('English up-to-date banner is localized as "You are using the latest version (Mobile v1.9.5)."', () => {
-    assert.strictEqual(I18n.TRANSLATIONS.en.updateLatest, 'You are using the latest version (Mobile v1.9.5).');
-    assert.ok(appJs.includes('You are using the latest version (Mobile v1.9.5).'), 'app.js must include v1.7.1 latest version string');
+it('English up-to-date banner is localized as "You are using the latest version (Mobile v1.9.6)."', () => {
+    assert.strictEqual(I18n.TRANSLATIONS.en.updateLatest, 'You are using the latest version (Mobile v1.9.6).');
+    assert.ok(appJs.includes('You are using the latest version (Mobile v1.9.6).'), 'app.js must include v1.7.1 latest version string');
 });
 
 // -------------------------------------------------------------
@@ -2336,7 +2336,7 @@ it('style.css locks horizontal overflow and calculator height', () => {
         assert.ok(/key-eq key-span-2"/.test(abc) && !abc.includes('key-span-3'), 'enter must span 2 columns');
         assert.ok(css.includes('grid-template-rows: repeat(6, minmax(0, 1fr))'));
         assert.ok(!css.includes('repeat(5, 1fr)'));
-        assert.ok(html.includes('js/theme-boot.js?v=1.9.5'));
+        assert.ok(html.includes('js/theme-boot.js?v=1.9.6'));
         assert.ok(/#sec-calculator\.tab-section\.active\s*\{[^}]*animation:\s*none/.test(css), 'calculator entry must not fade');
         const main = fs.readFileSync(path.join(ROOT, 'android/app/src/main/java/com/sabirliugur/mathengineaz/MainActivity.java'), 'utf8');
         assert.ok(main.includes('setOnApplyWindowInsetsListener') && main.includes('Type.systemBars()'));
@@ -2392,15 +2392,15 @@ it('style.css locks horizontal overflow and calculator height', () => {
         const historyIdx = html.indexOf('id="historyList"');
         const footerSettingsIdx = html.indexOf('class="sidebar-footer-settings"');
         assert.ok(historyIdx > 0 && footerSettingsIdx > historyIdx, 'sidebar-footer-settings must appear below historyList in drawer');
-        assert.ok(html.includes('js/theme-boot.js?v=1.9.5'), 'index.html must reference theme-boot.js?v=1.9.5');
+        assert.ok(html.includes('js/theme-boot.js?v=1.9.6'), 'index.html must reference theme-boot.js?v=1.9.6');
     });
 
-    it('Mobile v1.9.5: UI/i18n Polish, Live Thousands Separator, Classic 2D Wireframes & Motion Choreography', () => {
+    it('Mobile v1.9.6: UI/i18n Polish, Live Thousands Separator, Classic 2D Wireframes & Motion Choreography', () => {
         // 1. Settings reset card vertical stack, button wrapping, es i18n version & Unicode settings headers
         assert.ok(/\.settings-reset-card\s*\{[^}]*flex-direction:\s*column/.test(css), 'settings-reset-card must stack vertically');
         assert.ok(/\.reset-defaults-btn\s*\{[^}]*white-space:\s*normal/.test(css), 'reset-defaults-btn must wrap long DE/PL labels');
-        assert.strictEqual(I18n.TRANSLATIONS.es.appVersionVal, 'Móvil v1.9.5 (Android Capacitor)');
-        assert.strictEqual(I18n.TRANSLATIONS.es.updateLatest, 'Estás usando la versión más reciente (Móvil v1.9.5).');
+        assert.strictEqual(I18n.TRANSLATIONS.es.appVersionVal, 'Móvil v1.9.6 (Android Capacitor)');
+        assert.strictEqual(I18n.TRANSLATIONS.es.updateLatest, 'Estás usando la versión más reciente (Móvil v1.9.6).');
         assert.ok(/\.settings-section-label\s*\{[^}]*text-transform:\s*none/.test(css), 'Settings section headers must not force uppercase on AZ diacritics');
 
         // 2. Top bar alignment (#sidebarToggle + #calcConverterToggleBtn inside #workspaceTopBar) & formula pill gap
@@ -2425,10 +2425,102 @@ it('style.css locks horizontal overflow and calculator height', () => {
             assert.ok(svg2d.includes('stroke-dasharray'), `${shape} 2D wireframe must preserve dashed hidden/guide edges`);
         });
 
-        // 5. v1.9.5 motion choreography & reduced-motion guard
-        assert.ok(css.includes('@keyframes keypadLayerSwap') && css.includes('@keyframes solverSlideUp'), 'v1.9.5 keyframes must be defined');
+        // 5. v1.9.6 motion choreography & reduced-motion guard
+        assert.ok(css.includes('@keyframes keypadLayerSwap') && css.includes('@keyframes solverSlideUp'), 'v1.9.6 keyframes must be defined');
         assert.ok(/#sec-calculator\.tab-section\.active\.is-tab-entering/.test(css), 'Calculator tab re-entry animation class must exist');
         assert.ok(css.includes('@media (prefers-reduced-motion: reduce)'), 'Reduced motion guard must be present');
+    });
+
+    it('Mobile v1.9.6 regression lock: History click-to-insert loads value into calculator editor and closes drawer', () => {
+        // Behavioral: per-card stopPropagation must NOT swallow clicks before #historyList delegation
+        const m = appJs.match(/function bindDrawerButtonIsolation\(rootEl\) \{[\s\S]*?\r?\n\}\r?\n/);
+        assert.ok(m, 'bindDrawerButtonIsolation must exist');
+        const sandbox = {};
+        vm.runInNewContext(m[0] + '\nthis.fn = bindDrawerButtonIsolation;', sandbox);
+        const makeEl = (inHistory) => ({
+            listeners: {},
+            closest(sel) { return (inHistory && sel === '#historyList') ? {} : null; },
+            addEventListener(evt, cb) { (this.listeners[evt] = this.listeners[evt] || []).push(cb); }
+        });
+        const card = makeEl(true);
+        const outerBtn = makeEl(false);
+        const root = {
+            listeners: {},
+            addEventListener(evt, cb) { (this.listeners[evt] = this.listeners[evt] || []).push(cb); },
+            querySelectorAll: () => [card, outerBtn]
+        };
+        sandbox.fn(root);
+        assert.ok(!card.listeners.click, 'History cards must not get a click stopPropagation that blocks #historyList delegation');
+        assert.ok(outerBtn.listeners.click && outerBtn.listeners.pointerdown && outerBtn.listeners.touchstart, 'Non-history drawer buttons keep stopPropagation isolation');
+        assert.ok(root.listeners.click, 'Drawer root keeps click isolation');
+
+        // Static: delegate + useHistoryItem switch to calculator, insert into VisualMathEditor and close the drawer
+        const useFn = appJs.match(/function useHistoryItem\(index\) \{[\s\S]*?\r?\n\}\r?\n/)[0];
+        assert.ok(useFn.includes('closeMobileSidebar()'), 'useHistoryItem must close the drawer');
+        assert.ok(useFn.includes('[data-tab="calculator"]') && useFn.includes('VisualMathEditor.setExpression'), 'useHistoryItem must switch to Kalkulyator and set the editor value');
+        assert.ok(appJs.includes("event.target.closest('.h-pin-btn[data-pin-id]')") && appJs.includes("closest('.h-label-btn[data-label-id]')"), 'Pin/Rename taps must be handled before card insert');
+    });
+
+    it('Mobile v1.9.6 regression lock: Enter and İnterfeys dili do not scroll the page; scrollTop locked to 0', () => {
+        const evalFn = appJs.match(/function evaluateCalc\(\) \{[\s\S]*?\r?\n\}\r?\n/)[0];
+        assert.ok(!/scrollIntoView|scrollTo\(/.test(evalFn), 'evaluateCalc must not call scrollIntoView/scrollTo');
+        assert.ok(!/scrollIntoView/.test(appJs), 'app.js must not call scrollIntoView');
+        const lockFn = appJs.match(/function lockScrollTop\(\) \{[\s\S]*?\r?\n\}\r?\n/)[0];
+        assert.ok(lockFn.includes('window.scrollTo(0, 0)') && lockFn.includes('scrollTop = 0'), 'lockScrollTop must reset window and container scroll to 0');
+        assert.ok(/case 'equals':\s*evaluateCalc\(\);\s*lockScrollTop\(\);/.test(appJs), 'Enter (equals) must lock scroll at top');
+        assert.ok(/settingsLangView\.classList\.remove\('hidden'\);\s*lockScrollTop\(\);/.test(appJs), 'Opening İnterfeys dili must reset scroll to 0');
+        assert.ok(/settingsMainView\.classList\.remove\('hidden'\);\s*lockScrollTop\(\);/.test(appJs), 'Returning from İnterfeys dili must reset scroll to 0');
+        assert.ok(/\.main-workspace\.is-scroll-locking\s*\{[^}]*scroll-behavior:\s*auto/.test(css), 'Scroll lock must bypass smooth scrolling');
+    });
+
+    it('Mobile v1.9.6 regression lock: [ ← ] / [ → ] split keys share equal 1fr 1fr sizing', () => {
+        assert.ok(/\.calc-key-split\s*\{[^}]*grid-template-columns:\s*1fr 1fr;[^}]*width:\s*100%/.test(css), '.calc-key-split must be 1fr 1fr at width 100%');
+        assert.ok(/\.calc-key-split \.key-split-half\s*\{[^}]*min-width:\s*0;[^}]*width:\s*100%/.test(css) || /\.calc-key-split \.key-split-half\s*\{[^}]*width:\s*100%;[^}]*min-width:\s*0/.test(css), 'Split halves need width:100% and min-width:0');
+        assert.strictEqual((html.match(/key-split-half/g) || []).length, 2, 'Exactly two split halves (← and →)');
+    });
+
+    it('Mobile v1.9.6: drawer subtitle removed, legacy Formulas header hidden, Share button contained, unified keypad safe-area', () => {
+        assert.ok(!html.includes('brand-subtitle') && !css.includes('.brand-subtitle'), 'Drawer must show only Math EA brand title');
+        assert.ok(/#sec-algebra:has\(#sub-formulas\.active\)[^{]*#algebraSubTabs/.test(css), 'Legacy Cəbr header/sub-tab cluster must be hidden in Formulas');
+        assert.ok(/\.solver-share-btn\s*\{[^}]*flex-shrink:\s*0;[^}]*max-width:\s*100%/.test(css.slice(css.indexOf('v1.9.6: SURGICAL'))), 'Share button must not overflow');
+        assert.ok(/\.card-header-flex > \.flex\.flex-col\s*\{[^}]*min-width:\s*0/.test(css), 'Header text must have min-width:0');
+        assert.ok(/\.calc-buttons-wrap\s*\{[^}]*env\(safe-area-inset-bottom/.test(css.slice(css.indexOf('v1.9.6: SURGICAL'))), 'Keypad wrap must reserve bottom safe-area for all three layers');
+    });
+
+    it('Mobile v1.9.6: unit names and Geometry labels are localized in all 9 languages without AZ fallback', () => {
+        const LANGS = ['az', 'en', 'tr', 'ru', 'de', 'fr', 'it', 'pl', 'es'];
+        const cats = ['angle', 'length', 'area', 'volume', 'mass', 'speed', 'energy', 'pressure'];
+        ['tr', 'ru', 'de', 'fr', 'it', 'pl', 'es'].forEach(lang => {
+            cats.forEach(cat => {
+                MathCore.getUnitsForCategory(cat, lang).forEach(u => {
+                    assert.ok(globalThis.UNIT_NAME_I18N[u.id] && globalThis.UNIT_NAME_I18N[u.id][lang], `Missing ${lang} unit name for ${u.id}`);
+                    assert.strictEqual(u.name, globalThis.UNIT_NAME_I18N[u.id][lang]);
+                });
+            });
+        });
+        assert.strictEqual(MathCore.getUnitsForCategory('speed', 'de').find(u => u.id === 'kmh').name, 'Kilometer/Stunde');
+        assert.strictEqual(MathCore.getUnitsForCategory('volume', 'fr').find(u => u.id === 'fl_oz').name, 'Once liquide (US)');
+
+        // Geometry labels: every en label in app.js `shapes` has all 7 extra translations
+        const shapesSrc = appJs.slice(appJs.indexOf('const shapes = {'), appJs.indexOf('let currentShape = null;'));
+        const ens = new Set([...shapesSrc.matchAll(/az: '[^']*', en: '([^']*)'/g)].map(x => x[1]));
+        assert.ok(ens.has('Bottom radius (R)') && ens.has('Top radius (r)') && ens.has('Height (h)'), 'Frustum labels present');
+        ens.forEach(en => {
+            assert.ok(globalThis.GEO_LABEL_I18N[en], `GEO_LABEL_I18N missing "${en}"`);
+            LANGS.filter(l => l !== 'az' && l !== 'en').forEach(l => assert.ok(globalThis.GEO_LABEL_I18N[en][l], `GEO "${en}" missing ${l}`));
+        });
+        assert.strictEqual(globalThis.GEO_LABEL_I18N['Bottom radius (R)'].de, 'Unterer Radius (R)');
+        assert.strictEqual(globalThis.GEO_LABEL_I18N['Conical Frustum'].pl, 'Stożek ścięty');
+    });
+
+    it('Mobile v1.9.6: version bump synchronized (1.9.6 / versionCode 34)', () => {
+        const gradle = fs.readFileSync(path.join(ROOT, 'android/app/build.gradle'), 'utf8');
+        assert.ok(/versionCode 34/.test(gradle) && /versionName "1\.9\.6"/.test(gradle));
+        assert.strictEqual(JSON.parse(fs.readFileSync(path.join(ROOT, 'package.json'), 'utf8')).version, '1.9.6');
+        assert.ok(fs.readFileSync(path.join(ROOT, 'sw.js'), 'utf8').includes('v1.9.6'));
+        assert.ok(appJs.includes("APP_MOBILE_VERSION = '1.9.6'"));
+        assert.ok(html.includes('style.css?v=1.9.6'));
+        Object.keys(I18n.TRANSLATIONS).forEach(l => assert.ok(/1\.9\.6/.test(I18n.TRANSLATIONS[l].appVersionVal), `${l} appVersionVal`));
     });
 
 console.log(`\n========================================`);
