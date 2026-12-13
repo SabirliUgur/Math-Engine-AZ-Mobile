@@ -5581,7 +5581,7 @@ body {
     }
 
     .main-workspace:has(#sec-calculator.tab-section.active) .split-workspace-grid:not(.is-calc-full) .left-panel-col {
-        min-height: calc(100dvh - 0.35rem - env(safe-area-inset-top, 0px) - 8px - env(safe-area-inset-bottom, 0px));
+        min-height: var(--calc-fill-h, calc(100dvh - 0.35rem - env(safe-area-inset-top, 0px) - 8px - env(safe-area-inset-bottom, 0px)));
     }
 
     .main-workspace:has(#sec-calculator.tab-section.active) .split-workspace-grid:not(.is-calc-full) .right-panel-col {
@@ -6641,4 +6641,13 @@ body.dark-theme .calc-key:active {
 /* 1. Programmatic scroll reset must never animate */
 .main-workspace.is-scroll-locking {
     scroll-behavior: auto !important;
+}
+
+/* v1.9.7: remove outer back panels in Settings and Formulas */
+#sec-settings > .workspace-card,
+#sec-algebra > .workspace-card:has(> #sub-formulas.active) {
+    background: transparent !important;
+    border: none !important;
+    box-shadow: none !important;
+    padding: 0 !important;
 }

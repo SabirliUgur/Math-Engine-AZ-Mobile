@@ -3885,7 +3885,7 @@
         return null;
     }
 
-    /** v1.9.6: 9-language unit names (az/en inline, others from I18N table; no hardcoded-AZ fallback). */
+    /** v1.9.7: 9-language unit names (az/en inline, others from I18N table; no hardcoded-AZ fallback). */
     function localizedUnitName(u, lang) {
         if (lang === 'az') return u.az;
         if (lang === 'en') return u.en;

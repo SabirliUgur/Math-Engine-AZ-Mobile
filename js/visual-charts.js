@@ -644,11 +644,11 @@
         }
 
         const label2d = (typeof window !== 'undefined' && window.I18n && typeof window.I18n.t === 'function')
-            ? window.I18n.t('geoView2D', '2D Çertyoj')
-            : ui('geoView2D', '2D Blueprint', '2D Çertyoj', lang);
+            ? window.I18n.t('geoView2D', '2D')
+            : ui('geoView2D', '2D Blueprint', '2D', lang);
         const label3d = (typeof window !== 'undefined' && window.I18n && typeof window.I18n.t === 'function')
-            ? window.I18n.t('geoView3D', '3D Görünüş')
-            : ui('geoView3D', '3D View', '3D Görünüş', lang);
+            ? window.I18n.t('geoView3D', '3D')
+            : ui('geoView3D', '3D View', '3D', lang);
         const dragHint = (typeof window !== 'undefined' && window.I18n && typeof window.I18n.t === 'function')
             ? window.I18n.t('geoDragRotateHint', 'Barmaqla fırladın')
             : ui('geoDragRotateHint', 'Drag to rotate', 'Barmaqla fırladın', lang);

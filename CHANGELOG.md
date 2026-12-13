@@ -7,6 +7,14 @@ Format [Keep a Changelog](https://keepachangelog.com/az/1.0.0/) standartına və
 
 ---
 
+## [Mobile v1.9.7] - 2026-12-13 — "Cleaner Panels, Shorter Geometry Labels & Stable Calculator Height"
+
+- **Parametrlər / Düsturlar**: xarici arxa lövhə (kart çərçivəsi) silindi.
+- **Həndəsə**: "2D Həndəsi Çertyoj" başlığı "Vizual görünüş" ilə əvəzləndi, 2D/3D düymələrindən "Çertyoj"/"Görünüş" sözləri çıxarıldı (9 dildə sinxron); bölmə ilk fiqurdan (Dairə) açılır, "Fiqur seçin" boş seçimi ləğv edildi.
+- **Kalkulyator**: Enter basdıqda ekran və düymələrin aşağı sürüşməsi düzəldildi (`--calc-fill-h` ilə sabit panel hündürlüyü).
+
+---
+
 ## [Mobile v1.7.4] - 2026-11-30 — "Polynomial Factoring, Scientific Unit Converter, Dual Worksheets & Discovery Dots"
 
 ### 🧮 Çoxhədlilərin Vuruqlara Ayrılması & Elmi Vahid Çeviricisi (`js/math-core.js`, `js/step-solver.js`)

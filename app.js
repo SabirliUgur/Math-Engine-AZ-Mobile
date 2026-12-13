@@ -1,10 +1,10 @@
 /* ============================================================
-   ELMI KALKULYATOR — APP.JS (Mobile v1.9.6 — Capacitor Android Edition)
+   ELMI KALKULYATOR — APP.JS (Mobile v1.9.7 — Capacitor Android Edition)
    Bütün riyazi hesablamalar lokal olaraq MathCore mühərriki ilə icra olunur.
    Heç bir eval() və ya new Function() istifadə olunmur.
    ============================================================ */
 
-const APP_MOBILE_VERSION = '1.9.6';
+const APP_MOBILE_VERSION = '1.9.7';
 const GITHUB_RELEASES_API = 'https://api.github.com/repos/SabirliUgur/Math-Engine-AZ-Mobile/releases/latest';
 const GITHUB_RELEASES_LIST_API = 'https://api.github.com/repos/SabirliUgur/Math-Engine-AZ-Mobile/releases?per_page=30';
 const GITHUB_API_HEADERS = {
@@ -104,6 +104,7 @@ document.addEventListener('DOMContentLoaded', () => {
     initGraphFullscreen();
     initGraphCrosshair();
     initGeometry();
+    initCalcFillHeight();
     initGraphingHub();
     initPercentage();
     initMatrix();
@@ -674,7 +675,30 @@ function triggerHapticSelection() {
 /* ==========================================================
    2. MOBILE SIDEBAR DRAWER
    ========================================================== */
-/* v1.9.6: Lock viewport/scroll containers at the top (Enter + language sub-view) */
+/* v1.9.7: Lock viewport/scroll containers at the top (Enter + language sub-view) */
+/* Keeps the calculator panel the exact same height with or without the solver card (no jump on Enter). */
+function initCalcFillHeight() {
+    const mw = document.querySelector('.main-workspace');
+    const bar = document.getElementById('workspaceTopBar');
+    if (!mw) return;
+    const update = () => {
+        const cs = getComputedStyle(mw);
+        const barCs = bar ? getComputedStyle(bar) : null;
+        const barH = bar && barCs.display !== 'none'
+            ? bar.offsetHeight + (parseFloat(barCs.marginBottom) || 0) : 0;
+        const h = mw.clientHeight - (parseFloat(cs.paddingTop) || 0) - (parseFloat(cs.paddingBottom) || 0) - barH;
+        if (h > 200) document.documentElement.style.setProperty('--calc-fill-h', Math.round(h) + 'px');
+    };
+    update();
+    window.addEventListener('resize', update);
+    window.addEventListener('orientationchange', update);
+    if (window.ResizeObserver) {
+        const ro = new ResizeObserver(update);
+        ro.observe(mw);
+        if (bar) ro.observe(bar);
+    }
+}
+
 function lockScrollTop() {
     const reset = () => {
         try { window.scrollTo(0, 0); } catch (_) { /* noop */ }
@@ -713,7 +737,7 @@ function bindDrawerButtonIsolation(rootEl) {
     if (typeof rootEl.querySelectorAll === 'function') {
         rootEl.querySelectorAll('button, [role="button"], select, .history-item-btn').forEach((btn) => {
             if (btn.__drawerBtnIsolated) return;
-            if (btn.closest && btn.closest('#historyList')) return; // v1.9.6: history cards rely on #historyList delegation
+            if (btn.closest && btn.closest('#historyList')) return; // v1.9.7: history cards rely on #historyList delegation
             btn.__drawerBtnIsolated = true;
             ['pointerdown', 'touchstart', 'click'].forEach((evt) => {
                 btn.addEventListener(evt, stopOnly);
@@ -1156,7 +1180,7 @@ function updateVisualCard(tabId, subtabId) {
             plotFunction(targetExpr, true);
         }
     } else if (tabId === 'geometry') {
-        visualTitle.textContent = window.I18n ? I18n.t('geoDiagramTitle', '2D Həndəsi Çertyoj') : '2D Həndəsi Çertyoj';
+        visualTitle.textContent = window.I18n ? I18n.t('geoDiagramTitle', 'Vizual görünüş') : 'Vizual görünüş';
         visualSubtitle.textContent = window.I18n ? I18n.t('geoDiagramSubtitle', 'Dinamik ölçülər və bucaqlar') : 'Dinamik ölçülər və bucaqlar';
         if (geoContainer) geoContainer.classList.remove('hidden');
         if (zoomControls) zoomControls.style.display = 'none';
@@ -2100,7 +2124,7 @@ window.checkAndroidReleaseUpdate = async function() {
             const allNotFound = statuses.length > 0 && statuses.every(s => s === 404);
             if (allNotFound) {
                 statusEl.classList.add('is-success');
-                statusEl.textContent = tr('updateNoRelease', ui('u180', 'No GitHub .apk releases published yet — running Mobile v1.9.6', 'Hələ GitHub .apk buraxılışı dərc olunmayıb — Mobile v1.9.6 aktivdir.', (typeof lang !== 'undefined' ? lang : undefined)));
+                statusEl.textContent = tr('updateNoRelease', ui('u180', 'No GitHub .apk releases published yet — running Mobile v1.9.7', 'Hələ GitHub .apk buraxılışı dərc olunmayıb — Mobile v1.9.7 aktivdir.', (typeof lang !== 'undefined' ? lang : undefined)));
                 return;
             }
             statusEl.classList.add('is-error');
@@ -2151,7 +2175,7 @@ window.checkAndroidReleaseUpdate = async function() {
             }
         } else {
             statusEl.classList.add('is-success');
-            statusEl.textContent = tr('updateLatest', ui('u184', 'You are using the latest version (Mobile v1.9.6).', 'Ən son versiyadan istifadə edirsiniz (Mobile v1.9.6).', (typeof lang !== 'undefined' ? lang : undefined)));
+            statusEl.textContent = tr('updateLatest', ui('u184', 'You are using the latest version (Mobile v1.9.7).', 'Ən son versiyadan istifadə edirsiniz (Mobile v1.9.7).', (typeof lang !== 'undefined' ? lang : undefined)));
         }
     } catch (err) {
         statusEl.classList.add('is-error');
@@ -4426,7 +4450,7 @@ const shapes = {
     }
 };
 
-/* v1.9.6: attach 9-language geometry labels (tr/ru/de/fr/it/pl/es) from I18N table, keyed by English text */
+/* v1.9.7: attach 9-language geometry labels (tr/ru/de/fr/it/pl/es) from I18N table, keyed by English text */
 (function localizeGeometryShapes() {
     const table = (typeof globalThis !== 'undefined' && globalThis.GEO_LABEL_I18N) ? globalThis.GEO_LABEL_I18N : null;
     if (!table) return;
@@ -4450,7 +4474,11 @@ let currentMode = null;
 
 function initGeometry() {
     const shapeSelect = document.getElementById('shapeSelect');
-    if (shapeSelect) shapeSelect.addEventListener('change', () => onShapeSelect(false));
+    if (shapeSelect) {
+        shapeSelect.addEventListener('change', () => onShapeSelect(false));
+        if (!shapeSelect.value && shapeSelect.options && shapeSelect.options.length) shapeSelect.selectedIndex = 0;
+        onShapeSelect(false);
+    }
 }
 
 function onShapeSelect(preserveResults = false) {
