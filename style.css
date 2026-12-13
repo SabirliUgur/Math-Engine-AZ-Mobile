@@ -6651,3 +6651,12 @@ body.dark-theme .calc-key:active {
     box-shadow: none !important;
     padding: 0 !important;
 }
+
+/* v1.9.8: SVG arrows in [ ← | → ] so both glyphs render identically on every Android font */
+.calc-key-split .key-split-half .split-arrow-svg {
+    display: block;
+    width: 18px;
+    height: 18px;
+    margin: 0 auto;
+    pointer-events: none;
+}

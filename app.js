@@ -1,10 +1,10 @@
 /* ============================================================
-   ELMI KALKULYATOR — APP.JS (Mobile v1.9.7 — Capacitor Android Edition)
+   ELMI KALKULYATOR — APP.JS (Mobile v1.9.8 — Capacitor Android Edition)
    Bütün riyazi hesablamalar lokal olaraq MathCore mühərriki ilə icra olunur.
    Heç bir eval() və ya new Function() istifadə olunmur.
    ============================================================ */
 
-const APP_MOBILE_VERSION = '1.9.7';
+const APP_MOBILE_VERSION = '1.9.8';
 const GITHUB_RELEASES_API = 'https://api.github.com/repos/SabirliUgur/Math-Engine-AZ-Mobile/releases/latest';
 const GITHUB_RELEASES_LIST_API = 'https://api.github.com/repos/SabirliUgur/Math-Engine-AZ-Mobile/releases?per_page=30';
 const GITHUB_API_HEADERS = {
@@ -675,7 +675,7 @@ function triggerHapticSelection() {
 /* ==========================================================
    2. MOBILE SIDEBAR DRAWER
    ========================================================== */
-/* v1.9.7: Lock viewport/scroll containers at the top (Enter + language sub-view) */
+/* v1.9.8: Lock viewport/scroll containers at the top (Enter + language sub-view) */
 /* Keeps the calculator panel the exact same height with or without the solver card (no jump on Enter). */
 function initCalcFillHeight() {
     const mw = document.querySelector('.main-workspace');
@@ -737,7 +737,7 @@ function bindDrawerButtonIsolation(rootEl) {
     if (typeof rootEl.querySelectorAll === 'function') {
         rootEl.querySelectorAll('button, [role="button"], select, .history-item-btn').forEach((btn) => {
             if (btn.__drawerBtnIsolated) return;
-            if (btn.closest && btn.closest('#historyList')) return; // v1.9.7: history cards rely on #historyList delegation
+            if (btn.closest && btn.closest('#historyList')) return; // v1.9.8: history cards rely on #historyList delegation
             btn.__drawerBtnIsolated = true;
             ['pointerdown', 'touchstart', 'click'].forEach((evt) => {
                 btn.addEventListener(evt, stopOnly);
@@ -1250,7 +1250,7 @@ function updateGeometryDiagram() {
     const lang = getActiveLang();
 
     if (!currentShape) {
-        geoContainer.innerHTML = `<div class="text-text-muted text-xs p-4 text-center">${ui('u161', 'Please select a shape to view 2D diagram', '2D çertyoju görmək üçün fiqur seçin', (typeof lang !== 'undefined' ? lang : undefined))}</div>`;
+        geoContainer.innerHTML = '';
         return;
     }
 
@@ -2124,7 +2124,7 @@ window.checkAndroidReleaseUpdate = async function() {
             const allNotFound = statuses.length > 0 && statuses.every(s => s === 404);
             if (allNotFound) {
                 statusEl.classList.add('is-success');
-                statusEl.textContent = tr('updateNoRelease', ui('u180', 'No GitHub .apk releases published yet — running Mobile v1.9.7', 'Hələ GitHub .apk buraxılışı dərc olunmayıb — Mobile v1.9.7 aktivdir.', (typeof lang !== 'undefined' ? lang : undefined)));
+                statusEl.textContent = tr('updateNoRelease', ui('u180', 'No GitHub .apk releases published yet — running Mobile v1.9.8', 'Hələ GitHub .apk buraxılışı dərc olunmayıb — Mobile v1.9.8 aktivdir.', (typeof lang !== 'undefined' ? lang : undefined)));
                 return;
             }
             statusEl.classList.add('is-error');
@@ -2175,7 +2175,7 @@ window.checkAndroidReleaseUpdate = async function() {
             }
         } else {
             statusEl.classList.add('is-success');
-            statusEl.textContent = tr('updateLatest', ui('u184', 'You are using the latest version (Mobile v1.9.7).', 'Ən son versiyadan istifadə edirsiniz (Mobile v1.9.7).', (typeof lang !== 'undefined' ? lang : undefined)));
+            statusEl.textContent = tr('updateLatest', ui('u184', 'You are using the latest version (Mobile v1.9.8).', 'Ən son versiyadan istifadə edirsiniz (Mobile v1.9.8).', (typeof lang !== 'undefined' ? lang : undefined)));
         }
     } catch (err) {
         statusEl.classList.add('is-error');
@@ -4450,7 +4450,7 @@ const shapes = {
     }
 };
 
-/* v1.9.7: attach 9-language geometry labels (tr/ru/de/fr/it/pl/es) from I18N table, keyed by English text */
+/* v1.9.8: attach 9-language geometry labels (tr/ru/de/fr/it/pl/es) from I18N table, keyed by English text */
 (function localizeGeometryShapes() {
     const table = (typeof globalThis !== 'undefined' && globalThis.GEO_LABEL_I18N) ? globalThis.GEO_LABEL_I18N : null;
     if (!table) return;

@@ -7,11 +7,34 @@ Format [Keep a Changelog](https://keepachangelog.com/az/1.0.0/) standartına və
 
 ---
 
+## [Mobile v1.9.8] - 2026-12-13 — "Uniform Cursor Arrows & i18n Cleanup"
+
+### ⌨️ Klaviatura (`index.html`, `style.css`)
+- **`←` / `→` düymələri**: mətn simvolları (U+2190 / U+2192) eyni ölçülü inline SVG oxlarla əvəz edildi. Bəzi Android şriftlərində (məsələn, Galaxy S24) iki simvol fərqli ölçüdə çəkildiyindən düymələr vizual olaraq qeyri-bərabər görünürdü.
+
+### 🧹 Təmizlik (`app.js`, `js/i18n.js`, `js/ui-strings.js`)
+- İstifadə olunmayan `geoSelectPrompt` (9 dil) və `u161` (9 dil) tərcümə açarları silindi; fiqur seçilməyəndə diaqram qutusu boş qalır.
+
+### 🔧 Versiya
+- `versionCode 36`, `versionName 1.9.8`.
+
+---
+
 ## [Mobile v1.9.7] - 2026-12-13 — "Cleaner Panels, Shorter Geometry Labels & Stable Calculator Height"
 
-- **Parametrlər / Düsturlar**: xarici arxa lövhə (kart çərçivəsi) silindi.
-- **Həndəsə**: "2D Həndəsi Çertyoj" başlığı "Vizual görünüş" ilə əvəzləndi, 2D/3D düymələrindən "Çertyoj"/"Görünüş" sözləri çıxarıldı (9 dildə sinxron); bölmə ilk fiqurdan (Dairə) açılır, "Fiqur seçin" boş seçimi ləğv edildi.
-- **Kalkulyator**: Enter basdıqda ekran və düymələrin aşağı sürüşməsi düzəldildi (`--calc-fill-h` ilə sabit panel hündürlüyü).
+### 🎨 Parametrlər və Düsturlar (`style.css`)
+- Parametrlər və Düsturlar bölmələrindəki xarici arxa lövhə (kart çərçivəsi: fon, haşiyə, kölgə, boşluq) silindi; daxili kartlar saxlanıldı.
+
+### 📐 Həndəsə (`js/i18n.js`, `js/visual-charts.js`, `app.js`, `index.html`)
+- **Başlıq**: "2D Həndəsi Çertyoj" yazısı "Vizual görünüş" ilə əvəzləndi (az, en, tr, ru, de, fr, it, pl, es — 9 dildə sinxron).
+- **Düymələr**: fəza fiqurlarında "2D Çertyoj" və "3D Görünüş" düymələri sadəcə "2D" və "3D" oldu (9 dildə).
+- **İlkin fiqur**: Həndəsə bölməsi açılanda ilk fiqurdan (Dairə) başlayır; "— Fiqur seçin —" boş seçimi ləğv edildi.
+
+### 🧮 Kalkulyator (`app.js`, `style.css`)
+- **Enter-dən sonra sürüşmə düzəldildi**: "Həll Addımları" kartı açılanda `is-calc-full` sinfi çıxır, sol sütunun minimum hündürlüyü başlıq zolağını nəzərə almadığından panel ~63px böyüyür, ekran və düymələr aşağı itələnirdi. Yeni `initCalcFillHeight()` istifadə oluna bilən hündürlüyü ölçüb `--calc-fill-h` dəyişəninə yazır və panel hər iki rejimdə eyni hündürlükdə qalır.
+
+### 🔧 Versiya
+- `versionCode 35`, `versionName 1.9.7`.
 
 ---
 
